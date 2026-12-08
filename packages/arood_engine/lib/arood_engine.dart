@@ -5,6 +5,9 @@
 ///
 /// Stage 2, [analyzeVerse], matches that writing against the sixteen meters
 /// and, when the verse fits none, says where it breaks.
+///
+/// Stage 3, [analyzeQafiya], reads the قافية of the verse and its letters; its
+/// result is part of what [analyzeVerse] returns.
 library;
 
 export 'src/analysis.dart'
@@ -26,3 +29,13 @@ export 'src/meters/meter.dart';
 export 'src/meters/meters.dart' show meters;
 export 'src/model.dart';
 export 'src/normalizer.dart' show normalizeArabic;
+export 'src/qafiya.dart'
+    show
+        Qafiya,
+        QafiyaLetter,
+        QafiyaNote,
+        QafiyaNoteKind,
+        QafiyaType,
+        analyzeQafiya,
+        qafiyaTypeOfSymbols,
+        rawiNames;

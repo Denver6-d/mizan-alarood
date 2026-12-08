@@ -43,6 +43,7 @@ class AroodiWriter {
             isLongVowel: s.isMadd,
             isOptional: s.isOptional,
             isOnByDefault: s.isOnByDefault,
+            origin: s.origin,
           ),
       ],
       ambiguities: _inTextOrder(notes),
@@ -63,6 +64,7 @@ class _Sound {
     this.isGeminateTail = false,
     this.isOptional = false,
     this.isOnByDefault = true,
+    this.origin = UnitOrigin.written,
   });
 
   String letter;
@@ -92,6 +94,9 @@ class _Sound {
 
   /// Whether the default reading pronounces the letter.
   bool isOnByDefault;
+
+  /// Where the letter comes from.
+  final UnitOrigin origin;
 
   bool get isMoving => haraka != null;
 }
@@ -139,6 +144,9 @@ class _WordConverter {
   final List<_Sound> out = [];
   final Set<int> _dropped = {};
   int _waslIndex = -1;
+
+  /// The origin of the letters being written for the current grapheme.
+  UnitOrigin _origin = UnitOrigin.written;
   bool _wawAlJamaa = false;
 
   static final RegExp _waslNoun = RegExp('^ا(?:بن|سم|مر[ؤأئ]|ثن)');
@@ -158,6 +166,7 @@ class _WordConverter {
     for (var i = 0; i < g.length; i++) {
       if (_dropped.contains(i)) continue;
       final c = g[i];
+      _origin = c.lexical ? UnitOrigin.addedLetter : UnitOrigin.written;
       if (i == _waslIndex) {
         // Dropped after a particle; at the start of a word it is decided
         // once the neighbouring word is known.
@@ -317,15 +326,25 @@ class _WordConverter {
   // ------------------------------------------------------------- letters ---
 
   void _add(String letter, Haraka? haraka, {bool unmarked = false}) {
-    out.add(_Sound(letter, haraka, word.index, unmarked: unmarked));
+    out.add(
+      _Sound(letter, haraka, word.index, unmarked: unmarked, origin: _origin),
+    );
   }
 
   void _addMadd(String letter) {
-    out.add(_Sound(letter, null, word.index, isMadd: true));
+    out.add(_Sound(letter, null, word.index, isMadd: true, origin: _origin));
   }
 
   void _addTanweenNoon() {
-    out.add(_Sound('ن', null, word.index, isTanweenNoon: true));
+    out.add(
+      _Sound(
+        'ن',
+        null,
+        word.index,
+        isTanweenNoon: true,
+        origin: UnitOrigin.tanweenNun,
+      ),
+    );
   }
 
   Grapheme? _nextAfter(int i) {
@@ -344,7 +363,15 @@ class _WordConverter {
       if (vowel == null) {
         // Both halves are sakin. What becomes of the second one depends on
         // where the word stands, so it is settled with the half.
-        out.add(_Sound(letter, null, word.index, isGeminateTail: true));
+        out.add(
+          _Sound(
+            letter,
+            null,
+            word.index,
+            isGeminateTail: true,
+            origin: _origin,
+          ),
+        );
         return;
       }
     }
@@ -779,7 +806,14 @@ class _HalfAssembler {
       // The pronoun ha: lengthened unless the meter says otherwise.
       final long = last.haraka == Haraka.damma ? 'و' : 'ي';
       result.add(
-        _Sound(long, null, last.wordIndex, isMadd: true, isOptional: true),
+        _Sound(
+          long,
+          null,
+          last.wordIndex,
+          isMadd: true,
+          isOptional: true,
+          origin: UnitOrigin.ishbaa,
+        ),
       );
       if (word.haUnsure) {
         _note(
@@ -800,6 +834,7 @@ class _HalfAssembler {
           isMadd: true,
           isOptional: true,
           isOnByDefault: false,
+          origin: UnitOrigin.ishbaa,
         ),
       );
     } else if (word.isAna && last.isMadd) {
@@ -840,7 +875,15 @@ class _HalfAssembler {
       Haraka.damma => 'و',
       Haraka.kasra => 'ي',
     };
-    result.add(_Sound(long, null, last.wordIndex, isMadd: true));
+    result.add(
+      _Sound(
+        long,
+        null,
+        last.wordIndex,
+        isMadd: true,
+        origin: UnitOrigin.ishbaa,
+      ),
+    );
   }
 
   /// Rule 3: a doubled letter with no vowel anywhere but at the end of a

@@ -2,6 +2,7 @@ import 'aroodi_writer.dart';
 import 'meter_matcher.dart';
 import 'meters/meter.dart';
 import 'model.dart';
+import 'qafiya.dart';
 
 /// The most readings of a half that are tried against the meters.
 const int maxReadingsTried = 64;
@@ -68,6 +69,7 @@ class VerseAnalysis {
     required this.writing,
     required List<MeterCandidate> candidates,
     required this.breakReport,
+    required this.qafiya,
   }) : candidates = List.unmodifiable(candidates);
 
   /// Stage 1: the arudi writing of both halves.
@@ -80,6 +82,11 @@ class VerseAnalysis {
   /// Where the verse breaks, when it fits no meter; null when it fits one
   /// (or is empty).
   final MeterBreak? breakReport;
+
+  /// Stage 3: the قافية of the verse and its letters, read on the second
+  /// half (on the line, for a single line) as the best candidate reads it,
+  /// or on its default reading when no meter fits. Null for an empty verse.
+  final Qafiya? qafiya;
 
   HalfResult get sadr => writing.sadr;
   HalfResult get ajuz => writing.ajuz;
@@ -106,7 +113,12 @@ VerseAnalysis analyzeVerse(String sadr, [String ajuz = '']) {
   final hasSadr = writing.sadr.units.isNotEmpty;
   final hasAjuz = writing.ajuz.units.isNotEmpty;
   if (!hasSadr && !hasAjuz) {
-    return VerseAnalysis(writing: writing, candidates: [], breakReport: null);
+    return VerseAnalysis(
+      writing: writing,
+      candidates: [],
+      breakReport: null,
+      qafiya: null,
+    );
   }
 
   final sadrReadings = writing.sadr.readings(max: maxReadingsTried);
@@ -150,12 +162,18 @@ VerseAnalysis analyzeVerse(String sadr, [String ajuz = '']) {
   }
   candidates.sort(_compare);
 
+  // The verse rhymes at the end of its second half, or of its one line.
+  final best = candidates.isEmpty ? null : candidates.first;
+  final rhymeHalf = hasAjuz ? writing.ajuz : writing.sadr;
+  final rhymeReading = hasAjuz ? best?.ajuzReading : best?.sadrReading;
+
   return VerseAnalysis(
     writing: writing,
     candidates: candidates,
     breakReport: candidates.isNotEmpty
         ? null
         : locateBreak(sadrReadings: sadrReadings, ajuzReadings: ajuzReadings),
+    qafiya: analyzeQafiya(rhymeHalf, reading: rhymeReading),
   );
 }
 

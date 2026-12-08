@@ -75,6 +75,24 @@ class AmbiguityNote {
       'rule ${rule.number} (${rule.name}) on "$word": $defaultApplied';
 }
 
+/// Where a letter of the arudi writing comes from.
+enum UnitOrigin {
+  /// A letter of the source text, including each half of a doubled letter
+  /// and an alif written as a dagger alif.
+  written,
+
+  /// A letter that is pronounced but not written in the word (the alif of
+  /// هذا، لكن، الله ...).
+  addedLetter,
+
+  /// The nun of a tanween.
+  tanweenNun,
+
+  /// A long vowel that only lengthens a short one: at the end of a half,
+  /// after the pronoun ha, or after the mim of the plural.
+  ishbaa,
+}
+
 /// One letter of the arudi writing.
 class AroodUnit {
   const AroodUnit({
@@ -84,6 +102,7 @@ class AroodUnit {
     this.isLongVowel = false,
     this.isOptional = false,
     this.isOnByDefault = true,
+    this.origin = UnitOrigin.written,
   });
 
   /// The bare letter, without marks.
@@ -105,6 +124,9 @@ class AroodUnit {
   /// Whether the default reading pronounces this letter. Always true for a
   /// letter that is not optional.
   final bool isOnByDefault;
+
+  /// Where the letter comes from.
+  final UnitOrigin origin;
 
   /// True for a mutaharrik letter, false for a sakin one.
   bool get isMoving => haraka != null;

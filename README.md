@@ -68,6 +68,22 @@ missing, or a sakin where a moving letter is due and the reverse).
 The meter tables are plain Dart data in
 `packages/arood_engine/lib/src/meters/`.
 
+Stage 3 reads the قافية of the verse, on the reading the best candidate
+chose:
+
+```dart
+final qafiya = analysis.qafiya!;
+print(qafiya.text); // حَوْمَلِي
+print(qafiya.type!.label); // متدارك
+print(qafiya.label); // لامية مكسورة
+```
+
+It gives the letters of the قافية by the definition of al-Khalil, its kind,
+the rawi, and where they exist الوصل، الخروج، الردف، التأسيس and الدخيل. When
+a verse ends in a long vowel the rawi can be that vowel or the letter before
+it; one is given as `rawi`, the other as `alternativeRawi`, with a note, since
+only the other verses of the poem can settle it.
+
 ## Running the tests
 
 Engine:
