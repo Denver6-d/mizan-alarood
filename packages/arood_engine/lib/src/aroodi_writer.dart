@@ -583,30 +583,97 @@ class _WordConverter {
       }
     }
 
-    // Rule 11: mim al-jam (هُمْ، كُمْ، تُمْ).
-    if (last.letter == 'م' &&
-        lastWritten.base == 'م' &&
-        !lastWritten.shadda &&
-        lastWritten.tanween == null &&
-        (last.haraka == null || last.haraka == Haraka.damma)) {
-      final afterHa =
-          before.letter == 'ه' &&
-          (before.haraka == Haraka.damma || before.haraka == Haraka.kasra);
-      final afterKafOrTa =
-          (before.letter == 'ك' || before.letter == 'ت') &&
-          before.haraka == Haraka.damma;
-      converted.mimAlJam = (afterHa || afterKafOrTa) && !_isImperfectVerb();
+    // Rule 11: mim al-jam.
+    converted.mimAlJam = _endsInPluralPronoun();
+  }
+
+  static final RegExp _antum = RegExp(r'^[أوفل]{0,2}أنتم$');
+
+  /// Letters that a following ta absorbs in Quranic spelling (أَرَدتُّمْ).
+  static const String _dentals = 'دتطذثظض';
+
+  /// Rule 11: whether the word ends in the mim of a plural pronoun.
+  ///
+  /// The word has to split into a stem and one of the suffixes هُمْ، هِمْ،
+  /// كُمْ، تُمْ, each standing where Arabic allows it, and the stem must not
+  /// be the mere opening of an imperfect verb, in which case the same letters
+  /// are the end of the root (يَحْكُمُ، يَكْتُمُ).
+  bool _endsInPluralPronoun() {
+    final n = out.length;
+    if (n < 2 || g.length < 2) return false;
+    final mim = out[n - 1];
+    final consonant = out[n - 2];
+    final beforeSuffix = n >= 3 ? out[n - 3] : null;
+    final mimWritten = g[g.length - 1];
+    final consonantWritten = g[g.length - 2];
+
+    // A single mim that is sakin or carries a damma.
+    if (mim.letter != 'م' ||
+        mimWritten.base != 'م' ||
+        mimWritten.shadda ||
+        mimWritten.tanween != null) {
+      return false;
+    }
+    if (mim.haraka != null && mim.haraka != Haraka.damma) return false;
+
+    // The pronoun أَنْتُمْ itself.
+    if (_antum.hasMatch(word.originalSkeleton)) {
+      return consonant.letter == 'ت' && consonant.haraka == Haraka.damma;
+    }
+
+    final stem = out.sublist(0, n - 2);
+    switch ((consonant.letter, consonant.haraka)) {
+      case ('ك', Haraka.damma) || ('ه', Haraka.damma):
+        // كُمْ and هُمْ follow any stem. Their consonant is never doubled
+        // (تَوَهُّمُ is a noun).
+        if (consonantWritten.shadda) return false;
+        return !_isImperfectOpening(stem, particles: true);
+
+      case ('ه', Haraka.kasra):
+        // هِمْ is هُمْ after a kasra or a sakin ya (بِهِمْ، عَلَيْهِمْ).
+        if (consonantWritten.shadda || beforeSuffix == null) return false;
+        final afterKasra = beforeSuffix.haraka == Haraka.kasra;
+        final afterYa = beforeSuffix.letter == 'ي' && !beforeSuffix.isMoving;
+        if (!afterKasra && !afterYa) return false;
+        return !_isImperfectOpening(stem, particles: true);
+
+      case ('ت', Haraka.damma):
+        // تُمْ follows the sakin last letter of a past verb (كُنْتُمْ).
+        if (beforeSuffix == null || beforeSuffix.isMoving) return false;
+        if (consonantWritten.shadda) {
+          // Doubled only where it absorbed a dental: أَرَدتُّمْ.
+          final absorbed = g.length >= 3 ? g[g.length - 3] : null;
+          if (absorbed == null ||
+              !absorbed.isBare ||
+              !_dentals.contains(absorbed.base)) {
+            return false;
+          }
+        }
+        // فَتَحْتُمْ and سَأَلْتُمْ are past verbs, so a leading particle is
+        // not looked for here.
+        return !_isImperfectOpening(stem, particles: false);
+
+      default:
+        return false;
     }
   }
 
-  /// يَحْكُمُ، تَكْتُمُ، نَشْتُمُ: verbs that end like a plural pronoun. Of the
-  /// words built this way only أَنْتُمْ is one.
-  bool _isImperfectVerb() =>
-      out.length == 4 &&
-      'يتنأ'.contains(out[0].letter) &&
-      out[0].haraka == Haraka.fatha &&
-      !out[1].isMoving &&
-      word.originalSkeleton != 'أنتم';
+  /// Whether [stem] is only the opening of an imperfect verb: one of the
+  /// prefixes ي ت ن أ with a fatha, then a single sakin consonant. With
+  /// [particles], up to two of و ف ل س أ may come first (وَيَحْكُمُ).
+  bool _isImperfectOpening(List<_Sound> stem, {required bool particles}) {
+    final n = stem.length;
+    if (n < 2 || n > (particles ? 4 : 2)) return false;
+    final prefix = stem[n - 2];
+    final radical = stem[n - 1];
+    if (!'يتنأ'.contains(prefix.letter) || prefix.haraka != Haraka.fatha) {
+      return false;
+    }
+    if (radical.isMoving || radical.isMadd) return false;
+    return stem
+        .take(n - 2)
+        .every((s) => 'وفلسأ'.contains(s.letter) && s.haraka == Haraka.fatha);
+  }
 
   void _note(AmbiguityRule rule, String defaultApplied) {
     notes.add(
@@ -758,11 +825,9 @@ class _HalfAssembler {
       last = result.last;
     }
 
-    if (position == HalfPosition.ajuz &&
-        last.isGeminateTail &&
-        !last.isMoving) {
-      // Rule 3: a doubled letter with no vowel at the rhyme is one sakin
-      // letter (اسْتَمَرّْ is read اسْتَمَرْ).
+    if (last.isGeminateTail && !last.isMoving) {
+      // Rule 3: a doubled letter with no vowel at the end of a half, either
+      // half, is one sakin letter (اسْتَمَرّْ is read اسْتَمَرْ).
       result.removeLast();
       return;
     }
@@ -778,7 +843,8 @@ class _HalfAssembler {
     result.add(_Sound(long, null, last.wordIndex, isMadd: true));
   }
 
-  /// Rule 3: a doubled letter with no vowel anywhere but at the rhyme.
+  /// Rule 3: a doubled letter with no vowel anywhere but at the end of a
+  /// half.
   void _noteVowellessGeminates() {
     final byIndex = {for (final word in words) word.word.index: word};
     for (final sound in result) {

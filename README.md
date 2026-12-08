@@ -37,8 +37,8 @@ applied.
 Some letters may or may not be pronounced, and only the meter can tell: the
 long vowel after the pronoun ha, after a mim al-jam written with a damma, and
 the final alif of أنا. Their units are marked `isOptional`. `aroodiText` and
-`symbols` give the default reading; `readings()` returns every combination,
-the default first.
+`symbols` give the default reading; `readings()` returns the combinations,
+the default first, and `readingCount` tells how many there are.
 
 ## Running the tests
 

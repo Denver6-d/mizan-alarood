@@ -104,24 +104,61 @@ void main() {
       checkAjuz('حَقّ', 'حَقْ', '/0');
     });
 
-    test('with a sukun at the end of the first half stays two letters', () {
-      const doubled = AmbiguityRule.shaddaWithoutHaraka;
-      final result = sadr('اسْتَمَرّْ');
-      expectWriting(result, 'إِسْتَمَرْرْ', '/0//00');
-      expect(rulesOf(result), [doubled]);
-      expect(result.ambiguities.single.word, normalizeArabic('اسْتَمَرّْ'));
+    test('with a sukun at the end of the first half is one sakin letter', () {
+      check('اسْتَمَرّْ', 'إِسْتَمَرْ', '/0//0');
+      check('حَتَّى اسْتَمَرّْ', 'حَتْتَ سْتَمَرْ', '/0/0//0');
 
-      check(
-        'حَتَّى اسْتَمَرّْ',
-        'حَتْتَ سْتَمَرْرْ',
-        '/0/0//00',
-        notes: [doubled],
-      );
-      check('حَقّ', 'حَقْقْ', '/00', notes: [doubled]);
+      final units = sadr('اسْتَمَرّْ').units;
+      expect(units.map((u) => u.letter).join(), 'إستمر');
+      expect(units.last.isMoving, isFalse);
     });
 
-    test('with a vowel at the end of the second half is still doubled', () {
+    test('with no mark at the end of the first half is one sakin letter', () {
+      check('اسْتَمَرّ', 'إِسْتَمَرْ', '/0//0');
+      check('حَقّ', 'حَقْ', '/0');
+    });
+
+    test('with a vowel at the end of a half is still doubled, with ishba', () {
+      check('اسْتَمَرَّ', 'إِسْتَمَرْرَا', '/0//0/0');
       checkAjuz('اسْتَمَرَّ', 'إِسْتَمَرْرَا', '/0//0/0');
+      check('الْحَقُّ', 'أَلْحَقْقُو', '/0/0/0');
+      checkAjuz('الْحَقِّ', 'أَلْحَقْقِي', '/0/0/0');
+    });
+
+    test('with no vowel inside a half stays two letters, with a note', () {
+      const doubled = AmbiguityRule.shaddaWithoutHaraka;
+      for (final position in HalfPosition.values) {
+        // ح ق ق | ق و م ي
+        check(
+          'حَقّ قَوْمِي',
+          'حَقْقْ قَوْمِي',
+          '/00/0/0',
+          notes: [doubled],
+          position: position,
+        );
+        // إ س ت م ر ر | ق و م ي
+        check(
+          'اسْتَمَرّْ قَوْمِي',
+          'إِسْتَمَرْرْ قَوْمِي',
+          '/0//00/0/0',
+          notes: [doubled],
+          position: position,
+        );
+      }
+      expect(
+        sadr('حَقّ قَوْمِي').ambiguities.single.word,
+        normalizeArabic('حَقّ'),
+      );
+    });
+
+    test('with no vowel before a sakin letter takes the kasra of rule 12', () {
+      // ح ق ق | ر ر ج ل ي
+      check(
+        'حَقّ الرَّجُلِ',
+        'حَقْقِ رْرَجُلِي',
+        '/0/0///0',
+        notes: [AmbiguityRule.sakinsMeeting],
+      );
     });
   });
 
@@ -659,6 +696,142 @@ void main() {
       expectWriting(result, 'يَحْكُمُ بَيْنَهُمْ', '/0///0//0');
       expect(result.units.where((u) => u.isOptional), isEmpty);
     });
+  });
+
+  group('rule 11: mim al-jam against a verb ending', () {
+    // Every word below is followed by قَوْمٌ, which starts with a moving
+    // letter and, ending the first half, is written قَوْمُنْ (/0/0). A mim
+    // al-jam written with a damma must then offer an optional waw; a verb
+    // must not.
+
+    // word: (default text, default symbols, text with waw, symbols with waw)
+    const pronouns = <String, (String, String, String, String)>{
+      // ع ل ي ك م
+      'عَلَيْكُمُ': (
+        'عَلَيْكُمُ قَوْمُنْ',
+        '//0///0/0',
+        'عَلَيْكُمُو قَوْمُنْ',
+        '//0//0/0/0',
+      ),
+      // ل ه م
+      'لَهُمُ': ('لَهُمُ قَوْمُنْ', '////0/0', 'لَهُمُو قَوْمُنْ', '///0/0/0'),
+      // م ن ك م
+      'مِنْكُمُ': (
+        'مِنْكُمُ قَوْمُنْ',
+        '/0///0/0',
+        'مِنْكُمُو قَوْمُنْ',
+        '/0//0/0/0',
+      ),
+      // أ ن ت م
+      'أَنْتُمُ': (
+        'أَنْتُمُ قَوْمُنْ',
+        '/0///0/0',
+        'أَنْتُمُو قَوْمُنْ',
+        '/0//0/0/0',
+      ),
+      // ر أ ي ت م
+      'رَأَيْتُمُ': (
+        'رَأَيْتُمُ قَوْمُنْ',
+        '//0///0/0',
+        'رَأَيْتُمُو قَوْمُنْ',
+        '//0//0/0/0',
+      ),
+      // ك ن ت م
+      'كُنْتُمُ': (
+        'كُنْتُمُ قَوْمُنْ',
+        '/0///0/0',
+        'كُنْتُمُو قَوْمُنْ',
+        '/0//0/0/0',
+      ),
+    };
+    pronouns.forEach((word, expected) {
+      test('$word is a pronoun: optional waw', () {
+        final result = sadr('$word قَوْمٌ');
+        final optional = result.units.where((u) => u.isOptional).toList();
+        expect(optional, hasLength(1));
+        expect(optional.single.letter, 'و');
+        expect(optional.single.isOnByDefault, isFalse);
+        expect(optional.single.sourceWordIndex, 0);
+        expect(result.readingCount, 2);
+        expect(readingsOf(result), [
+          (expected.$1, expected.$2),
+          (expected.$3, expected.$4),
+        ]);
+        expect(result.ambiguities, isEmpty);
+      });
+    });
+
+    // Each verb is prefix + sakin + damma + mim: four letters, /0//.
+    const verbs = <String, String>{
+      'يَحْكُمُ': 'يَحْكُمُ قَوْمُنْ',
+      'يَكْتُمُ': 'يَكْتُمُ قَوْمُنْ',
+      'تَكْتُمُ': 'تَكْتُمُ قَوْمُنْ',
+      'نَحْكُمُ': 'نَحْكُمُ قَوْمُنْ',
+      'أَكْتُمُ': 'أَكْتُمُ قَوْمُنْ',
+    };
+    verbs.forEach((word, text) {
+      test('$word is a verb: no option', () {
+        final result = sadr('$word قَوْمٌ');
+        expect(result.units.where((u) => u.isOptional), isEmpty);
+        expect(result.readingCount, 1);
+        expect(readingsOf(result), [(text, '/0///0/0')]);
+        expect(result.ambiguities, isEmpty);
+      });
+    });
+
+    List<String> optionalLetters(String word) => [
+      for (final unit in sadr('$word قَوْمٌ').units)
+        if (unit.isOptional) unit.letter,
+    ];
+
+    test('more pronoun endings', () {
+      for (final word in [
+        'هُمُ',
+        'بِهِمُ',
+        'عَلَيْهِمُ',
+        'وَأَنْتُمُ',
+        'كِتَابُكُمُ',
+        'كَتَبْتُمُ',
+        'سَأَلْتُمُ',
+        'فَتَحْتُمُ',
+      ]) {
+        expect(optionalLetters(word), ['و'], reason: word);
+      }
+    });
+
+    test('a verb after an attached particle', () {
+      for (final word in ['وَيَحْكُمُ', 'فَنَحْكُمُ', 'سَيَحْكُمُ']) {
+        expect(optionalLetters(word), isEmpty, reason: word);
+      }
+    });
+
+    test('other words that only look like the suffix', () {
+      // A doubled ha, a kasra with no kasra or ya before it, a plural noun.
+      for (final word in ['تَوَهُّمُ', 'يَهِمُ', 'أَسْهُمُ']) {
+        expect(optionalLetters(word), isEmpty, reason: word);
+      }
+    });
+
+    test(
+      'before a sakin letter a verb takes the kasra, a pronoun the damma',
+      () {
+        const meeting = AmbiguityRule.sakinsMeeting;
+        // ل م | ي ح ك م | ل ق و م و
+        check(
+          'لَمْ يَحْكُمْ الْقَوْمُ',
+          'لَمْ يَحْكُمِ لْقَوْمُو',
+          '/0/0//0/0/0',
+          notes: [meeting],
+        );
+        // ع ل ي ك م | ل ق و م و
+        check(
+          'عَلَيْكُمْ الْقَوْمُ',
+          'عَلَيْكُمُ لْقَوْمُو',
+          '//0//0/0/0',
+          notes: [meeting],
+        );
+      },
+    );
   });
 
   group('rule 12: two sakin letters across words', () {

@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 import 'chars.dart' as ch;
 
 /// The three Arabic short vowels.
@@ -31,7 +29,6 @@ enum HalfPosition {
 /// pronoun ha, the alif of ana) are not notes: they are optional letters, see
 /// [AroodUnit.isOptional].
 enum AmbiguityRule {
-  tooManyReadings(0, 'More readings than were asked for'),
   unsupportedCharacter(1, 'Character outside the supported Arabic set'),
   alifAsHamza(1, 'Alif that can only be read as a hamza'),
   shaddaWithoutHaraka(3, 'Shadda with no vowel'),
@@ -46,8 +43,7 @@ enum AmbiguityRule {
 
   const AmbiguityRule(this.number, this.title);
 
-  /// The writing rule this case belongs to (1-14), or 0 when the note is not
-  /// about a writing rule.
+  /// The writing rule this case belongs to (1-14).
   final int number;
 
   /// A short English description of the case.
@@ -65,12 +61,10 @@ class AmbiguityNote {
 
   final AmbiguityRule rule;
 
-  /// The source word (as written) the note is about; empty when the note is
-  /// about the whole half.
+  /// The source word (as written) the note is about.
   final String word;
 
-  /// Index of [word] among the words of its half; -1 when the note is about
-  /// the whole half.
+  /// Index of [word] among the words of its half.
   final int wordIndex;
 
   /// The reading the engine applied.
@@ -158,7 +152,7 @@ class AroodReading {
   }
 }
 
-/// The arudi writing of one half of a verse.
+/// The arudi writing of one half of a verse. Immutable.
 class HalfResult {
   HalfResult({
     required this.position,
@@ -168,11 +162,15 @@ class HalfResult {
     required List<AmbiguityNote> ambiguities,
   }) : words = List.unmodifiable(words),
        units = List.unmodifiable(units),
-       _ambiguities = List.of(ambiguities);
+       ambiguities = List.unmodifiable(ambiguities),
+       defaultReading = AroodReading([
+         for (final unit in units)
+           if (unit.isOnByDefault) unit,
+       ]);
 
-  /// Optional letters beyond this many are left at their default by
-  /// [readings], so that the number of combinations stays a small integer.
-  static const int _maxCombinedOptions = 30;
+  /// Optional letters beyond this many stay at their default, so that
+  /// [readingCount] always fits in an integer. No real half comes near it.
+  static const int _maxCombinedOptions = 62;
 
   final HalfPosition position;
 
@@ -186,16 +184,11 @@ class HalfResult {
   /// default reading leaves out (see [AroodUnit.isOnByDefault]).
   final List<AroodUnit> units;
 
-  final List<AmbiguityNote> _ambiguities;
-
   /// Every default the engine had to choose while writing this half.
-  List<AmbiguityNote> get ambiguities => UnmodifiableListView(_ambiguities);
+  final List<AmbiguityNote> ambiguities;
 
   /// The reading in which every optional letter is at its default.
-  late final AroodReading defaultReading = AroodReading([
-    for (final unit in units)
-      if (unit.isOnByDefault) unit,
-  ]);
+  final AroodReading defaultReading;
 
   /// The default reading written out with its marks.
   String get aroodiText => defaultReading.aroodiText;
@@ -204,58 +197,51 @@ class HalfResult {
   /// sakin one.
   String get symbols => defaultReading.symbols;
 
-  /// Every combination of the optional letters, the default reading first and
-  /// no reading twice.
+  /// How many readings the half has: 2 to the power of the number of
+  /// optional letters, so 1 when there is none.
+  int get readingCount => 1 << _combinedOptions;
+
+  /// Up to [max] readings of the half, the default reading first.
   ///
-  /// After the default, readings are ordered by which optional letters are
-  /// switched away from their default, the earliest letter changing fastest.
-  /// When there are more than [max] readings only the first [max] are
-  /// returned and a [AmbiguityRule.tooManyReadings] note is added to
-  /// [ambiguities].
+  /// Each reading is one combination of the optional letters, and no reading
+  /// comes twice. After the default, readings are ordered by which optional
+  /// letters are switched away from their default, the earliest letter
+  /// changing fastest. Compare [readingCount] with [max] to know whether all
+  /// of them were returned.
+  ///
+  /// Calling this changes nothing in the half.
   List<AroodReading> readings({int max = 64}) {
     if (max < 1) throw ArgumentError.value(max, 'max', 'must be at least 1');
-    final optional = [
-      for (var i = 0; i < units.length; i++)
-        if (units[i].isOptional) i,
-    ];
-    final combined = optional.length > _maxCombinedOptions
-        ? _maxCombinedOptions
-        : optional.length;
-    final total = 1 << combined;
+    final optional = _optionalIndexes;
+    final combined = _combinedOptions;
+    final count = readingCount;
 
     final result = <AroodReading>[];
-    final seen = <String>{};
-    for (var flips = 0; flips < total && result.length < max; flips++) {
+    for (var flips = 0; flips < count && result.length < max; flips++) {
       final silent = <int>{};
       for (var bit = 0; bit < optional.length; bit++) {
         final flipped = bit < combined && (flips >> bit) & 1 == 1;
         final index = optional[bit];
         if (units[index].isOnByDefault == flipped) silent.add(index);
       }
-      final reading = AroodReading([
-        for (var i = 0; i < units.length; i++)
-          if (!silent.contains(i)) units[i],
-      ]);
-      if (seen.add(reading.aroodiText)) result.add(reading);
-    }
-
-    final truncated = total > max || optional.length > combined;
-    final alreadyNoted = _ambiguities.any(
-      (note) => note.rule == AmbiguityRule.tooManyReadings,
-    );
-    if (truncated && !alreadyNoted) {
-      _ambiguities.add(
-        AmbiguityNote(
-          rule: AmbiguityRule.tooManyReadings,
-          word: '',
-          wordIndex: -1,
-          defaultApplied:
-              '${optional.length} optional letters give more than $max '
-              'readings: only the first $max returned',
-        ),
+      result.add(
+        AroodReading([
+          for (var i = 0; i < units.length; i++)
+            if (!silent.contains(i)) units[i],
+        ]),
       );
     }
     return result;
+  }
+
+  List<int> get _optionalIndexes => [
+    for (var i = 0; i < units.length; i++)
+      if (units[i].isOptional) i,
+  ];
+
+  int get _combinedOptions {
+    final optional = _optionalIndexes.length;
+    return optional > _maxCombinedOptions ? _maxCombinedOptions : optional;
   }
 }
 

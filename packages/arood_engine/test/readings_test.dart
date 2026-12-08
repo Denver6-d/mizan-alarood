@@ -125,31 +125,57 @@ void main() {
     });
   });
 
-  group('the readings cap', () {
-    // Seven pronoun has, each between two moving letters: 2^7 = 128 readings.
-    const seven = 'لَهُ لَهُ لَهُ لَهُ لَهُ لَهُ لَهُ مَالٌ';
-    const tooMany = AmbiguityRule.tooManyReadings;
+  // Seven pronoun has, each between two moving letters: 2^7 = 128 readings.
+  const seven = 'لَهُ لَهُ لَهُ لَهُ لَهُ لَهُ لَهُ مَالٌ';
 
-    test('the half really has 7 optional letters', () {
-      final result = sadr(seven);
-      expect(result.units.where((u) => u.isOptional), hasLength(7));
-      expect(result.ambiguities, isEmpty);
+  group('readingCount', () {
+    test('is 1 when there is no optional letter', () {
+      expect(sadr('قِفَا نَبْكِ').readingCount, 1);
+      expect(sadr('عَلَيْهِمْ دَارَتْ').readingCount, 1);
+      expect(sadr('').readingCount, 1);
     });
 
-    test('by default only the first 64 are returned, with a note', () {
+    test('is 2 to the power of the number of optional letters', () {
+      expect(sadr('لَهُ مَالٌ').readingCount, 2);
+      expect(sadr('عَلَيْهِمُ دَارَتْ').readingCount, 2);
+      expect(sadr('أَنَا لَهُ عَلَيْهِمُ دَلِيلٌ').readingCount, 8);
+      expect(sadr(seven).readingCount, 128);
+    });
+
+    test('equals the number of readings when the cap allows them all', () {
+      for (final text in [
+        'قِفَا نَبْكِ',
+        'لَهُ مَالٌ',
+        'أَنَا لَهُ عَلَيْهِمُ دَلِيلٌ',
+        seven,
+      ]) {
+        final result = sadr(text);
+        expect(
+          result.readings(max: 1000),
+          hasLength(result.readingCount),
+          reason: text,
+        );
+      }
+    });
+  });
+
+  group('the readings cap', () {
+    test('the half really has 7 optional letters', () {
+      expect(sadr(seven).units.where((u) => u.isOptional), hasLength(7));
+    });
+
+    test('by default only the first 64 are returned', () {
       final result = sadr(seven);
       final readings = result.readings();
       expect(readings, hasLength(64));
       expect(readings.first.aroodiText, result.aroodiText);
       expect(readings.map((r) => r.aroodiText).toSet(), hasLength(64));
-      expect(rulesOf(result), [tooMany]);
-      expect(result.ambiguities.single.wordIndex, -1);
-      expect(result.ambiguities.single.defaultApplied, contains('64'));
+      // The count still tells how many there are in all.
+      expect(result.readingCount, 128);
     });
 
-    test('a smaller cap returns that many, with a note', () {
-      final result = sadr(seven);
-      expect(readingsOf(result, max: 3), [
+    test('a smaller cap returns that many, default first', () {
+      expect(readingsOf(sadr(seven), max: 3), [
         (
           'لَهُو لَهُو لَهُو لَهُو لَهُو لَهُو لَهُو مَالُنْ',
           '//0//0//0//0//0//0//0/0/0',
@@ -163,32 +189,89 @@ void main() {
           '//0////0//0//0//0//0/0/0',
         ),
       ]);
-      expect(rulesOf(result), [tooMany]);
+      expect(sadr(seven).readings(max: 1), hasLength(1));
     });
 
-    test('a cap that is large enough returns all 128, with no note', () {
-      final result = sadr(seven);
-      final readings = result.readings(max: 128);
-      expect(readings, hasLength(128));
-      expect(readings.map((r) => r.aroodiText).toSet(), hasLength(128));
-      expect(result.ambiguities, isEmpty);
-    });
-
-    test('a count exactly at the cap raises no note', () {
-      final result = sadr('أَنَا لَهُ عَلَيْهِمُ دَلِيلٌ');
-      expect(result.readings(max: 8), hasLength(8));
-      expect(result.ambiguities, isEmpty);
-    });
-
-    test('the note is added once, however often readings is called', () {
-      final result = sadr(seven);
-      result.readings();
-      result.readings(max: 2);
-      expect(rulesOf(result), [tooMany]);
+    test('a cap that is large enough returns all 128, each once', () {
+      for (final max in [128, 129, 1000]) {
+        final readings = sadr(seven).readings(max: max);
+        expect(readings, hasLength(128));
+        expect(readings.map((r) => r.aroodiText).toSet(), hasLength(128));
+      }
     });
 
     test('a cap below one is rejected', () {
       expect(() => sadr(seven).readings(max: 0), throwsArgumentError);
+    });
+  });
+
+  group('readings() is side-effect free', () {
+    test('it adds no note, however small the cap', () {
+      final result = sadr(seven);
+      expect(result.ambiguities, isEmpty);
+      result.readings();
+      result.readings(max: 1);
+      result.readings(max: 1000);
+      expect(result.ambiguities, isEmpty);
+    });
+
+    test('it leaves the notes the half already has untouched', () {
+      // وَلَهُ raises a note of its own and has an optional letter.
+      final result = sadr('وَلَهُ مَالٌ وَلَهُ دَارٌ وَلَهُ عِلْمٌ');
+      final notesBefore = List.of(result.ambiguities);
+      expect(rulesOf(result), List.filled(3, AmbiguityRule.haDamir));
+
+      result.readings(max: 2);
+      result.readings();
+
+      expect(result.ambiguities, hasLength(3));
+      for (var i = 0; i < 3; i++) {
+        expect(identical(result.ambiguities[i], notesBefore[i]), isTrue);
+      }
+    });
+
+    test('it leaves units, text, symbols and count untouched', () {
+      final result = sadr(seven);
+      final unitsBefore = List.of(result.units);
+      final textBefore = result.aroodiText;
+      final symbolsBefore = result.symbols;
+      final defaultBefore = result.defaultReading;
+
+      result.readings();
+      result.readings(max: 3);
+
+      expect(result.units, hasLength(unitsBefore.length));
+      for (var i = 0; i < unitsBefore.length; i++) {
+        expect(identical(result.units[i], unitsBefore[i]), isTrue);
+      }
+      expect(result.aroodiText, textBefore);
+      expect(result.symbols, symbolsBefore);
+      expect(identical(result.defaultReading, defaultBefore), isTrue);
+      expect(result.readingCount, 128);
+    });
+
+    test('calling it twice gives the same readings', () {
+      final result = sadr('أَنَا لَهُ عَلَيْهِمُ دَلِيلٌ');
+      expect(readingsOf(result), readingsOf(result));
+    });
+
+    test('the returned list belongs to the caller', () {
+      final result = sadr('لَهُ مَالٌ');
+      result.readings().clear();
+      expect(result.readings(), hasLength(2));
+    });
+
+    test('the half cannot be modified from outside', () {
+      final result = sadr('وَلَهُ مَالٌ');
+      final note = result.ambiguities.single;
+      expect(() => result.ambiguities.add(note), throwsUnsupportedError);
+      expect(() => result.ambiguities.clear(), throwsUnsupportedError);
+      expect(() => result.units.removeLast(), throwsUnsupportedError);
+      expect(() => result.words.clear(), throwsUnsupportedError);
+      expect(
+        () => result.readings().first.units.removeLast(),
+        throwsUnsupportedError,
+      );
     });
   });
 }
