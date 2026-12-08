@@ -29,6 +29,7 @@ export 'src/meters/meter.dart';
 export 'src/meters/meters.dart' show meters;
 export 'src/model.dart';
 export 'src/normalizer.dart' show normalizeArabic;
+export 'src/sample_verses.dart';
 export 'src/qafiya.dart'
     show
         Qafiya,
