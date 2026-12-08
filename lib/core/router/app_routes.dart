@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const String analyzer = '/';
   static const String resultPath = '/result';
   static const String meters = '/meters';
+  static const String settings = '/settings';
 
   static const String sadrParameter = 'sadr';
   static const String ajuzParameter = 'ajuz';

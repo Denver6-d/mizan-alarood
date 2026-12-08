@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill.dart';
+import '../../history/history.dart';
 import '../verse_text.dart';
 import 'analysis_runner.dart';
 import 'result_models.dart';
@@ -18,6 +19,23 @@ class ResultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(analysisProvider(verse));
+    // Every verse that gets analyzed goes to the top of the history.
+    ref.listen(analysisProvider(verse), (_, next) {
+      final view = next.value;
+      if (view == null || view.halves.every((half) => half.words.isEmpty)) {
+        return;
+      }
+      ref
+          .read(historyProvider.notifier)
+          .record(
+            HistoryEntry(
+              sadr: view.sadr,
+              ajuz: view.ajuz,
+              headline: view.headline,
+              fits: view.fits,
+            ),
+          );
+    });
     return Scaffold(
       appBar: AppBar(title: const Text(Strings.resultTitle)),
       body: result.when(

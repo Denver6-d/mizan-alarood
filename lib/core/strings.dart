@@ -45,6 +45,27 @@ abstract final class Strings {
   static const String muqayyada = 'مقيدة';
   static const String or = 'أو';
 
+  // آخر ما وزنت
+  static const String history = 'آخر ما وزنت';
+  static const String delete = 'حذف';
+  static const String cancel = 'إلغاء';
+  static const String deleteEntryQuestion = 'أتحذف هذا البيت من السجل؟';
+
+  // الإعدادات
+  static const String settings = 'الإعدادات';
+  static const String appearance = 'المظهر';
+  static const String themeSystem = 'النظام';
+  static const String themeLight = 'فاتح';
+  static const String themeDark = 'داكن';
+  static const String clearHistory = 'مسح السجل';
+  static const String clearHistoryQuestion = 'أتمسح كل ما وزنته من أبيات؟';
+  static const String clear = 'مسح';
+  static const String historyCleared = 'مُسح السجل';
+  static const String about = 'عن التطبيق';
+  static const String version = 'الإصدار';
+  static const String licenses = 'تراخيص الخطوط والمكتبات';
+  static const String appVersion = '1.0.0';
+
   // البحور
   static const String metersTab = 'البحور';
   static const String mnemonic = 'مفتاح البحر';

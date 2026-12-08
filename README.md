@@ -1,13 +1,52 @@
 # ميزان العروض (mizan_alarood)
 
 A Flutter app (Android and iOS) for analyzing the prosody (ʿarūḍ) of Arabic
-poetry. The interface is Arabic and right-to-left.
+poetry. The interface is Arabic and right-to-left, with a light and a dark
+theme. It needs no account and no network.
+
+## The app
+
+- **الميزان** - type the two halves of a verse and tap «زِنِ البيت». A
+  toolbar of diacritics sits above the keyboard while a half is being typed.
+  «جرّب بيتاً» fills in a well-known verse, and «آخر ما وزنت» keeps the last
+  twenty verses on the device.
+- **النتيجة** - the meter, its form, the عروض and the ضرب, and whether the
+  verse is مصرّع; the feet of each half with their changes (tap a foot to see
+  the words it covers); the ʿarūḍī writing; the قافية and its letters; and
+  notes on every reading the analysis had to choose. A broken verse shows the
+  nearest meter, the word where it breaks, and what is wrong there.
+- **البحور** - the sixteen meters. Each page shows the forms of the meter,
+  each عروض with its أضرب, and what every foot may become, all generated from
+  the engine's tables, with the mnemonic line of the meter.
+- **الإعدادات** - theme (system, light, dark), clearing the history, and the
+  licenses of the bundled fonts.
+
+### Running it
+
+```sh
+flutter pub get
+flutter devices          # find the id of your phone
+flutter run -d <id>
+```
+
+Fonts are bundled, not downloaded: Amiri for verses and IBM Plex Sans Arabic
+for the interface, both under the SIL Open Font License (`assets/fonts/`).
 
 ## Layout
 
-- `lib/` - the Flutter app. For now it is a single empty home screen.
+- `lib/core/` - the theme (`theme/app_theme.dart` holds every color, size and
+  text style), the router, the strings, and what is kept on the device.
+- `lib/features/analyzer/` - the input screen, the tashkeel toolbar, and the
+  result screen. `result/result_mapper.dart` is the one place where engine
+  results become what the screen shows.
+- `lib/features/meters/`, `lib/features/history/`, `lib/features/settings/`.
 - `packages/arood_engine/` - a pure Dart package (no Flutter dependency) that
   holds all the prosody logic. The app uses it through a path dependency.
+
+State is managed with Riverpod, navigation with go_router, and the history
+and theme mode are saved with shared_preferences. A verse is analyzed in a
+background isolate, so the first analysis, which builds the meter tables,
+never holds up the interface.
 
 ## The engine
 
@@ -104,6 +143,10 @@ flutter pub get
 flutter analyze
 flutter test
 ```
+
+The app tests cover the tashkeel rules, the mapping from engine results to
+the screens, the history, and the screens themselves, including the dark
+theme on a 360x640 and a 412x915 screen at normal and at 1.3 text size.
 
 The verse tests in `packages/arood_engine/test/verses.dart` take their
 expected symbols from the feet (تفعيلات) of each verse's meter, not from the

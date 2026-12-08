@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/router/app_router.dart';
 import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
+import 'features/settings/theme_mode.dart';
 
 /// Root widget: an Arabic-only, right-to-left application.
 class MizanAlaroodApp extends ConsumerWidget {
@@ -22,6 +23,7 @@ class MizanAlaroodApp extends ConsumerWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
     );
   }

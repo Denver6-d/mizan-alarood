@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/app.dart';
+import 'package:mizan_alarood/core/storage/preferences.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/analysis_runner.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Verses the tests type in.
 const qifaSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ';
@@ -19,19 +21,38 @@ final inPlaceAnalysis = analysisRunnerProvider.overrideWithValue(
   (sadr, ajuz) async => analyzeToView(sadr, ajuz),
 );
 
-/// Starts the whole app, with [overrides] on top of its providers.
+/// Preferences that live in memory, holding [stored] to begin with.
+Future<SharedPreferences> memoryPreferences([
+  Map<String, Object> stored = const {},
+]) {
+  SharedPreferences.setMockInitialValues(stored);
+  return SharedPreferences.getInstance();
+}
+
+/// Starts the whole app, with [overrides] on top of its providers and
+/// [stored] as what the device already keeps.
 Future<void> pumpApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  Map<String, Object> stored = const {},
 }) async {
+  final preferences = await memoryPreferences(stored);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [inPlaceAnalysis, ...overrides],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        inPlaceAnalysis,
+        ...overrides,
+      ],
       child: const MizanAlaroodApp(),
     ),
   );
   await tester.pumpAndSettle();
 }
+
+/// The providers of the running app.
+ProviderContainer containerOf(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(MizanAlaroodApp)));
 
 /// Gives the test a screen of [size] logical pixels.
 void setScreen(WidgetTester tester, Size size) {

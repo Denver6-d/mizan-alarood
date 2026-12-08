@@ -1,0 +1,187 @@
+// Every screen, in the dark theme, on a small and on a large phone, at the
+// normal text size and at 1.3: nothing may overflow.
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mizan_alarood/core/router/app_router.dart';
+import 'package:mizan_alarood/core/router/app_routes.dart';
+import 'package:mizan_alarood/core/storage/preferences.dart';
+import 'package:mizan_alarood/core/strings.dart';
+import 'package:mizan_alarood/core/theme/app_theme.dart';
+import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
+import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
+import 'package:mizan_alarood/features/history/history.dart';
+import 'package:mizan_alarood/features/meters/meters_screen.dart';
+import 'package:mizan_alarood/features/settings/settings_screen.dart';
+
+import 'helpers.dart';
+
+const _sizes = [Size(360, 640), Size(412, 915)];
+const _scales = [1.0, 1.3];
+
+/// What the device already keeps: the dark theme and a few verses.
+final _stored = <String, Object>{
+  PreferenceKeys.themeMode: 'dark',
+  PreferenceKeys.history: jsonEncode([
+    const HistoryEntry(
+      sadr: qifaSadr,
+      ajuz: qifaAjuz,
+      headline: 'الطويل',
+      fits: true,
+    ).toJson(),
+    const HistoryEntry(
+      sadr: brokenSadr,
+      ajuz: qifaAjuz,
+      headline: 'مكسور',
+      fits: false,
+    ).toJson(),
+    const HistoryEntry(
+      sadr: 'الْخَيْلُ وَاللَّيْلُ وَالْبَيْدَاءُ تَعْرِفُنِي',
+      ajuz: 'وَالسَّيْفُ وَالرُّمْحُ وَالْقِرْطَاسُ وَالْقَلَمُ',
+      headline: 'البسيط',
+      fits: true,
+    ).toJson(),
+  ]),
+};
+
+void main() {
+  for (final size in _sizes) {
+    for (final scale in _scales) {
+      final where =
+          '${size.width.toInt()}x${size.height.toInt()}, text x$scale';
+
+      Future<void> start(WidgetTester tester) async {
+        setScreen(tester, size);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpApp(tester, stored: _stored);
+        final context = tester.element(find.byType(InputScreen));
+        expect(Theme.of(context).brightness, Brightness.dark);
+        expect(context.palette, AppPalette.dark);
+        expect(MediaQuery.textScalerOf(context).scale(10), 10 * scale);
+      }
+
+      /// Scrolls the screen to its end and back, so that all of it has been
+      /// on screen, and fails on anything that did not fit.
+      Future<void> sweep(WidgetTester tester, String screen) async {
+        final scrollable = find.byType(Scrollable).last;
+        for (final step in [-3000.0, 3000.0]) {
+          await tester.drag(scrollable, Offset(0, step));
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull, reason: '$screen, $where');
+      }
+
+      testWidgets('input screen: $where', (tester) async {
+        await start(tester);
+        expect(find.text(Strings.history), findsOneWidget);
+        await sweep(tester, 'input');
+
+        // With a field in focus and the keyboard up, the toolbar is docked
+        // above the keyboard and the bottom bar makes room.
+        await tester.tap(find.byKey(InputScreen.sadrField));
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        await tester.pumpAndSettle();
+        expect(find.byType(TashkeelToolbar), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
+        final toolbar = tester.getRect(find.byType(TashkeelToolbar));
+        expect(toolbar.bottom, size.height - 280);
+        expect(toolbar.width, size.width);
+        await tester.enterText(find.byKey(InputScreen.sadrField), qifaSadr);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'typing, $where');
+
+        tester.view.resetViewInsets();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        expect(find.byType(NavigationBar), findsOneWidget);
+
+        // Both errors under their fields.
+        await tester.enterText(find.byKey(InputScreen.sadrField), '');
+        await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
+        await tester.tap(find.byKey(InputScreen.analyzeButton));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.ajuzMissing), findsOneWidget);
+        await sweep(tester, 'input with errors');
+      });
+
+      testWidgets('result of a verse that fits: $where', (tester) async {
+        await start(tester);
+        // Without full tashkeel: the banner and the notes show too.
+        await analyze(
+          tester,
+          'قفا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ',
+          qifaAjuz,
+        );
+        expect(find.byType(ResultScreen), findsOneWidget);
+        expect(find.text(Strings.incompleteTashkeel), findsOneWidget);
+        expect(find.byType(FootCell), findsNWidgets(8));
+        await sweep(tester, 'result');
+
+        await tester.ensureVisible(find.byType(SwitchListTile));
+        await tester.tap(find.byType(SwitchListTile));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.textContaining(Strings.notes));
+        await tester.tap(find.textContaining(Strings.notes));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(FeetSection.footKey(1, 2)));
+        await tester.tap(find.byKey(FeetSection.footKey(1, 2)));
+        await tester.pumpAndSettle();
+        await sweep(tester, 'result, everything open');
+      });
+
+      testWidgets('result of a broken verse: $where', (tester) async {
+        await start(tester);
+        await analyze(tester, brokenSadr, qifaAjuz);
+        expect(find.text(Strings.brokenVerse), findsOneWidget);
+        expect(find.byType(MismatchCard), findsOneWidget);
+        await sweep(tester, 'broken result');
+
+        // A verse with four feet a half, the longest names and an
+        // unsettled rawi.
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await analyze(
+          tester,
+          'أَنَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
+          'وَأَسْمَعَتْ كَلِمَاتِي يَا قَلْبِي',
+        );
+        await sweep(tester, 'second broken result');
+      });
+
+      testWidgets('meters: $where', (tester) async {
+        await start(tester);
+        final router = containerOf(tester).read(routerProvider);
+        router.go(AppRoutes.meters);
+        await tester.pumpAndSettle();
+        expect(find.byType(MetersScreen), findsOneWidget);
+        await sweep(tester, 'meters');
+
+        // Every page: الكامل and الرجز have the most on them.
+        for (var number = 1; number <= 16; number++) {
+          router.go(AppRoutes.meter(number));
+          await tester.pumpAndSettle();
+          expect(find.byType(MeterDetailScreen), findsOneWidget);
+          await sweep(tester, 'meter $number');
+        }
+      });
+
+      testWidgets('settings: $where', (tester) async {
+        await start(tester);
+        await tester.tap(find.byKey(InputScreen.settingsButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        await sweep(tester, 'settings');
+
+        await tester.tap(find.byKey(SettingsScreen.clearHistoryTile));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.clearHistoryQuestion), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'dialog, $where');
+      });
+    }
+  }
+}

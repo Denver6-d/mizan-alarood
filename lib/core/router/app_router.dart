@@ -5,6 +5,7 @@ import '../../features/analyzer/input/input_screen.dart';
 import '../../features/analyzer/result/result_screen.dart';
 import '../../features/analyzer/verse_text.dart';
 import '../../features/meters/meters_screen.dart';
+import '../../features/settings/settings_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
 
@@ -48,7 +49,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // Above the bar: a result fills the screen.
+      // Above the bar: a result and the settings fill the screen.
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
       GoRoute(
         path: AppRoutes.resultPath,
         builder: (context, state) {

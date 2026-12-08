@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill.dart';
+import '../../history/history_section.dart';
 import '../tashkeel/tashkeel_editor.dart';
 import '../tashkeel/tashkeel_toolbar.dart';
 import 'sample_verses.dart';
@@ -18,6 +19,7 @@ class InputScreen extends ConsumerStatefulWidget {
   static const Key ajuzField = Key('ajuz-field');
   static const Key analyzeButton = Key('analyze-button');
   static const Key sampleButton = Key('sample-button');
+  static const Key settingsButton = Key('settings-button');
 
   @override
   ConsumerState<InputScreen> createState() => _InputScreenState();
@@ -92,7 +94,17 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(Strings.analyzerTab)),
+      appBar: AppBar(
+        title: const Text(Strings.analyzerTab),
+        actions: [
+          IconButton(
+            key: InputScreen.settingsButton,
+            tooltip: Strings.settings,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push(AppRoutes.settings),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -116,6 +128,7 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                     label: const Text(Strings.trySample),
                   ),
                 ),
+                const HistorySection(),
               ],
             ),
           ),
