@@ -803,6 +803,39 @@ void main() {
       expect(withFirst.ambiguities, isEmpty);
     });
 
+    test('the same consonant with another vowel confirms nothing', () {
+      // الْكِتَابَ / قَلْبِي: بَ and بِ.
+      final q = withSadr('إِنَّ الْكِتَابَ', 'يَا قَلْبِي');
+      expect(q.rawi.letter, 'ب'); // VERIFY
+      expect(q.alternativeRawi!.letter, 'ي'); // VERIFY
+      expect(kindsOf(q), [QafiyaNoteKind.suffixVowel]);
+    });
+
+    test('a first half that ends in a pronounced tanween confirms nothing', () {
+      // كِتَابٌ / قَلْبِي: the first half is read كِتَابُنْ.
+      for (final first in ['هَذَا كِتَابٌ', 'فِي كِتَابٍ']) {
+        final q = withSadr(first, 'يَا قَلْبِي');
+        expect(q.rawi.letter, 'ب', reason: first); // VERIFY
+        expect(q.alternativeRawi!.letter, 'ي', reason: first); // VERIFY
+        expect(kindsOf(q), [QafiyaNoteKind.suffixVowel], reason: first);
+      }
+    });
+
+    test('the same consonant and vowel still confirm', () {
+      // قَلْبِي / حُبِّي.
+      final q = withSadr('يَا قَلْبِي', 'هَذَا حُبِّي');
+      expect(q.rawi.letter, 'ب'); // VERIFY
+      expect(q.alternativeRawi, isNull); // VERIFY
+      expect(q.ambiguities, isEmpty);
+
+      for (final poet in ['الخنساء', 'أبو العتاهية']) {
+        final verse = knownVerses.firstWhere((v) => v.poet == poet);
+        final found = analyzeVerse(verse.sadr, verse.ajuz).qafiya!;
+        expect(found.alternativeRawi, isNull, reason: poet); // VERIFY
+        expect(found.ambiguities, isEmpty, reason: poet);
+      }
+    });
+
     test('an empty first half is no evidence', () {
       final q = withSadr('', 'يَا قَلْبِي');
       expect(q.alternativeRawi!.letter, 'ي');

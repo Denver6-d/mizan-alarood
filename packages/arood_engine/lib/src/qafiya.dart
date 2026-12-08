@@ -260,9 +260,10 @@ QafiyaType? qafiyaTypeOfSymbols(String symbols) {
 /// before it and the vowel is given as [Qafiya.alternativeRawi], with a note.
 /// Pass the first half as [sadr] (read on [sadrReading], by default its
 /// default reading) to settle it where the verse allows: if the first half,
-/// read the same way, has the same consonant for its rawi, that consonant is
-/// confirmed and the alternative and its note are dropped. A long vowel the
-/// two halves share confirms nothing.
+/// read the same way, has the same consonant for its rawi, with the same
+/// vowel (or both sakin), and does not end in a pronounced tanween, that
+/// consonant is confirmed and the alternative and its note are dropped. A
+/// long vowel the two halves share confirms nothing.
 Qafiya? analyzeQafiya(
   HalfResult half, {
   AroodReading? reading,
@@ -276,11 +277,14 @@ Qafiya? analyzeQafiya(
 
   final sadrUnits = (sadrReading ?? sadr.defaultReading).units;
   if (sadrUnits.isEmpty) return qafiya;
+  // A first half that ends in a pronounced tanween does not rhyme.
+  if (sadrUnits.last.origin == UnitOrigin.tanweenNun) return qafiya;
   final evidence = _QafiyaReader(sadr, sadrUnits).read().rawi;
-  final isConsonant = !sadrUnits[evidence.unitIndex].isLongVowel;
-  return isConsonant && evidence.letter == qafiya.rawi.letter
-      ? qafiya._confirmed()
-      : qafiya;
+  final rhymes =
+      !sadrUnits[evidence.unitIndex].isLongVowel &&
+      evidence.letter == qafiya.rawi.letter &&
+      evidence.haraka == qafiya.rawi.haraka;
+  return rhymes ? qafiya._confirmed() : qafiya;
 }
 
 /// Where the قافية lies in a run of letters ([moving] is true for a moving
