@@ -1,0 +1,14 @@
+/// The places of the app, and how to write the address of each.
+abstract final class AppRoutes {
+  static const String analyzer = '/';
+  static const String resultPath = '/result';
+
+  static const String sadrParameter = 'sadr';
+  static const String ajuzParameter = 'ajuz';
+
+  /// The result of analyzing a verse.
+  static String result(String sadr, String ajuz) => Uri(
+    path: resultPath,
+    queryParameters: {sadrParameter: sadr, ajuzParameter: ajuz},
+  ).toString();
+}
