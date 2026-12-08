@@ -85,7 +85,8 @@ class VerseAnalysis {
 
   /// Stage 3: the قافية of the verse and its letters, read on the second
   /// half (on the line, for a single line) as the best candidate reads it,
-  /// or on its default reading when no meter fits. Null for an empty verse.
+  /// or on its default reading when no meter fits. The first half is used
+  /// to confirm the rawi. Null for an empty verse.
   final Qafiya? qafiya;
 
   HalfResult get sadr => writing.sadr;
@@ -173,7 +174,12 @@ VerseAnalysis analyzeVerse(String sadr, [String ajuz = '']) {
     breakReport: candidates.isNotEmpty
         ? null
         : locateBreak(sadrReadings: sadrReadings, ajuzReadings: ajuzReadings),
-    qafiya: analyzeQafiya(rhymeHalf, reading: rhymeReading),
+    qafiya: analyzeQafiya(
+      rhymeHalf,
+      reading: rhymeReading,
+      sadr: hasAjuz ? writing.sadr : null,
+      sadrReading: best?.sadrReading,
+    ),
   );
 }
 

@@ -521,7 +521,7 @@ void main() {
       expect(kindsOf(q), [QafiyaNoteKind.suffixVowel]);
     });
 
-    test('ألف مقصورة: the alif, with the letter before it as alternative', () {
+    test('ألف مقصورة: the letter before it, with the alif as alternative', () {
       // أَيْنَ الْهَوَى: ن ل ه و ى
       final q = qafiyaOf('أَيْنَ الْهَوَى');
       expectQafiya(
@@ -530,17 +530,18 @@ void main() {
           'نَلْهَوَى',
           '/0//0',
           QafiyaType.mutadarik,
-          'ا',
-          null,
-          'ألفية ساكنة',
-          alternative: 'و',
+          'و',
+          fatha,
+          'واوية مفتوحة',
+          wasl: 'ا',
+          alternative: 'ا',
         ), // VERIFY
       );
       expect(kindsOf(q), [QafiyaNoteKind.finalVowel]);
       expect(q.ambiguities.single.word, 'الْهَوَى');
-      expect(q.alternativeRawi!.haraka, fatha);
-      expect(q.isMutlaqa, isFalse);
-      expect(q.wasl, isNull);
+      expect(q.alternativeRawi!.haraka, isNull);
+      expect(q.alternativeRawi!.unitIndex, q.rawi.unitIndex + 1);
+      expect(q.isMutlaqa, isTrue);
     });
 
     test('a ya that belongs to the word', () {
@@ -552,46 +553,283 @@ void main() {
           'يَرْمِي',
           '/0/0',
           QafiyaType.mutawatir,
-          'ي',
-          null,
-          'يائية ساكنة',
-          alternative: 'م',
+          'م',
+          kasra,
+          'ميمية مكسورة',
+          wasl: 'ي',
+          alternative: 'ي',
         ), // VERIFY
       );
       expect(kindsOf(q), [QafiyaNoteKind.finalVowel]);
+    });
 
-      final wadi = qafiyaOf('فِي الْوَادِي');
-      expect(wadi.rawi.letter, 'ي'); // VERIFY
-      expect(wadi.alternativeRawi!.letter, 'د');
+    test('a lone second half that ends in الْبَالِي', () {
+      // الطَّلَلُ الْبَالِي: ب ا ل ي
+      final q = qafiyaOf('أَيُّهَا الطَّلَلُ الْبَالِي');
+      expectQafiya(
+        q,
+        const Expected(
+          'بَالِي',
+          '/0/0',
+          QafiyaType.mutawatir,
+          'ل',
+          kasra,
+          'لامية مكسورة',
+          ridf: 'ا',
+          wasl: 'ي',
+          alternative: 'ي',
+        ), // VERIFY
+      );
+      expect(kindsOf(q), [QafiyaNoteKind.finalVowel]);
+      expect(q.ambiguities.single.word, 'الْبَالِي');
     });
 
     test('a waw that belongs to the word', () {
+      // هُوَ يَدْعُو: ي د ع و
       final q = qafiyaOf('هُوَ يَدْعُو');
-      expect(q.rawi.letter, 'و'); // VERIFY
-      expect(q.rawi.haraka, isNull);
-      expect(q.alternativeRawi!.letter, 'ع');
-      expect(q.label, 'واوية ساكنة');
+      expectQafiya(
+        q,
+        const Expected(
+          'يَدْعُو',
+          '/0/0',
+          QafiyaType.mutawatir,
+          'ع',
+          damma,
+          'عينية مضمومة',
+          wasl: 'و',
+          alternative: 'و',
+        ), // VERIFY
+      );
       expect(kindsOf(q), [QafiyaNoteKind.finalVowel]);
     });
 
     test('an alif that belongs to the word', () {
-      // لَمَّا دَعَا: م ا د ع ا
-      final q = qafiyaOf('لَمَّا دَعَا');
+      // قَدْ دَعَا: ق د د ع ا
+      final q = qafiyaOf('قَدْ دَعَا');
       expectQafiya(
         q,
         const Expected(
-          'مَا دَعَا',
+          'قَدْ دَعَا',
           '/0//0',
           QafiyaType.mutadarik,
-          'ا',
-          null,
-          'ألفية ساكنة',
-          alternative: 'ع',
+          'ع',
+          fatha,
+          'عينية مفتوحة',
+          wasl: 'ا',
+          alternative: 'ا',
         ), // VERIFY
       );
+      expect(kindsOf(q), [QafiyaNoteKind.finalVowel]);
+
       final idha = qafiyaOf('وَلَيْسَ إِذَا');
-      expect(idha.rawi.letter, 'ا'); // VERIFY
-      expect(idha.alternativeRawi!.letter, 'ذ');
+      expect(idha.rawi.letter, 'ذ'); // VERIFY
+      expect(idha.alternativeRawi!.letter, 'ا');
+    });
+
+    test(
+      'with the rawi on the consonant, an alif before it can be a تأسيس',
+      () {
+        // لَمَّا دَعَا: the alif of لَمَّا, then دَ, then the rawi ع. Rule 6
+        // applies, with its note because the alif is in another word.
+        final q = qafiyaOf('لَمَّا دَعَا');
+        expect(q.rawi.letter, 'ع'); // VERIFY
+        expect(q.tasis!.letter, 'ا');
+        expect(q.dakhil!.letter, 'د');
+        expect(kindsOf(q), [
+          QafiyaNoteKind.finalVowel,
+          QafiyaNoteKind.tasisAcrossWords,
+        ]);
+      },
+    );
+
+    test('the consonant comes first whether the vowel is a suffix or not', () {
+      for (final text in [
+        'يَا قَلْبِي', // ياء المتكلم
+        'لَا تَجْزَعِي', // ياء المخاطبة
+        'قَدْ كَتَبُوا', // واو الجماعة
+        'أَلَا تَجْمُدَا', // ألف الاثنين
+        'أَيْنَ الْهَوَى', // ألف مقصورة
+        'هُوَ يَرْمِي',
+        'هُوَ يَدْعُو',
+      ]) {
+        final q = qafiyaOf(text);
+        final last = q.units.last;
+        expect(last.isLongVowel, isTrue, reason: text);
+        // The rawi is the moving letter before the long vowel ...
+        expect(
+          q.rawi.unitIndex,
+          q.startIndex + q.units.length - 2,
+          reason: text,
+        );
+        expect(q.rawi.isMoving, isTrue, reason: text);
+        // ... and the vowel is both the وصل and the alternative.
+        expect(q.wasl!.unitIndex, q.rawi.unitIndex + 1, reason: text);
+        expect(q.alternativeRawi!.unitIndex, q.wasl!.unitIndex, reason: text);
+        expect(q.ambiguities, hasLength(1), reason: text);
+      }
+    });
+  });
+
+  group('the first half as evidence', () {
+    /// The قافية of [ajuzText] with [sadrText] as its first half.
+    Qafiya withSadr(String sadrText, String ajuzText) =>
+        analyzeQafiya(ajuz(ajuzText), sadr: sadr(sadrText))!;
+
+    test('الخنساء: تَجْمُدَا / النَّدَى share the dal', () {
+      final verse = knownVerses.firstWhere((v) => v.poet == 'الخنساء');
+      final q = analyzeVerse(verse.sadr, verse.ajuz).qafiya;
+      // لِصَخْرِ النَّدَى: ر ن ن د ى
+      expectQafiya(
+        q,
+        const Expected(
+          'رِنْنَدَى',
+          '/0//0',
+          QafiyaType.mutadarik,
+          'د',
+          fatha,
+          'دالية مفتوحة',
+          wasl: 'ا',
+        ), // VERIFY
+      );
+      expect(q!.alternativeRawi, isNull);
+      expect(q.ambiguities, isEmpty);
+    });
+
+    test('the same consonant in both halves confirms it', () {
+      // قَلْبِي / حُبِّي: ح ب ب ي
+      final q = withSadr('يَا قَلْبِي', 'هَذَا حُبِّي');
+      expectQafiya(
+        q,
+        const Expected(
+          'حُبْبِي',
+          '/0/0',
+          QafiyaType.mutawatir,
+          'ب',
+          kasra,
+          'بائية مكسورة',
+          wasl: 'ي',
+        ), // VERIFY
+      );
+      expect(q.alternativeRawi, isNull);
+      expect(q.ambiguities, isEmpty);
+    });
+
+    test('a shared long vowel alone confirms nothing', () {
+      // عَيْنِي / قَلْبِي: both end in ي, but after ن and ب.
+      final q = withSadr('يَا عَيْنِي', 'يَا قَلْبِي');
+      expectQafiya(
+        q,
+        const Expected(
+          'قَلْبِي',
+          '/0/0',
+          QafiyaType.mutawatir,
+          'ب',
+          kasra,
+          'بائية مكسورة',
+          wasl: 'ي',
+          alternative: 'ي',
+        ), // VERIFY
+      );
+      expect(kindsOf(q), [QafiyaNoteKind.suffixVowel]);
+    });
+
+    test('ألف مقصورة after different consonants stays open', () {
+      // الْهُدَى / الْفَتَى: د and ت. The alif is not chosen on its own.
+      // هَذَا الْفَتَى is written هَاذَ لْفَتَى: ذ ل ف ت ى
+      final q = withSadr('إِلَى الْهُدَى', 'هَذَا الْفَتَى');
+      expectQafiya(
+        q,
+        const Expected(
+          'ذَلْفَتَى',
+          '/0//0',
+          QafiyaType.mutadarik,
+          'ت',
+          fatha,
+          'تائية مفتوحة',
+          wasl: 'ا',
+          alternative: 'ا',
+        ), // VERIFY
+      );
+      expect(kindsOf(q), [QafiyaNoteKind.finalVowel]);
+    });
+
+    test('ألف مقصورة after the same consonant is confirmed', () {
+      // الْهُدَى / الْمَدَى: د and د.
+      final q = withSadr('إِلَى الْهُدَى', 'طَالَ الْمَدَى');
+      expect(q.rawi.letter, 'د'); // VERIFY
+      expect(q.rawi.haraka, fatha);
+      expect(q.label, 'دالية مفتوحة'); // VERIFY
+      expect(q.wasl!.letter, 'ا');
+      expect(q.alternativeRawi, isNull);
+      expect(q.ambiguities, isEmpty);
+    });
+
+    test('it works across the kinds of final vowel', () {
+      // واو الجماعة in both halves.
+      expect(
+        withSadr('قَدْ فَكَّرُوا', 'قَدْ أَبْصَرُوا').alternativeRawi,
+        isNull,
+      ); // VERIFY
+      // ألف الاثنين in the first half, ألف مقصورة in the second.
+      expect(
+        withSadr('أَلَا تَجْمُدَا', 'أَيْنَ النَّدَى').alternativeRawi,
+        isNull,
+      ); // VERIFY
+      // A plain consonant in the first half, a suffix in the second.
+      final q = withSadr('فِي الْقَلْبِ', 'يَا قَلْبِي');
+      expect(q.rawi.letter, 'ب');
+      expect(q.alternativeRawi, isNull);
+    });
+
+    test('other notes are kept when the rawi is confirmed', () {
+      // The alif of هذا is a تأسيس in another word; that note is not about
+      // the final vowel.
+      final q = withSadr('يَا قَلْبِي', 'هَذَا أَبِي');
+      expect(q.rawi.letter, 'ب'); // VERIFY
+      expect(q.alternativeRawi, isNull);
+      expect(kindsOf(q), [QafiyaNoteKind.tasisAcrossWords]);
+    });
+
+    test('a verse with nothing to settle is not touched', () {
+      final half = ajuz('وَالسَّيْفُ وَالرُّمْحُ وَالْقِرْطَاسُ وَالْقَلَمُ');
+      final alone = analyzeQafiya(half)!;
+      final withFirst = analyzeQafiya(
+        half,
+        sadr: sadr('الْخَيْلُ وَاللَّيْلُ وَالْبَيْدَاءُ تَعْرِفُنِي'),
+      )!;
+      expect(withFirst.text, alone.text);
+      expect(withFirst.rawi.letter, 'م');
+      expect(withFirst.alternativeRawi, isNull);
+      expect(withFirst.ambiguities, isEmpty);
+    });
+
+    test('an empty first half is no evidence', () {
+      final q = withSadr('', 'يَا قَلْبِي');
+      expect(q.alternativeRawi!.letter, 'ي');
+      expect(q.ambiguities, hasLength(1));
+    });
+
+    test('analyzeVerse uses the first half', () {
+      // أبو العتاهية: فَكَّرُوا / أَبْصَرُوا.
+      final abu = knownVerses.firstWhere((v) => v.poet == 'أبو العتاهية');
+      final confirmed = analyzeVerse(abu.sadr, abu.ajuz).qafiya!;
+      expect(confirmed.rawi.letter, 'ر'); // VERIFY
+      expect(confirmed.alternativeRawi, isNull);
+      expect(confirmed.ambiguities, isEmpty);
+      expect(confirmed.label, 'رائية مضمومة');
+
+      // عنترة: نَوَاهِلٌ / دَمِي: ل and م, so the ya stays as alternative.
+      final antara = knownVerses.firstWhere((v) => v.ajuz.endsWith('دَمِي'));
+      final open = analyzeVerse(antara.sadr, antara.ajuz).qafiya!;
+      expect(open.rawi.letter, 'م'); // VERIFY
+      expect(open.alternativeRawi!.letter, 'ي');
+      expect(kindsOf(open), [QafiyaNoteKind.suffixVowel]);
+    });
+
+    test('a single line has no first half to confirm it', () {
+      final q = analyzeVerse('يَا لَيْتَنِي فِي قَلْبِي').qafiya!;
+      expect(q.rawi.letter, 'ب');
+      expect(q.alternativeRawi!.letter, 'ي');
     });
   });
 
@@ -803,6 +1041,32 @@ void main() {
       expect(q.label, 'همزية ساكنة');
     });
 
+    test('a poem whose rawi is the alif is a مقصورة', () {
+      // No single verse chooses the alif by itself any more, so the قافية
+      // is built by hand, as a later stage would once a poem settles on it.
+      final half = ajuz('أَيْنَ الْهَوَى');
+      final found = analyzeQafiya(half)!;
+      final alif = found.alternativeRawi!;
+      expect(alif.letter, 'ا');
+      final maqsura = Qafiya(
+        units: found.units,
+        startIndex: found.startIndex,
+        type: found.type,
+        rawi: alif,
+        alternativeRawi: null,
+        wasl: null,
+        khuruj: null,
+        ridf: null,
+        tasis: null,
+        dakhil: null,
+        ambiguities: const [],
+      );
+      expect(maqsura.label, 'مقصورة'); // VERIFY
+      expect(maqsura.isMutlaqa, isFalse);
+      // The same verse on its consonant keeps the usual name.
+      expect(found.label, 'واوية مفتوحة'); // VERIFY
+    });
+
     test('the vowel of the rawi, or ساكنة', () {
       expect(qafiyaOf('فِي الْقَلَمِ').label, 'ميمية مكسورة'); // VERIFY
       expect(qafiyaOf('هَذَا الْقَلَمُ').label, 'ميمية مضمومة'); // VERIFY
@@ -902,10 +1166,12 @@ void main() {
       for (var i = 0; i < q.units.length; i++) {
         expect(identical(q.units[i], reading.units[q.startIndex + i]), isTrue);
       }
-      // إِذَا: the alif belongs to the word.
-      expect(q.rawi.letter, 'ا'); // VERIFY
-      expect(q.rawi.unitIndex, reading.units.length - 1);
-      expect(q.alternativeRawi!.letter, 'ذ');
+      // إِذَا: the dhal, with the alif as alternative. The first half ends in
+      // فَإِنَّنِي, whose consonant is ن, so nothing is confirmed.
+      expect(q.rawi.letter, 'ذ'); // VERIFY
+      expect(q.rawi.unitIndex, reading.units.length - 2);
+      expect(q.alternativeRawi!.letter, 'ا');
+      expect(q.alternativeRawi!.unitIndex, reading.units.length - 1);
     });
 
     test('on a single line it is read on the line', () {
@@ -987,7 +1253,7 @@ void main() {
     });
 
     test('the notes of the قافية are kept apart from those of the writing', () {
-      final analysis = analyzeVerse('يَا قَلْبِي', 'يَا قَلْبِي');
+      final analysis = analyzeVerse('يَا عَيْنِي', 'يَا قَلْبِي');
       expect(analysis.qafiya!.ambiguities, hasLength(1));
       expect(analysis.ajuz.ambiguities, isEmpty);
     });

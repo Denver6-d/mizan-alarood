@@ -80,9 +80,11 @@ print(qafiya.label); // لامية مكسورة
 
 It gives the letters of the قافية by the definition of al-Khalil, its kind,
 the rawi, and where they exist الوصل، الخروج، الردف، التأسيس and الدخيل. When
-a verse ends in a long vowel the rawi can be that vowel or the letter before
-it; one is given as `rawi`, the other as `alternativeRawi`, with a note, since
-only the other verses of the poem can settle it.
+a verse ends in a long vowel the rawi can be that vowel or the consonant
+before it: the consonant is given as `rawi` and the vowel as
+`alternativeRawi`, with a note. If the first half ends on the same consonant
+the rawi is confirmed and the alternative is dropped; otherwise only the
+other verses of the poem can settle it.
 
 ## Running the tests
 

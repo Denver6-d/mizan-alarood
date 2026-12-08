@@ -99,7 +99,8 @@ enum QafiyaNoteKind {
   suffixVowel,
 
   /// The verse ends in a long vowel that belongs to the word (الهوى، يرمي،
-  /// يدعو): the rawi may be the letter before it.
+  /// يدعو): the rawi is taken to be the letter before it, but may be that
+  /// vowel.
   finalVowel,
 
   /// The ha at the end may be a pronoun or part of the word.
@@ -177,8 +178,9 @@ class Qafiya {
   /// The letter the poem is built on.
   final QafiyaLetter rawi;
 
-  /// Another letter the rawi may be, when the verse ends in a long vowel.
-  /// Only the other verses of the poem can settle it.
+  /// The long vowel the verse ends in, when the rawi may be that vowel and
+  /// not the consonant before it. Null once the first half has confirmed the
+  /// consonant; otherwise only the other verses of the poem can settle it.
   final QafiyaLetter? alternativeRawi;
 
   /// الوصل: the letter that follows a moving rawi.
@@ -203,7 +205,9 @@ class Qafiya {
   bool get isMutlaqa => rawi.isMoving;
 
   /// The name of the poem by its rawi: لامية مكسورة، رائية ساكنة ...
+  /// A poem whose rawi is the alif is a مقصورة.
   String get label {
+    if (rawi.letter == ch.alif) return 'مقصورة';
     final name = rawiNames[rawi.letter] ?? rawi.letter;
     final vowel = switch (rawi.haraka) {
       Haraka.fatha => 'مفتوحة',
@@ -213,6 +217,27 @@ class Qafiya {
     };
     return '$name $vowel';
   }
+
+  /// This قافية with its rawi settled: no alternative, and no note about the
+  /// long vowel the verse ends in.
+  Qafiya _confirmed() => Qafiya(
+    units: units,
+    startIndex: startIndex,
+    type: type,
+    rawi: rawi,
+    alternativeRawi: null,
+    wasl: wasl,
+    khuruj: khuruj,
+    ridf: ridf,
+    tasis: tasis,
+    dakhil: dakhil,
+    ambiguities: [
+      for (final note in ambiguities)
+        if (note.kind != QafiyaNoteKind.suffixVowel &&
+            note.kind != QafiyaNoteKind.finalVowel)
+          note,
+    ],
+  );
 
   @override
   String toString() => '$text  $symbols  $label';
@@ -230,10 +255,32 @@ QafiyaType? qafiyaTypeOfSymbols(String symbols) {
 /// default reading of the half). Null for an empty half.
 ///
 /// Pass the second half of a verse, or the line of a single-line form.
-Qafiya? analyzeQafiya(HalfResult half, {AroodReading? reading}) {
+///
+/// When the half ends in a long vowel, the rawi is taken to be the consonant
+/// before it and the vowel is given as [Qafiya.alternativeRawi], with a note.
+/// Pass the first half as [sadr] (read on [sadrReading], by default its
+/// default reading) to settle it where the verse allows: if the first half,
+/// read the same way, has the same consonant for its rawi, that consonant is
+/// confirmed and the alternative and its note are dropped. A long vowel the
+/// two halves share confirms nothing.
+Qafiya? analyzeQafiya(
+  HalfResult half, {
+  AroodReading? reading,
+  HalfResult? sadr,
+  AroodReading? sadrReading,
+}) {
   final units = (reading ?? half.defaultReading).units;
   if (units.isEmpty) return null;
-  return _QafiyaReader(half, units).read();
+  final qafiya = _QafiyaReader(half, units).read();
+  if (qafiya.alternativeRawi == null || sadr == null) return qafiya;
+
+  final sadrUnits = (sadrReading ?? sadr.defaultReading).units;
+  if (sadrUnits.isEmpty) return qafiya;
+  final evidence = _QafiyaReader(sadr, sadrUnits).read().rawi;
+  final isConsonant = !sadrUnits[evidence.unitIndex].isLongVowel;
+  return isConsonant && evidence.letter == qafiya.rawi.letter
+      ? qafiya._confirmed()
+      : qafiya;
 }
 
 /// Where the قافية lies in a run of letters ([moving] is true for a moving
@@ -253,10 +300,10 @@ enum _FinalVowel {
   /// Only ever a وصل: ألف الإطلاق, the alif of نا.
   wasl,
 
-  /// A suffix: a وصل by default, a rawi for some.
+  /// A suffix: a وصل, though it may be the rawi.
   suffix,
 
-  /// Part of the word: a rawi by default, a وصل for some.
+  /// Part of the word: taken as a وصل too, though it may well be the rawi.
   root,
 }
 
@@ -339,14 +386,15 @@ class _QafiyaReader {
             'letter before it',
           );
         case _FinalVowel.root:
-          // Rule 3d.
-          rawi = i;
-          alternative = i - 1;
+          // Rule 3d: the consonant first here too, and the vowel as وصل.
+          rawi = i - 1;
+          wasl = i;
+          alternative = i;
           _note(
             QafiyaNoteKind.finalVowel,
             i,
-            'final "${last.letter}" read as part of the word: it is the '
-            'rawi',
+            'final "${last.letter}" belongs to the word, yet the rawi is '
+            'taken to be the letter before it',
           );
       }
     } else {
