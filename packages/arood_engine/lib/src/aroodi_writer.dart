@@ -1,0 +1,795 @@
+import 'chars.dart' as ch;
+import 'lexicon.dart';
+import 'model.dart';
+import 'normalizer.dart';
+import 'tokenizer.dart';
+
+/// First engine stage: turns a fully diacritized verse into its arudi writing,
+/// in which every pronounced letter is written and every silent one dropped.
+class AroodiWriter {
+  const AroodiWriter();
+
+  /// Converts both halves of a verse.
+  VerseResult convertVerse({required String sadr, required String ajuz}) {
+    return VerseResult(
+      sadr: convertHalf(sadr, position: HalfPosition.sadr),
+      ajuz: convertHalf(ajuz, position: HalfPosition.ajuz),
+    );
+  }
+
+  /// Converts one half of a verse.
+  HalfResult convertHalf(
+    String text, {
+    HalfPosition position = HalfPosition.sadr,
+  }) {
+    final notes = <AmbiguityNote>[];
+    final normalized = normalizeArabic(text);
+    final words = tokenize(normalized, notes);
+    final converted = [
+      for (final word in words) _WordConverter(word, notes).convert(),
+    ];
+    final sounds = _HalfAssembler(converted, position, notes).assemble();
+
+    return HalfResult(
+      position: position,
+      normalizedText: normalized,
+      words: [for (final word in words) word.text],
+      units: [
+        for (final s in sounds)
+          AroodUnit(
+            letter: s.letter,
+            haraka: s.haraka,
+            sourceWordIndex: s.wordIndex,
+            isLongVowel: s.isMadd,
+          ),
+      ],
+      aroodiText: _render(sounds),
+      ambiguities: _inTextOrder(notes),
+    );
+  }
+}
+
+/// A pronounced letter while it is still being worked on.
+class _Sound {
+  _Sound(
+    this.letter,
+    this.haraka,
+    this.wordIndex, {
+    this.isMadd = false,
+    this.isWasl = false,
+    this.isTanweenNoon = false,
+    this.unmarked = false,
+  });
+
+  String letter;
+
+  /// Null for a sakin letter.
+  Haraka? haraka;
+
+  final int wordIndex;
+
+  /// A sakin letter that lengthens the vowel before it.
+  bool isMadd;
+
+  /// A hamzat al-wasl whose fate depends on where the word stands.
+  bool isWasl;
+
+  /// The nun of a tanween.
+  bool isTanweenNoon;
+
+  /// Sakin only because the text gave the letter no mark.
+  bool unmarked;
+
+  bool get isMoving => haraka != null;
+}
+
+/// A word after the word-level rules, with what the cross-word rules need.
+class _ConvertedWord {
+  _ConvertedWord(this.word, this.sounds);
+
+  final Word word;
+  final List<_Sound> sounds;
+
+  /// Vowel of the leading hamzat al-wasl when it has to be pronounced.
+  Haraka waslVowel = Haraka.kasra;
+
+  /// Starts with the definite article.
+  bool isArticle = false;
+
+  /// The pronoun أنا.
+  bool isAna = false;
+
+  /// The preposition مِنْ.
+  bool isMin = false;
+
+  /// Ends in the mim of the plural pronouns.
+  bool mimAlJam = false;
+
+  /// Ends in the waw of the plural followed by its silent alif.
+  bool wawAlJamaa = false;
+
+  /// Ends in a pronoun ha that follows a moving letter.
+  bool haCandidate = false;
+
+  /// [haCandidate], but the ha may also belong to the root.
+  bool haUnsure = false;
+}
+
+/// Applies the word-level rules (2-9, 11, 13, 14) to one word.
+class _WordConverter {
+  _WordConverter(this.word, this.notes) : g = word.graphemes;
+
+  final Word word;
+  final List<AmbiguityNote> notes;
+  final List<Grapheme> g;
+
+  final List<_Sound> out = [];
+  final Set<int> _dropped = {};
+  int _waslIndex = -1;
+  bool _wawAlJamaa = false;
+
+  static final RegExp _waslNoun = RegExp('^ا(?:بن|سم|مر[ؤأئ]|ثن)');
+
+  _ConvertedWord convert() {
+    final info = applyLexicon(word);
+    final converted = _ConvertedWord(word, out)..isAna = info.isAna;
+
+    _waslIndex = _findWasl();
+    final lamIndex = _waslIndex >= 0 ? _waslIndex + 1 : _prepositionLam();
+    final verbLike = lamIndex > 0 && _resolveArticleLam(lamIndex);
+    if (_waslIndex == 0) {
+      converted.isArticle = g[1].base == 'ل' && !verbLike;
+      converted.waslVowel = _waslVowel(converted.isArticle);
+    }
+
+    for (var i = 0; i < g.length; i++) {
+      if (_dropped.contains(i)) continue;
+      final c = g[i];
+      if (i == _waslIndex) {
+        // Dropped after a particle; at the start of a word it is decided
+        // once the neighbouring word is known.
+        if (i == 0) out.add(_Sound(ch.alif, null, word.index, isWasl: true));
+        continue;
+      }
+      switch (c.base) {
+        case ch.alifMadda:
+          // Rule 2.
+          _add(ch.hamza, Haraka.fatha);
+          _addMadd(ch.alif);
+        case ch.alif || ch.alifWasla:
+          _alif(c, i);
+        case ch.alifMaqsura:
+          _alifMaqsura(c, i);
+        case 'و' || 'ي':
+          _wawOrYa(c, i);
+        case ch.taMarbuta:
+          _taMarbuta(c, i);
+        default:
+          _consonant(c.base, c, i);
+      }
+    }
+
+    _finish(converted);
+    return converted;
+  }
+
+  // ---------------------------------------------------------------- wasl ---
+
+  /// Rule 5: index of the hamzat al-wasl of this word, or -1.
+  ///
+  /// It is the first alif of the word, standing either first or right after
+  /// one-letter particles, and it is always followed by a sakin letter. A
+  /// long alif never is, except before a doubled letter (كَافَّة), which is
+  /// why that one case needs more care.
+  int _findWasl() {
+    final p = g.indexWhere((x) => x.isAlif);
+    if (p < 0 || p > 3) return -1;
+    final a = g[p];
+    if (a.lexical) return -1;
+    for (var i = 0; i < p; i++) {
+      if (!ch.cliticLetters.contains(g[i].base) || !_isSimple(g[i])) return -1;
+    }
+    if (a.base == ch.alifWasla) return p;
+    if (a.shadda || a.sukun || a.tanween != null || a.dagger) return -1;
+
+    final next = p + 1 < g.length ? g[p + 1] : null;
+    final hasMore = p + 2 < g.length;
+
+    if (p == 0) {
+      if (next == null) return -1;
+      if (hasMore && _isSakinLike(next)) return 0;
+      // الِاسْمُ: the lam of the article takes a kasra before another wasl.
+      final lamBeforeWasl =
+          g.length >= 4 &&
+          a.haraka == null &&
+          next.base == 'ل' &&
+          next.haraka == Haraka.kasra &&
+          !next.shadda &&
+          g[2].isAlif &&
+          g[2].isBare;
+      return lamBeforeWasl ? 0 : -1;
+    }
+
+    if (a.haraka != null) return -1;
+    final vowelBefore = g[p - 1].haraka;
+    // An alif after kasra or damma can never be a long vowel (بِاسْمِ).
+    if (vowelBefore == Haraka.kasra || vowelBefore == Haraka.damma) return p;
+    if (next == null || !hasMore) return -1;
+    if (next.sukun && !next.shadda) return p;
+    if (next.base == 'ل') {
+      if (next.isBare) return p;
+      // وَالَّذِي، وَالَّتِي.
+      if (next.shadda && 'ذت'.contains(g[p + 2].base)) return p;
+      return -1;
+    }
+    // وَاتَّقُوا (wasl) against بَاتٌّ (long alif).
+    if (next.shadda &&
+        ch.assimilatedTaLetters.contains(next.base) &&
+        g[p + 2].base != ch.taMarbuta) {
+      _note(
+        AmbiguityRule.waslOrLongVowel,
+        'alif before a doubled letter read as hamzat al-wasl and dropped',
+      );
+      return p;
+    }
+    return -1;
+  }
+
+  /// Index of the article lam in the لِلْ spelling, where the alif of the
+  /// article is not written (لِلْقَوْمِ), or -1.
+  int _prepositionLam() {
+    var q = 0;
+    while (q < 2 &&
+        q < g.length &&
+        'أوف'.contains(g[q].base) &&
+        _isSimple(g[q])) {
+      q++;
+    }
+    if (q + 2 < g.length &&
+        g[q].base == 'ل' &&
+        _isSimple(g[q]) &&
+        g[q + 1].base == 'ل') {
+      return q + 1;
+    }
+    return -1;
+  }
+
+  /// Rule 6: settles the lam at [index] when it is the lam of the article.
+  ///
+  /// Returns true when the lam belongs to a verb instead (الْتَقَى).
+  bool _resolveArticleLam(int index) {
+    if (index >= g.length) return false;
+    final lam = g[index];
+    if (lam.base != 'ل' ||
+        lam.shadda ||
+        lam.haraka != null ||
+        lam.tanween != null) {
+      return false;
+    }
+    final next = index + 1 < g.length ? g[index + 1] : null;
+    if (next != null && ch.sunLetters.contains(next.base)) {
+      if (next.shadda) {
+        // The shadda already doubles the sun letter.
+        _dropped.add(index);
+        return false;
+      }
+      if (!lam.sukun) {
+        _dropped.add(index);
+        next.shadda = true;
+        _note(
+          AmbiguityRule.sunLetterWithoutShadda,
+          'read as the definite article: lam dropped, '
+          '"${next.base}" doubled',
+        );
+        return false;
+      }
+      // A written sukun on the lam and no shadda after it: الْتَقَى.
+      return true;
+    }
+    lam.sukun = true;
+    return false;
+  }
+
+  /// The vowel of a pronounced hamzat al-wasl.
+  Haraka _waslVowel(bool isArticle) {
+    final written = g[0].haraka;
+    if (written != null) return written;
+    if (isArticle) return Haraka.fatha;
+    if (_waslNoun.hasMatch(word.skeleton)) return Haraka.kasra;
+    // Verbs: damma when the third letter carries a damma, kasra otherwise.
+    final third = g[1].shadda ? g[1] : (g.length > 2 ? g[2] : null);
+    return third?.haraka == Haraka.damma ? Haraka.damma : Haraka.kasra;
+  }
+
+  // ------------------------------------------------------------- letters ---
+
+  void _add(String letter, Haraka? haraka, {bool unmarked = false}) {
+    out.add(_Sound(letter, haraka, word.index, unmarked: unmarked));
+  }
+
+  void _addMadd(String letter) {
+    out.add(_Sound(letter, null, word.index, isMadd: true));
+  }
+
+  void _addTanweenNoon() {
+    out.add(_Sound('ن', null, word.index, isTanweenNoon: true));
+  }
+
+  Grapheme? _nextAfter(int i) {
+    for (var j = i + 1; j < g.length; j++) {
+      if (!_dropped.contains(j)) return g[j];
+    }
+    return null;
+  }
+
+  /// A letter that is always a consonant.
+  void _consonant(String letter, Grapheme c, int i) {
+    final vowel = c.haraka ?? c.tanween ?? (c.dagger ? Haraka.fatha : null);
+    if (c.shadda) {
+      // Rule 3.
+      _add(letter, null);
+      if (vowel == null) {
+        _note(
+          AmbiguityRule.shaddaWithoutHaraka,
+          'doubled "$letter" has no vowel: written once, sakin',
+        );
+        return;
+      }
+    }
+    if (vowel == null) {
+      _add(letter, null, unmarked: !c.sukun);
+      return;
+    }
+    _add(letter, vowel);
+    if (c.tanween != null) {
+      // Rule 4.
+      _addTanweenNoon();
+    } else if (c.dagger) {
+      final next = _nextAfter(i);
+      final alifFollows =
+          next != null &&
+          (next.isAlif || next.base == ch.alifMaqsura) &&
+          next.haraka == null &&
+          next.tanween == null;
+      if (!alifFollows) _addMadd(ch.alif);
+    }
+  }
+
+  void _alif(Grapheme c, int i) {
+    final last = out.isEmpty ? null : out.last;
+
+    if (c.tanween != null) {
+      // Tanween written on the alif (ـاً).
+      if (last != null && !last.isTanweenNoon) {
+        _setVowel(last, Haraka.fatha);
+        _addTanweenNoon();
+      }
+      return;
+    }
+    if (c.base == ch.alifWasla) return;
+
+    if (c.haraka != null) {
+      final letter = c.haraka == Haraka.kasra
+          ? ch.alifHamzaBelow
+          : ch.alifHamzaAbove;
+      _add(letter, c.haraka);
+      _note(AmbiguityRule.alifAsHamza, 'alif carrying a vowel read as a hamza');
+      return;
+    }
+
+    if (last == null) {
+      if (i == 0 && g.length > 1) {
+        _add(ch.alifHamzaAbove, Haraka.fatha);
+        _note(
+          AmbiguityRule.alifAsHamza,
+          'word-initial alif before a moving letter read as a hamza '
+          'with fatha',
+        );
+      } else {
+        _note(AmbiguityRule.silentAlif, 'alif with nothing before it: dropped');
+      }
+      return;
+    }
+
+    // The alif written after a tanween (ـًا).
+    if (last.isTanweenNoon) return;
+
+    final isFinal = _nextAfter(i) == null;
+    if (last.unmarked) {
+      final before = out.length >= 2 ? out[out.length - 2] : null;
+      final pluralWaw =
+          last.letter == 'و' && isFinal && before?.haraka == Haraka.fatha;
+      if (pluralWaw) {
+        _wawAlJamaa = true;
+        return;
+      }
+      // Only a fatha can stand before an alif.
+      _setVowel(last, Haraka.fatha);
+    }
+    if (last.haraka == Haraka.fatha) {
+      // Rule 9.
+      _addMadd(ch.alif);
+      return;
+    }
+
+    // Rule 7: the alif after the waw of the plural (كَتَبُوا، رَمَوْا).
+    if (last.letter == 'و' && isFinal) {
+      _wawAlJamaa = true;
+      return;
+    }
+    // A hamzat al-wasl inside the word (الِاسْمُ).
+    final next = _nextAfter(i);
+    if (next != null && _isSakinLike(next)) return;
+    _note(
+      AmbiguityRule.silentAlif,
+      'alif that does not follow a fatha: dropped',
+    );
+  }
+
+  void _alifMaqsura(Grapheme c, int i) {
+    final last = out.isEmpty ? null : out.last;
+
+    if (c.tanween != null) {
+      // Tanween written on the alif maqsura (ـىً).
+      if (last != null && !last.isTanweenNoon) {
+        _setVowel(last, Haraka.fatha);
+        _addTanweenNoon();
+      }
+      return;
+    }
+    if (c.haraka != null || c.shadda) {
+      // Written for a ya.
+      _consonant('ي', c, i);
+      return;
+    }
+    if (last == null) {
+      _add(ch.alifMaqsura, null, unmarked: true);
+      return;
+    }
+    // The alif maqsura written after a tanween (ـًى).
+    if (last.isTanweenNoon) return;
+
+    if (last.unmarked) {
+      _setVowel(last, Haraka.fatha);
+      _note(
+        AmbiguityRule.missingHaraka,
+        '"${last.letter}" before alif maqsura has no vowel: fatha assumed',
+      );
+    }
+    if (last.haraka == Haraka.fatha) {
+      _addMadd(ch.alifMaqsura);
+    } else if (last.haraka == Haraka.kasra) {
+      _addMadd('ي');
+    } else {
+      _add(ch.alifMaqsura, null, unmarked: !c.sukun);
+    }
+  }
+
+  void _wawOrYa(Grapheme c, int i) {
+    final last = out.isEmpty ? null : out.last;
+    if (c.dagger && c.haraka == null && c.tanween == null && !c.shadda) {
+      // The letter is only a seat for the dagger alif (الصَّلَوٰة).
+      if (last != null) _setVowel(last, Haraka.fatha);
+      _addMadd(ch.alif);
+      return;
+    }
+    if (c.shadda || c.haraka != null || c.tanween != null) {
+      _consonant(c.base, c, i);
+      return;
+    }
+    final matching = c.base == 'و' ? Haraka.damma : Haraka.kasra;
+    if (last == null) {
+      _add(c.base, null, unmarked: !c.sukun);
+      return;
+    }
+    if (last.unmarked && !last.isWasl) {
+      // A written sukun marks a diphthong; a bare letter a long vowel.
+      final assumed = c.sukun ? Haraka.fatha : matching;
+      _setVowel(last, assumed);
+      _note(
+        AmbiguityRule.missingHaraka,
+        '"${last.letter}" before "${c.base}" has no vowel: '
+        '${assumed.name} assumed',
+      );
+    }
+    if (last.haraka == matching) {
+      // Rule 9: long vowel.
+      _addMadd(c.base);
+    } else if (last.haraka == Haraka.fatha) {
+      // Rule 9: diphthong (لين).
+      _add(c.base, null, unmarked: !c.sukun);
+    } else {
+      _add(c.base, null, unmarked: !c.sukun);
+    }
+  }
+
+  void _taMarbuta(Grapheme c, int i) {
+    if (c.haraka != null || c.tanween != null) {
+      _consonant('ت', c, i);
+    } else {
+      // Pausal form.
+      _add('ه', null, unmarked: !c.sukun);
+    }
+  }
+
+  void _setVowel(_Sound sound, Haraka vowel) {
+    sound.haraka ??= vowel;
+    sound.unmarked = false;
+  }
+
+  // -------------------------------------------------------------- finish ---
+
+  void _finish(_ConvertedWord converted) {
+    // Rule 14.
+    for (final s in out) {
+      if (s.unmarked) {
+        _note(
+          AmbiguityRule.missingHaraka,
+          '"${s.letter}" has no haraka: treated as sakin',
+        );
+      }
+    }
+    for (var j = 0; j + 1 < out.length; j++) {
+      if (!out[j].isWasl && !out[j].isMoving && !out[j + 1].isMoving) {
+        _note(
+          AmbiguityRule.sakinsInsideWord,
+          'two sakin letters in a row kept as written',
+        );
+        break;
+      }
+    }
+
+    converted.wawAlJamaa = _wawAlJamaa;
+    converted.isMin =
+        word.originalSkeleton == 'من' &&
+        out.length == 2 &&
+        out[0].haraka == Haraka.kasra &&
+        !out[1].isMoving;
+
+    if (out.length < 2 || g.isEmpty) return;
+    final last = out.last;
+    final before = out[out.length - 2];
+    final lastWritten = g.last;
+
+    // Rule 11: the pronoun ha.
+    final shortVowel =
+        last.haraka == Haraka.damma || last.haraka == Haraka.kasra;
+    if (last.letter == 'ه' &&
+        lastWritten.base == 'ه' &&
+        shortVowel &&
+        before.isMoving) {
+      switch (classifyFinalHa(word)) {
+        case HaKind.root:
+          break;
+        case HaKind.pronoun:
+          converted.haCandidate = true;
+        case HaKind.unsure:
+          converted.haCandidate = true;
+          converted.haUnsure = true;
+      }
+    }
+
+    // Rule 11: mim al-jam (هُمْ، كُمْ، تُمْ).
+    if (last.letter == 'م' &&
+        lastWritten.base == 'م' &&
+        !lastWritten.shadda &&
+        lastWritten.tanween == null &&
+        (last.haraka == null || last.haraka == Haraka.damma)) {
+      final afterHa =
+          before.letter == 'ه' &&
+          (before.haraka == Haraka.damma || before.haraka == Haraka.kasra);
+      final afterKafOrTa =
+          (before.letter == 'ك' || before.letter == 'ت') &&
+          before.haraka == Haraka.damma;
+      converted.mimAlJam = afterHa || afterKafOrTa;
+    }
+  }
+
+  void _note(AmbiguityRule rule, String defaultApplied) {
+    notes.add(
+      AmbiguityNote(
+        rule: rule,
+        word: word.text,
+        wordIndex: word.index,
+        defaultApplied: defaultApplied,
+      ),
+    );
+  }
+}
+
+/// Applies the rules that depend on neighbouring words and on the end of the
+/// half (4, 5, 10, 11, 12, 13).
+class _HalfAssembler {
+  _HalfAssembler(this.words, this.position, this.notes);
+
+  final List<_ConvertedWord> words;
+  final HalfPosition position;
+  final List<AmbiguityNote> notes;
+
+  final List<_Sound> result = [];
+
+  List<_Sound> assemble() {
+    _ConvertedWord? previous;
+    for (final current in words) {
+      final sounds = current.sounds;
+      if (sounds.isEmpty) continue;
+
+      if (sounds.first.isWasl) {
+        if (result.isEmpty) {
+          _pronounceWasl(current);
+        } else {
+          sounds.removeAt(0);
+          if (sounds.isEmpty) continue;
+        }
+      }
+
+      if (previous != null && result.isNotEmpty) {
+        _connect(previous, current);
+      }
+      result.addAll(sounds);
+      previous = current;
+    }
+    if (previous != null && result.isNotEmpty) _endOfHalf(previous);
+    return result;
+  }
+
+  /// Rule 5: at the start of a half the hamzat al-wasl is a real hamza.
+  void _pronounceWasl(_ConvertedWord current) {
+    final wasl = current.sounds.first;
+    final vowel = current.waslVowel;
+    wasl
+      ..letter = vowel == Haraka.kasra ? ch.alifHamzaBelow : ch.alifHamzaAbove
+      ..haraka = vowel
+      ..isWasl = false;
+    if (position == HalfPosition.ajuz) {
+      _note(
+        AmbiguityRule.waslAtAjuzStart,
+        current,
+        'pronounced as a hamza with ${vowel.name}, as at the start of speech',
+      );
+    }
+  }
+
+  void _connect(_ConvertedWord previous, _ConvertedWord current) {
+    final last = result.last;
+    final first = current.sounds.first;
+
+    if (first.isMoving) {
+      if (previous.haCandidate) {
+        // Rule 11.
+        final long = last.haraka == Haraka.damma ? 'و' : 'ي';
+        result.add(_Sound(long, null, last.wordIndex, isMadd: true));
+        if (previous.haUnsure) {
+          _note(
+            AmbiguityRule.haDamir,
+            previous,
+            'final ha read as a pronoun and lengthened',
+          );
+        }
+      }
+      if (previous.mimAlJam) {
+        _note(
+          AmbiguityRule.mimAlJam,
+          previous,
+          last.isMoving
+              ? 'mim kept short: no ishba'
+              : 'mim kept sakin: no ishba',
+        );
+      }
+      if (previous.isAna) {
+        _note(AmbiguityRule.anaAlif, previous, 'final alif pronounced');
+      }
+      return;
+    }
+
+    if (last.isMoving) return;
+
+    // Rule 12: two sakin letters meet.
+    if (last.isMadd) {
+      result.removeLast();
+    } else if (last.isTanweenNoon) {
+      // Rule 4.
+      last.haraka = Haraka.kasra;
+    } else {
+      var vowel = Haraka.kasra;
+      if (previous.mimAlJam || (previous.wawAlJamaa && last.letter == 'و')) {
+        vowel = Haraka.damma;
+      } else if (previous.isMin && current.isArticle) {
+        vowel = Haraka.fatha;
+      }
+      last
+        ..haraka = vowel
+        ..unmarked = false;
+      _note(
+        AmbiguityRule.sakinsMeeting,
+        previous,
+        'sakin "${last.letter}" before a sakin letter given ${vowel.name}',
+      );
+    }
+  }
+
+  void _endOfHalf(_ConvertedWord lastWord) {
+    var last = result.last;
+    if (last.isTanweenNoon) {
+      // Rule 4.
+      result.removeLast();
+      _note(
+        AmbiguityRule.tanweenAtHalfEnd,
+        lastWord,
+        'no nun: the vowel is lengthened instead',
+      );
+      if (result.isEmpty) return;
+      last = result.last;
+    }
+
+    if (!last.isMoving) {
+      if (lastWord.mimAlJam) {
+        _note(AmbiguityRule.mimAlJam, lastWord, 'mim kept sakin: no ishba');
+      }
+      if (lastWord.isAna) {
+        _note(AmbiguityRule.anaAlif, lastWord, 'final alif pronounced');
+      }
+      return;
+    }
+
+    // Rule 10.
+    final long = switch (last.haraka!) {
+      Haraka.fatha => ch.alif,
+      Haraka.damma => 'و',
+      Haraka.kasra => 'ي',
+    };
+    result.add(_Sound(long, null, last.wordIndex, isMadd: true));
+  }
+
+  void _note(AmbiguityRule rule, _ConvertedWord about, String defaultApplied) {
+    notes.add(
+      AmbiguityNote(
+        rule: rule,
+        word: about.word.text,
+        wordIndex: about.word.index,
+        defaultApplied: defaultApplied,
+      ),
+    );
+  }
+}
+
+bool _isSimple(Grapheme g) =>
+    !g.shadda && !g.sukun && g.tanween == null && !g.dagger;
+
+/// A letter that begins with a sakin sound: a written sukun, a doubled
+/// letter, or the unmarked lam of the article.
+bool _isSakinLike(Grapheme g) =>
+    g.sukun || g.shadda || (g.base == 'ل' && g.isBare);
+
+/// Writes the sounds out. A word reduced to a single letter is attached to
+/// the word after it, the way one-letter words are always written.
+String _render(List<_Sound> sounds) {
+  final buffer = StringBuffer();
+  var lettersInWord = 0;
+  for (var i = 0; i < sounds.length; i++) {
+    final s = sounds[i];
+    if (i > 0 && s.wordIndex != sounds[i - 1].wordIndex) {
+      if (lettersInWord > 1) buffer.write(' ');
+      lettersInWord = 0;
+    }
+    lettersInWord++;
+    buffer.write(s.letter);
+    if (s.haraka != null) {
+      buffer.write(s.haraka!.mark);
+    } else if (!s.isMadd) {
+      buffer.write(ch.sukun);
+    }
+  }
+  return buffer.toString();
+}
+
+/// Notes ordered by the word they are about, keeping the order in which they
+/// were raised within a word.
+List<AmbiguityNote> _inTextOrder(List<AmbiguityNote> notes) {
+  final indexed = notes.indexed.toList()
+    ..sort((a, b) {
+      final byWord = a.$2.wordIndex.compareTo(b.$2.wordIndex);
+      return byWord != 0 ? byWord : a.$1.compareTo(b.$1);
+    });
+  return [for (final entry in indexed) entry.$2];
+}
