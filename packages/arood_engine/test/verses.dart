@@ -13,6 +13,7 @@ class Verse {
     required this.ajuz,
     required this.sadrFeet,
     required this.ajuzFeet,
+    this.sadrText,
     this.sadrNotes = const [],
     this.ajuzNotes = const [],
   });
@@ -23,6 +24,9 @@ class Verse {
   final String ajuz;
   final List<String> sadrFeet;
   final List<String> ajuzFeet;
+
+  /// The arudi writing expected for the first half, where it is pinned down.
+  final String? sadrText;
 
   /// The notes each half is expected to raise.
   final List<AmbiguityRule> sadrNotes;
@@ -100,7 +104,8 @@ const List<Verse> verses = [
     ajuz: 'قَفْرٌ تُرَى آيَاتُهَا مِثْلَ الزُّبُرْ',
     sadrFeet: ['مُسْتَفْعِلُنْ', 'مُسْتَفْعِلُنْ', 'مُسْتَفْعِلُنْ'], // VERIFY
     ajuzFeet: ['مُسْتَفْعِلُنْ', 'مُسْتَفْعِلُنْ', 'مُسْتَفْعِلُنْ'], // VERIFY
-    sadrNotes: [AmbiguityRule.tanweenAtHalfEnd],
+    // The tanween that ends the first half is pronounced: جَارَتُنْ.
+    sadrText: 'دَارُنْ لِسَلْمَى إِذْ سُلَيْمَى جَارَتُنْ', // VERIFY
   ),
   Verse(
     meter: 'المتقارب',
@@ -109,7 +114,8 @@ const List<Verse> verses = [
     ajuz: 'فَأَلْفَاهُمُ الْقَوْمُ رَوْبَى نِيَامَا',
     sadrFeet: ['فَعُولُنْ', 'فَعُولُنْ', 'فَعُولُنْ', 'فَعُولُنْ'], // VERIFY
     ajuzFeet: ['فَعُولُنْ', 'فَعُولُنْ', 'فَعُولُنْ', 'فَعُولُنْ'], // VERIFY
-    sadrNotes: [AmbiguityRule.tanweenAtHalfEnd],
+    // The tanween that ends the first half is pronounced: مُرْرِنْ.
+    sadrText: 'فَأَمْمَا تَمِيمُنْ تَمِيمُ بْنُ مُرْرِنْ', // VERIFY
   ),
   Verse(
     meter: 'البسيط',

@@ -41,9 +41,10 @@ class AroodiWriter {
             haraka: s.haraka,
             sourceWordIndex: s.wordIndex,
             isLongVowel: s.isMadd,
+            isOptional: s.isOptional,
+            isOnByDefault: s.isOnByDefault,
           ),
       ],
-      aroodiText: _render(sounds),
       ambiguities: _inTextOrder(notes),
     );
   }
@@ -59,6 +60,9 @@ class _Sound {
     this.isWasl = false,
     this.isTanweenNoon = false,
     this.unmarked = false,
+    this.isGeminateTail = false,
+    this.isOptional = false,
+    this.isOnByDefault = true,
   });
 
   String letter;
@@ -79,6 +83,15 @@ class _Sound {
 
   /// Sakin only because the text gave the letter no mark.
   bool unmarked;
+
+  /// The second half of a doubled letter that carries no vowel (ـرّْ).
+  bool isGeminateTail;
+
+  /// May or may not be pronounced; the meter decides.
+  bool isOptional;
+
+  /// Whether the default reading pronounces the letter.
+  bool isOnByDefault;
 
   bool get isMoving => haraka != null;
 }
@@ -329,10 +342,9 @@ class _WordConverter {
       // Rule 3.
       _add(letter, null);
       if (vowel == null) {
-        _note(
-          AmbiguityRule.shaddaWithoutHaraka,
-          'doubled "$letter" has no vowel: written once, sakin',
-        );
+        // Both halves are sakin. What becomes of the second one depends on
+        // where the word stands, so it is settled with the half.
+        out.add(_Sound(letter, null, word.index, isGeminateTail: true));
         return;
       }
     }
@@ -530,6 +542,8 @@ class _WordConverter {
       }
     }
     for (var j = 0; j + 1 < out.length; j++) {
+      // A doubled letter with no vowel gets its own note.
+      if (out[j + 1].isGeminateTail) continue;
       if (!out[j].isWasl && !out[j].isMoving && !out[j + 1].isMoving) {
         _note(
           AmbiguityRule.sakinsInsideWord,
@@ -581,9 +595,18 @@ class _WordConverter {
       final afterKafOrTa =
           (before.letter == 'ك' || before.letter == 'ت') &&
           before.haraka == Haraka.damma;
-      converted.mimAlJam = afterHa || afterKafOrTa;
+      converted.mimAlJam = (afterHa || afterKafOrTa) && !_isImperfectVerb();
     }
   }
+
+  /// يَحْكُمُ، تَكْتُمُ، نَشْتُمُ: verbs that end like a plural pronoun. Of the
+  /// words built this way only أَنْتُمْ is one.
+  bool _isImperfectVerb() =>
+      out.length == 4 &&
+      'يتنأ'.contains(out[0].letter) &&
+      out[0].haraka == Haraka.fatha &&
+      !out[1].isMoving &&
+      word.originalSkeleton != 'أنتم';
 
   void _note(AmbiguityRule rule, String defaultApplied) {
     notes.add(
@@ -598,7 +621,7 @@ class _WordConverter {
 }
 
 /// Applies the rules that depend on neighbouring words and on the end of the
-/// half (4, 5, 10, 11, 12, 13).
+/// half (3, 4, 5, 10, 11, 12, 13).
 class _HalfAssembler {
   _HalfAssembler(this.words, this.position, this.notes);
 
@@ -630,10 +653,14 @@ class _HalfAssembler {
       previous = current;
     }
     if (previous != null && result.isNotEmpty) _endOfHalf(previous);
+    _noteVowellessGeminates();
     return result;
   }
 
   /// Rule 5: at the start of a half the hamzat al-wasl is a real hamza.
+  ///
+  /// This holds for the second half too: the first half always ends in a
+  /// sakin letter, so a dropped hamza would leave two sakin letters meeting.
   void _pronounceWasl(_ConvertedWord current) {
     final wasl = current.sounds.first;
     final vowel = current.waslVowel;
@@ -641,13 +668,6 @@ class _HalfAssembler {
       ..letter = vowel == Haraka.kasra ? ch.alifHamzaBelow : ch.alifHamzaAbove
       ..haraka = vowel
       ..isWasl = false;
-    if (position == HalfPosition.ajuz) {
-      _note(
-        AmbiguityRule.waslAtAjuzStart,
-        current,
-        'pronounced as a hamza with ${vowel.name}, as at the start of speech',
-      );
-    }
   }
 
   void _connect(_ConvertedWord previous, _ConvertedWord current) {
@@ -655,30 +675,7 @@ class _HalfAssembler {
     final first = current.sounds.first;
 
     if (first.isMoving) {
-      if (previous.haCandidate) {
-        // Rule 11.
-        final long = last.haraka == Haraka.damma ? 'و' : 'ي';
-        result.add(_Sound(long, null, last.wordIndex, isMadd: true));
-        if (previous.haUnsure) {
-          _note(
-            AmbiguityRule.haDamir,
-            previous,
-            'final ha read as a pronoun and lengthened',
-          );
-        }
-      }
-      if (previous.mimAlJam) {
-        _note(
-          AmbiguityRule.mimAlJam,
-          previous,
-          last.isMoving
-              ? 'mim kept short: no ishba'
-              : 'mim kept sakin: no ishba',
-        );
-      }
-      if (previous.isAna) {
-        _note(AmbiguityRule.anaAlif, previous, 'final alif pronounced');
-      }
+      _addOptions(previous, last);
       return;
     }
 
@@ -708,29 +705,69 @@ class _HalfAssembler {
     }
   }
 
+  /// Rules 11 and 13: the letters a word may or may not end in when the next
+  /// word starts with a moving letter. [last] is the last letter of [word].
+  void _addOptions(_ConvertedWord word, _Sound last) {
+    if (word.haCandidate) {
+      // The pronoun ha: lengthened unless the meter says otherwise.
+      final long = last.haraka == Haraka.damma ? 'و' : 'ي';
+      result.add(
+        _Sound(long, null, last.wordIndex, isMadd: true, isOptional: true),
+      );
+      if (word.haUnsure) {
+        _note(
+          AmbiguityRule.haDamir,
+          word,
+          'final ha may belong to the root: read as a pronoun, '
+          'lengthened by default',
+        );
+      }
+    } else if (word.mimAlJam && last.haraka == Haraka.damma) {
+      // The mim of the plural written with a damma: short unless the meter
+      // says otherwise.
+      result.add(
+        _Sound(
+          'و',
+          null,
+          last.wordIndex,
+          isMadd: true,
+          isOptional: true,
+          isOnByDefault: false,
+        ),
+      );
+    } else if (word.isAna && last.isMadd) {
+      // The alif of ana: pronounced unless the meter says otherwise.
+      last.isOptional = true;
+    }
+  }
+
   void _endOfHalf(_ConvertedWord lastWord) {
     var last = result.last;
+
     if (last.isTanweenNoon) {
-      // Rule 4.
+      // Rule 4: the first half runs on into the second, so its tanween is
+      // pronounced. At the rhyme it gives way to a lengthened vowel.
+      if (position == HalfPosition.sadr) return;
       result.removeLast();
       _note(
-        AmbiguityRule.tanweenAtHalfEnd,
+        AmbiguityRule.tanweenAtVerseEnd,
         lastWord,
-        'no nun: the vowel is lengthened instead',
+        'no nun at the rhyme: the vowel is lengthened instead',
       );
       if (result.isEmpty) return;
       last = result.last;
     }
 
-    if (!last.isMoving) {
-      if (lastWord.mimAlJam) {
-        _note(AmbiguityRule.mimAlJam, lastWord, 'mim kept sakin: no ishba');
-      }
-      if (lastWord.isAna) {
-        _note(AmbiguityRule.anaAlif, lastWord, 'final alif pronounced');
-      }
+    if (position == HalfPosition.ajuz &&
+        last.isGeminateTail &&
+        !last.isMoving) {
+      // Rule 3: a doubled letter with no vowel at the rhyme is one sakin
+      // letter (اسْتَمَرّْ is read اسْتَمَرْ).
+      result.removeLast();
       return;
     }
+
+    if (!last.isMoving) return;
 
     // Rule 10.
     final long = switch (last.haraka!) {
@@ -739,6 +776,19 @@ class _HalfAssembler {
       Haraka.kasra => 'ي',
     };
     result.add(_Sound(long, null, last.wordIndex, isMadd: true));
+  }
+
+  /// Rule 3: a doubled letter with no vowel anywhere but at the rhyme.
+  void _noteVowellessGeminates() {
+    final byIndex = {for (final word in words) word.word.index: word};
+    for (final sound in result) {
+      if (!sound.isGeminateTail || sound.isMoving) continue;
+      _note(
+        AmbiguityRule.shaddaWithoutHaraka,
+        byIndex[sound.wordIndex]!,
+        'doubled "${sound.letter}" has no vowel: kept as two sakin letters',
+      );
+    }
   }
 
   void _note(AmbiguityRule rule, _ConvertedWord about, String defaultApplied) {
@@ -760,28 +810,6 @@ bool _isSimple(Grapheme g) =>
 /// letter, or the unmarked lam of the article.
 bool _isSakinLike(Grapheme g) =>
     g.sukun || g.shadda || (g.base == 'ل' && g.isBare);
-
-/// Writes the sounds out. A word reduced to a single letter is attached to
-/// the word after it, the way one-letter words are always written.
-String _render(List<_Sound> sounds) {
-  final buffer = StringBuffer();
-  var lettersInWord = 0;
-  for (var i = 0; i < sounds.length; i++) {
-    final s = sounds[i];
-    if (i > 0 && s.wordIndex != sounds[i - 1].wordIndex) {
-      if (lettersInWord > 1) buffer.write(' ');
-      lettersInWord = 0;
-    }
-    lettersInWord++;
-    buffer.write(s.letter);
-    if (s.haraka != null) {
-      buffer.write(s.haraka!.mark);
-    } else if (!s.isMadd) {
-      buffer.write(ch.sukun);
-    }
-  }
-  return buffer.toString();
-}
 
 /// Notes ordered by the word they are about, keeping the order in which they
 /// were raised within a word.

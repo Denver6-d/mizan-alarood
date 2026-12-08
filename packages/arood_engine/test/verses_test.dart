@@ -76,15 +76,23 @@ void main() {
         );
       });
 
+      final sadrText = verse.sadrText;
+      if (sadrText != null) {
+        test('sadr is written $sadrText', () {
+          expect(result.sadr.aroodiText, sadrText); // VERIFY
+        });
+      }
+
       test('raises the expected notes', () {
         expect(rulesOf(result.sadr), verse.sadrNotes);
         expect(rulesOf(result.ajuz), verse.ajuzNotes);
       });
 
-      test('symbols match the units', () {
+      test('symbols match the units of the default reading', () {
         for (final half in [result.sadr, result.ajuz]) {
-          expect(half.symbols, hasLength(half.units.length));
+          expect(half.symbols, hasLength(half.defaultReading.units.length));
           expect(half.symbols, matches(RegExp(r'^[/0]+$')));
+          expect(half.readings().first.symbols, half.symbols);
         }
       });
     });

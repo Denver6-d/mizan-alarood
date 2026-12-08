@@ -30,9 +30,15 @@ print(verse.sadr.symbols); // //0/0//0/0/0//0/0//0//0
 ```
 
 Each half also gives its list of units (letter, moving or sakin, haraka,
-source word) and a list of `ambiguities`: every place where the text allowed
-more than one reading, with the rule involved, the word, and the default that
-was applied.
+source word) and a list of `ambiguities`: every place where the engine had to
+pick a default, with the rule involved, the word, and the default that was
+applied.
+
+Some letters may or may not be pronounced, and only the meter can tell: the
+long vowel after the pronoun ha, after a mim al-jam written with a damma, and
+the final alif of أنا. Their units are marked `isOptional`. `aroodiText` and
+`symbols` give the default reading; `readings()` returns every combination,
+the default first.
 
 ## Running the tests
 

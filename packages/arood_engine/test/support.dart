@@ -29,7 +29,13 @@ List<String> wordsNoted(HalfResult result, AmbiguityRule rule) => [
     if (note.rule == rule) note.word,
 ];
 
-/// Checks the arudi text and the symbols of [result].
+/// Every reading of [result] as (arudi text, symbols), in order.
+List<(String, String)> readingsOf(HalfResult result, {int max = 64}) => [
+  for (final reading in result.readings(max: max))
+    (reading.aroodiText, reading.symbols),
+];
+
+/// Checks the arudi text and the symbols of the default reading of [result].
 void expectWriting(HalfResult result, String text, String symbols) {
   expect(result.aroodiText, text, reason: 'arudi text');
   expect(result.symbols, symbols, reason: 'symbols of "$text"');
@@ -42,8 +48,19 @@ void check(
   String expected,
   String symbols, {
   List<AmbiguityRule> notes = const [],
+  HalfPosition position = HalfPosition.sadr,
 }) {
-  final result = sadr(text);
+  final result = writer.convertHalf(text, position: position);
   expectWriting(result, expected, symbols);
   expect(rulesOf(result), notes, reason: 'notes of "$text"');
+}
+
+/// [check], with [text] written as a second half.
+void checkAjuz(
+  String text,
+  String expected,
+  String symbols, {
+  List<AmbiguityRule> notes = const [],
+}) {
+  check(text, expected, symbols, notes: notes, position: HalfPosition.ajuz);
 }

@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 import 'support.dart';
 
-const tanweenEnd = AmbiguityRule.tanweenAtHalfEnd;
+const tanweenEnd = AmbiguityRule.tanweenAtVerseEnd;
 
 void main() {
   group('rule 1: letters and marks', () {
@@ -87,80 +87,75 @@ void main() {
     });
 
     test('with tanween', () {
-      check(
-        'حَقٌّ وَاضِحٌ',
-        'حَقْقُنْ وَاضِحُو',
-        '/0/0/0//0',
-        notes: [tanweenEnd],
-      );
+      check('حَقٌّ وَاضِحٌ', 'حَقْقُنْ وَاضِحُنْ', '/0/0/0//0');
     });
 
-    test('with no vowel is written once and reported', () {
-      check('حَقّ', 'حَقْ', '/0', notes: [AmbiguityRule.shaddaWithoutHaraka]);
+    test('with a sukun at the end of the second half is one sakin letter', () {
+      checkAjuz('اسْتَمَرّْ', 'إِسْتَمَرْ', '/0//0');
+      checkAjuz('حَتَّى اسْتَمَرّْ', 'حَتْتَ سْتَمَرْ', '/0/0//0');
+
+      final units = ajuz('اسْتَمَرّْ').units;
+      expect(units.map((u) => u.letter).join(), 'إستمر');
+      expect(units.last.isMoving, isFalse);
+    });
+
+    test('with no mark at the end of the second half is one sakin letter', () {
+      checkAjuz('اسْتَمَرّ', 'إِسْتَمَرْ', '/0//0');
+      checkAjuz('حَقّ', 'حَقْ', '/0');
+    });
+
+    test('with a sukun at the end of the first half stays two letters', () {
+      const doubled = AmbiguityRule.shaddaWithoutHaraka;
+      final result = sadr('اسْتَمَرّْ');
+      expectWriting(result, 'إِسْتَمَرْرْ', '/0//00');
+      expect(rulesOf(result), [doubled]);
+      expect(result.ambiguities.single.word, normalizeArabic('اسْتَمَرّْ'));
+
+      check(
+        'حَتَّى اسْتَمَرّْ',
+        'حَتْتَ سْتَمَرْرْ',
+        '/0/0//00',
+        notes: [doubled],
+      );
+      check('حَقّ', 'حَقْقْ', '/00', notes: [doubled]);
+    });
+
+    test('with a vowel at the end of the second half is still doubled', () {
+      checkAjuz('اسْتَمَرَّ', 'إِسْتَمَرْرَا', '/0//0/0');
     });
   });
 
   group('rule 4: tanween', () {
     test('is a haraka followed by a sakin nun', () {
       final result = sadr('كِتَابٌ جَدِيدٌ');
-      expectWriting(result, 'كِتَابُنْ جَدِيدُو', '//0/0//0/0');
+      expectWriting(result, 'كِتَابُنْ جَدِيدُنْ', '//0/0//0/0');
       expect(result.units[4].letter, 'ن');
       expect(result.units[4].isMoving, isFalse);
       expect(result.units[4].sourceWordIndex, 0);
     });
 
     test('the alif written after fathatan is dropped', () {
-      check(
-        'كِتَابًا جَدِيدًا',
-        'كِتَابَنْ جَدِيدَا',
-        '//0/0//0/0',
-        notes: [tanweenEnd],
-      );
+      check('كِتَابًا جَدِيدًا', 'كِتَابَنْ جَدِيدَنْ', '//0/0//0/0');
     });
 
     test('the alif carrying fathatan is dropped', () {
-      check(
-        'كِتَاباً جَدِيداً',
-        'كِتَابَنْ جَدِيدَا',
-        '//0/0//0/0',
-        notes: [tanweenEnd],
-      );
+      check('كِتَاباً جَدِيداً', 'كِتَابَنْ جَدِيدَنْ', '//0/0//0/0');
     });
 
     test('fathatan on a hamza has no alif to drop', () {
-      check(
-        'مَاءً بَارِدًا',
-        'مَاءَنْ بَارِدَا',
-        '/0/0/0//0',
-        notes: [tanweenEnd],
-      );
+      check('مَاءً بَارِدًا', 'مَاءَنْ بَارِدَنْ', '/0/0/0//0');
     });
 
     test('the alif maqsura after fathatan is dropped', () {
       check('هُدًى لِلنَّاسِ', 'هُدَنْ لِنْنَاسِي', '//0/0/0/0');
-      check('فَتًى', 'فَتَا', '//0', notes: [tanweenEnd]);
-      check('فَتىً', 'فَتَا', '//0', notes: [tanweenEnd]);
+      check('فَتًى', 'فَتَنْ', '//0');
+      check('فَتىً', 'فَتَنْ', '//0');
     });
 
     test('ta marbuta with tanween is a ta', () {
-      check(
-        'مَدِينَةٌ كَبِيرَةٌ',
-        'مَدِينَتُنْ كَبِيرَتُو',
-        '//0//0//0//0',
-        notes: [tanweenEnd],
-      );
-      check(
-        'مَدِينَةً كَبِيرَةً',
-        'مَدِينَتَنْ كَبِيرَتَا',
-        '//0//0//0//0',
-        notes: [tanweenEnd],
-      );
-      check(
-        'مَدِينَةٍ كَبِيرَةٍ',
-        'مَدِينَتِنْ كَبِيرَتِي',
-        '//0//0//0//0',
-        notes: [tanweenEnd],
-      );
+      check('مَدِينَةٌ كَبِيرَةٌ', 'مَدِينَتُنْ كَبِيرَتُنْ', '//0//0//0//0');
+      check('مَدِينَةً كَبِيرَةً', 'مَدِينَتَنْ كَبِيرَتَنْ', '//0//0//0//0');
+      check('مَدِينَةٍ كَبِيرَةٍ', 'مَدِينَتِنْ كَبِيرَتِنْ', '//0//0//0//0');
     });
 
     test('before hamzat al-wasl the nun takes a kasra', () {
@@ -171,8 +166,54 @@ void main() {
       expect(result.ambiguities, isEmpty);
     });
 
-    test('on the last letter of a half: no nun, ishba, and a note', () {
+    test('at the end of the first half: the nun stays, sakin, no note', () {
       final result = sadr('كِتَابٌ جَدِيدٌ');
+      expect(result.units.last.letter, 'ن');
+      expect(result.units.last.isMoving, isFalse);
+      expect(result.units.last.isOptional, isFalse);
+      expect(result.units.last.sourceWordIndex, 1);
+      expect(result.ambiguities, isEmpty);
+
+      // The two cases named in the rule.
+      check('سُلَيْمَى جَارَةٌ', 'سُلَيْمَى جَارَتُنْ', '//0/0/0//0');
+      check('بْنُ مُرٍّ', 'بْنُ مُرْرِنْ', '0//0/0');
+    });
+
+    test('at the end of the second half: no nun, ishba, and a note', () {
+      checkAjuz(
+        'كِتَابٌ جَدِيدٌ',
+        'كِتَابُنْ جَدِيدُو',
+        '//0/0//0/0',
+        notes: [tanweenEnd],
+      );
+      checkAjuz(
+        'كِتَابًا جَدِيدًا',
+        'كِتَابَنْ جَدِيدَا',
+        '//0/0//0/0',
+        notes: [tanweenEnd],
+      );
+      checkAjuz(
+        'كِتَابٍ جَدِيدٍ',
+        'كِتَابِنْ جَدِيدِي',
+        '//0/0//0/0',
+        notes: [tanweenEnd],
+      );
+      checkAjuz(
+        'مَدِينَةٌ كَبِيرَةٌ',
+        'مَدِينَتُنْ كَبِيرَتُو',
+        '//0//0//0//0',
+        notes: [tanweenEnd],
+      );
+      checkAjuz('فَتًى', 'فَتَا', '//0', notes: [tanweenEnd]);
+      checkAjuz(
+        'سُلَيْمَى جَارَةٌ',
+        'سُلَيْمَى جَارَتُو',
+        '//0/0/0//0',
+        notes: [tanweenEnd],
+      );
+      checkAjuz('مُرٍّ', 'مُرْرِي', '/0/0', notes: [tanweenEnd]);
+
+      final result = ajuz('كِتَابٌ جَدِيدٌ');
       expect(result.units.last.letter, 'و');
       expect(rulesOf(result), [tanweenEnd]);
       expect(result.ambiguities.single.word, 'جَدِيدٌ');
@@ -190,11 +231,19 @@ void main() {
       check('اسْمَعْ قَوْلِي', 'إِسْمَعْ قَوْلِي', '/0/0/0/0');
     });
 
-    test('is pronounced at the start of the second half, with a note', () {
-      final result = ajuz('اسْمَعْ قَوْلِي');
-      expectWriting(result, 'إِسْمَعْ قَوْلِي', '/0/0/0/0');
-      expect(rulesOf(result), [AmbiguityRule.waslAtAjuzStart]);
-      expect(result.ambiguities.single.word, 'اسْمَعْ');
+    test('is pronounced at the start of the second half, with no note', () {
+      checkAjuz('اسْمَعْ قَوْلِي', 'إِسْمَعْ قَوْلِي', '/0/0/0/0');
+      checkAjuz('الْقَمَرُ', 'أَلْقَمَرُو', '/0///0');
+      checkAjuz('اكْتُبْ', 'أُكْتُبْ', '/0/0');
+
+      final first = ajuz('اسْمَعْ قَوْلِي').units.first;
+      expect(first.letter, 'إ');
+      expect(first.haraka, Haraka.kasra);
+      expect(first.isOptional, isFalse);
+    });
+
+    test('is still dropped inside the second half', () {
+      checkAjuz('قَالَ اسْمَعْ', 'قَالَ سْمَعْ', '/0/0/0');
     });
 
     test('raises no note in a second half that starts otherwise', () {
@@ -319,16 +368,10 @@ void main() {
     test('waw of عمرو', () {
       check(
         'جَاءَ عَمْرٌو وَزَيْدٌ',
-        'جَاءَ عَمْرُنْ وَزَيْدُو',
+        'جَاءَ عَمْرُنْ وَزَيْدُنْ',
         '/0//0/0//0/0',
-        notes: [tanweenEnd],
       );
-      check(
-        'عَمْرُو بْنُ كُلْثُومٍ',
-        'عَمْرُ بْنُ كُلْثُومِي',
-        '/0/0//0/0/0',
-        notes: [tanweenEnd],
-      );
+      check('عَمْرُو بْنُ كُلْثُومٍ', 'عَمْرُ بْنُ كُلْثُومِنْ', '/0/0//0/0/0');
     });
 
     test('waw of أولئك، أولو، أولي، أولات', () {
@@ -343,14 +386,9 @@ void main() {
     });
 
     test('alif of مائة and مائتين', () {
-      check('مِائَةُ رَجُلٍ', 'مِئَتُ رَجُلِي', '//////0', notes: [tanweenEnd]);
+      check('مِائَةُ رَجُلٍ', 'مِئَتُ رَجُلِنْ', '//////0');
       check('مِائَتَيْنِ', 'مِئَتَيْنِي', '///0/0');
-      check(
-        'ثَلَاثُمِائَةٍ',
-        'ثَلَاثُمِئَتِي',
-        '//0////0',
-        notes: [tanweenEnd],
-      );
+      check('ثَلَاثُمِائَةٍ', 'ثَلَاثُمِئَتِنْ', '//0////0');
     });
   });
 
@@ -398,13 +436,8 @@ void main() {
       check('فَذَلِكُنَّ', 'فَذَالِكُنْنَا', '//0//0/0');
       check('لَكِنَّمَا', 'لَاكِنْنَمَا', '/0/0//0');
       check('إِلَهِي', 'إِلَاهِي', '//0/0');
-      check('ذَلِكُمْ', 'ذَالِكُمْ', '/0//0', notes: [AmbiguityRule.mimAlJam]);
-      check(
-        'وَلَكِنَّكُمْ',
-        'وَلَاكِنْنَكُمْ',
-        '//0/0//0',
-        notes: [AmbiguityRule.mimAlJam],
-      );
+      check('ذَلِكُمْ', 'ذَالِكُمْ', '/0//0');
+      check('وَلَكِنَّكُمْ', 'وَلَاكِنْنَكُمْ', '//0/0//0');
     });
 
     test('a dagger alif that already writes the vowel is not doubled', () {
@@ -484,34 +517,47 @@ void main() {
   });
 
   group('rule 11: the pronoun ha', () {
-    test('is lengthened after a moving letter', () {
-      check('لَهُ مَالٌ', 'لَهُو مَالُو', '//0/0/0', notes: [tanweenEnd]);
-      check(
-        'مَرَّ بِهِ رَجُلٌ',
-        'مَرْرَ بِهِي رَجُلُو',
-        '/0///0///0',
-        notes: [tanweenEnd],
-      );
-      check(
-        'كِتَابُهُ جَدِيدٌ',
-        'كِتَابُهُو جَدِيدُو',
-        '//0//0//0/0',
-        notes: [tanweenEnd],
-      );
+    test('is lengthened by default between two moving letters', () {
+      check('لَهُ مَالٌ', 'لَهُو مَالُنْ', '//0/0/0');
+      check('مَرَّ بِهِ رَجُلٌ', 'مَرْرَ بِهِي رَجُلُنْ', '/0///0///0');
+      check('كِتَابُهُ جَدِيدٌ', 'كِتَابُهُو جَدِيدُنْ', '//0//0//0/0');
     });
 
-    test('is not lengthened after a sakin letter', () {
-      check(
-        'مِنْهُ قَرِيبٌ',
-        'مِنْهُ قَرِيبُو',
-        '/0///0/0',
-        notes: [tanweenEnd],
-      );
-      check('فِيهِ خَيْرٌ', 'فِيهِ خَيْرُو', '/0//0/0', notes: [tanweenEnd]);
+    test('the lengthening letter is optional, on by default', () {
+      final result = sadr('لَهُ مَالٌ');
+      final waw = result.units[2];
+      expect(waw.letter, 'و');
+      expect(waw.isLongVowel, isTrue);
+      expect(waw.isOptional, isTrue);
+      expect(waw.isOnByDefault, isTrue);
+      expect(waw.sourceWordIndex, 0);
+      expect(result.units.where((u) => u.isOptional), hasLength(1));
+
+      final ya = sadr('مَرَّ بِهِ رَجُلٌ').units[5];
+      expect(ya.letter, 'ي');
+      expect(ya.isOptional, isTrue);
+      expect(ya.isOnByDefault, isTrue);
     });
 
-    test('is not lengthened before a sakin letter', () {
+    test('is not lengthened after a sakin letter: no option', () {
+      check('مِنْهُ قَرِيبٌ', 'مِنْهُ قَرِيبُنْ', '/0///0/0');
+      check('فِيهِ خَيْرٌ', 'فِيهِ خَيْرُنْ', '/0//0/0');
+      expect(sadr('مِنْهُ قَرِيبٌ').units.where((u) => u.isOptional), isEmpty);
+      expect(sadr('فِيهِ خَيْرٌ').units.where((u) => u.isOptional), isEmpty);
+    });
+
+    test('is not lengthened before a sakin letter: no option', () {
       check('لَهُ الْمُلْكُ', 'لَهُ لْمُلْكُو', '//0/0/0');
+      check('بِهِ الْقَوْمُ', 'بِهِ لْقَوْمُو', '//0/0/0');
+      expect(sadr('لَهُ الْمُلْكُ').units.where((u) => u.isOptional), isEmpty);
+      expect(sadr('بِهِ الْقَوْمُ').units.where((u) => u.isOptional), isEmpty);
+    });
+
+    test('at the end of a half the ishba is not optional', () {
+      final result = sadr('فِي كِتَابِهِ');
+      expectWriting(result, 'فِي كِتَابِهِي', '/0//0//0');
+      expect(result.units.last.letter, 'ي');
+      expect(result.units.where((u) => u.isOptional), isEmpty);
     });
 
     test('a ha that belongs to the root is skipped', () {
@@ -523,50 +569,95 @@ void main() {
       check('إِلَهُ مُوسَى', 'إِلَاهُ مُوسَى', '//0//0/0');
     });
 
-    test('a ha that may be either is lengthened, with a note', () {
+    test('a ha that belongs to the root gets no option', () {
+      for (final text in [
+        'شَبَهُ أَبِيهِ',
+        'يَكْرَهُ ذَلِكَ',
+        'إِلَهُ مُوسَى',
+      ]) {
+        final result = sadr(text);
+        expect(result.units.where((u) => u.isOptional), isEmpty, reason: text);
+        expect(result.readings(), hasLength(1), reason: text);
+      }
+    });
+
+    test('a ha that may be either keeps its note and gets the option', () {
       final result = sadr('وَلَهُ مَالٌ');
-      expectWriting(result, 'وَلَهُو مَالُو', '///0/0/0');
-      expect(rulesOf(result), [AmbiguityRule.haDamir, tanweenEnd]);
+      expectWriting(result, 'وَلَهُو مَالُنْ', '///0/0/0');
+      expect(rulesOf(result), [AmbiguityRule.haDamir]);
       expect(wordsNoted(result, AmbiguityRule.haDamir), ['وَلَهُ']);
+      expect(result.units[3].isOptional, isTrue);
+      expect(result.units[3].isOnByDefault, isTrue);
 
       check(
         'شَرُّهُ كَبِيرٌ',
-        'شَرْرُهُو كَبِيرُو',
+        'شَرْرُهُو كَبِيرُنْ',
         '/0//0//0/0',
-        notes: [AmbiguityRule.haDamir, tanweenEnd],
+        notes: [AmbiguityRule.haDamir],
       );
     });
   });
 
   group('rule 11: mim al-jam', () {
-    test('stays sakin, with a note', () {
-      final result = sadr('لَهُمْ مَالٌ');
-      expectWriting(result, 'لَهُمْ مَالُو', '//0/0/0');
-      expect(rulesOf(result), [AmbiguityRule.mimAlJam, tanweenEnd]);
-      expect(wordsNoted(result, AmbiguityRule.mimAlJam), ['لَهُمْ']);
-    });
-
-    test('stays sakin at the end of a half, with a note', () {
-      check(
-        'عَلَيْكُمْ',
-        'عَلَيْكُمْ',
-        '//0/0',
-        notes: [AmbiguityRule.mimAlJam],
-      );
-      check('أَنْتُمْ', 'أَنْتُمْ', '/0/0', notes: [AmbiguityRule.mimAlJam]);
-    });
-
-    test('written with damma before a moving letter stays short', () {
-      check(
-        'لَهُمُ مَالٌ',
-        'لَهُمُ مَالُو',
-        '////0/0',
-        notes: [AmbiguityRule.mimAlJam, tanweenEnd],
+    test('with a sukun stays sakin: no option, no note', () {
+      check('لَهُمْ مَالٌ', 'لَهُمْ مَالُنْ', '//0/0/0');
+      check('عَلَيْهِمْ دَارَتْ', 'عَلَيْهِمْ دَارَتْ', '//0/0/0/0');
+      check('عَلَيْكُمْ', 'عَلَيْكُمْ', '//0/0');
+      check('أَنْتُمْ', 'أَنْتُمْ', '/0/0');
+      expect(sadr('لَهُمْ مَالٌ').units.where((u) => u.isOptional), isEmpty);
+      expect(
+        sadr('عَلَيْهِمْ دَارَتْ').units.where((u) => u.isOptional),
+        isEmpty,
       );
     });
 
-    test('written with damma before a sakin letter needs no note', () {
+    test('with a damma before a moving letter: optional waw, off', () {
+      final result = sadr('لَهُمُ مَالٌ');
+      expectWriting(result, 'لَهُمُ مَالُنْ', '////0/0');
+      expect(result.ambiguities, isEmpty);
+
+      final waw = result.units[3];
+      expect(waw.letter, 'و');
+      expect(waw.isLongVowel, isTrue);
+      expect(waw.isOptional, isTrue);
+      expect(waw.isOnByDefault, isFalse);
+      expect(waw.sourceWordIndex, 0);
+
+      // The default reading leaves the optional letter out.
+      expect(result.units, hasLength(result.symbols.length + 1));
+      expect(result.defaultReading.units, isNot(contains(waw)));
+    });
+
+    test('with a damma after ha, kaf and ta', () {
+      check('عَلَيْهِمُ دَارَتْ', 'عَلَيْهِمُ دَارَتْ', '//0///0/0');
+      check('عَلَيْكُمُ دَارَتْ', 'عَلَيْكُمُ دَارَتْ', '//0///0/0');
+      check('أَنْتُمُ قَوْمٌ', 'أَنْتُمُ قَوْمُنْ', '/0///0/0');
+      for (final text in [
+        'عَلَيْهِمُ دَارَتْ',
+        'عَلَيْكُمُ دَارَتْ',
+        'أَنْتُمُ قَوْمٌ',
+      ]) {
+        final optional = sadr(text).units.where((u) => u.isOptional);
+        expect(optional.map((u) => u.letter), ['و'], reason: text);
+      }
+    });
+
+    test('with a damma before a sakin letter: no option', () {
       check('هُمُ الْقَوْمُ', 'هُمُ لْقَوْمُو', '//0/0/0');
+      expect(sadr('هُمُ الْقَوْمُ').units.where((u) => u.isOptional), isEmpty);
+    });
+
+    test('with a damma at the end of a half: plain ishba, no option', () {
+      final result = sadr('وَهُمُ');
+      expectWriting(result, 'وَهُمُو', '///0');
+      expect(result.units.where((u) => u.isOptional), isEmpty);
+    });
+
+    test('a verb that ends the same way gets no option', () {
+      final result = sadr('يَحْكُمُ بَيْنَهُمْ');
+      // يَ حْ كُ مُ | بَ يْ نَ هُ مْ : nine letters.
+      expectWriting(result, 'يَحْكُمُ بَيْنَهُمْ', '/0///0//0');
+      expect(result.units.where((u) => u.isOptional), isEmpty);
     });
   });
 
@@ -627,19 +718,38 @@ void main() {
   });
 
   group('rule 13: أنا', () {
-    test('the final alif is pronounced, with a note', () {
+    test('before a moving letter the alif is optional, on by default', () {
       final result = sadr('أَنَا رَجُلٌ');
-      expectWriting(result, 'أَنَا رَجُلُو', '//0///0');
-      expect(rulesOf(result), [AmbiguityRule.anaAlif, tanweenEnd]);
-      expect(wordsNoted(result, AmbiguityRule.anaAlif), ['أَنَا']);
+      expectWriting(result, 'أَنَا رَجُلُنْ', '//0///0');
+      expect(result.ambiguities, isEmpty);
+
+      final alif = result.units[2];
+      expect(alif.letter, 'ا');
+      expect(alif.isLongVowel, isTrue);
+      expect(alif.isOptional, isTrue);
+      expect(alif.isOnByDefault, isTrue);
+      expect(result.units.where((u) => u.isOptional), hasLength(1));
     });
 
     test('after a particle', () {
-      check('وَأَنَا', 'وَأَنَا', '///0', notes: [AmbiguityRule.anaAlif]);
+      final result = sadr('وَأَنَا رَجُلٌ');
+      expectWriting(result, 'وَأَنَا رَجُلُنْ', '///0///0');
+      expect(result.units[3].isOptional, isTrue);
     });
 
-    test('before a sakin letter the alif is dropped like any long vowel', () {
-      check('أَنَا الَّذِي', 'أَنَ لْلَذِي', '//0//0');
+    test('before a sakin letter the alif is dropped: no option', () {
+      final result = sadr('أَنَا الَّذِي');
+      expectWriting(result, 'أَنَ لْلَذِي', '//0//0');
+      expect(result.ambiguities, isEmpty);
+      expect(result.units.where((u) => u.isOptional), isEmpty);
+    });
+
+    test('at the end of a half the alif is pronounced: no option', () {
+      for (final result in [sadr('وَأَنَا'), ajuz('وَأَنَا')]) {
+        expectWriting(result, 'وَأَنَا', '///0');
+        expect(result.ambiguities, isEmpty);
+        expect(result.units.where((u) => u.isOptional), isEmpty);
+      }
     });
 
     test('أَنَّا is a different word', () {
@@ -707,18 +817,14 @@ void main() {
 
     test('a verse keeps the notes of both halves, first half first', () {
       final verse = writer.convertVerse(
-        sadr: 'أَنَا رَجُلٌ',
-        ajuz: 'اسْمَعْ قَوْلِي',
+        sadr: 'قُلْ الْحَقَّ',
+        ajuz: 'كِتَابٌ جَدِيدٌ',
       );
       expect(verse.sadr.position, HalfPosition.sadr);
       expect(verse.ajuz.position, HalfPosition.ajuz);
       expect(
         [for (final note in verse.ambiguities) note.rule],
-        [
-          AmbiguityRule.anaAlif,
-          AmbiguityRule.tanweenAtHalfEnd,
-          AmbiguityRule.waslAtAjuzStart,
-        ],
+        [AmbiguityRule.sakinsMeeting, AmbiguityRule.tanweenAtVerseEnd],
       );
     });
   });
