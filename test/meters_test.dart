@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/router/app_router.dart';
 import 'package:mizan_alarood/core/router/app_routes.dart';
 import 'package:mizan_alarood/core/strings.dart';
+import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/meters/meter_mapper.dart';
 import 'package:mizan_alarood/features/meters/meter_mnemonics.dart';
 import 'package:mizan_alarood/features/meters/meter_models.dart';
@@ -130,15 +132,31 @@ void main() {
       expect(meterMnemonics.keys, List.generate(16, (i) => i + 1));
       for (final meter in meters) {
         expect(meter.mnemonic, isNotNull, reason: meter.name);
-        expect(meter.mnemonic!.line, isNotEmpty);
-        expect(meter.mnemonic!.feet, isNotEmpty);
+        expect(meter.mnemonic!.sadr, isNotEmpty);
+        expect(meter.mnemonic!.ajuz, isNotEmpty);
+      }
+    });
+
+    test('the first is the verse of the poem, as given', () {
+      expect(
+        meterMnemonics[1]!.sadr,
+        'طَوِيلٌ لَهُ دُونَ الْبُحُورِ فَضَائِلُ',
+      );
+      expect(meterMnemonics[16]!.sadr, 'حَرَكَاتُ الْمُحْدَثِ تَنْتَقِلُ');
+      expect(meterMnemonics[16]!.ajuz, 'فَعِلُنْ فَعِلُنْ فَعِلُنْ فَعِلُ');
+    });
+
+    test('each is a verse in the meter it names', () {
+      for (final meter in meters) {
+        final view = analyzeToView(meter.mnemonic!.sadr, meter.mnemonic!.ajuz);
+        expect(view.fit?.meter, meter.name, reason: meter.name);
       }
     });
 
     test('each has as many feet as a half of its meter', () {
       for (final meter in meters) {
         expect(
-          meter.mnemonic!.feet.split(' ').length,
+          meter.mnemonic!.ajuz.split(' ').length,
           // Two feet are written with a space inside: count each once.
           meter.feet
               .replaceAll('مستفع لن', 'مستفعلن')
@@ -207,7 +225,24 @@ void main() {
 
       expect(find.byType(MeterDetailScreen), findsOneWidget);
       expect(find.text(Strings.mnemonic), findsOneWidget);
-      expect(find.text(meterMnemonics[1]!.line), findsOneWidget);
+      // The mnemonic is set as a verse, in the verse font: its first half
+      // at the start of the line, its second half below it, at the end.
+      final sadr = find.byKey(MeterDetailScreen.mnemonicSadr);
+      final ajuz = find.byKey(MeterDetailScreen.mnemonicAjuz);
+      expect(tester.widget<Text>(sadr).data, meterMnemonics[1]!.sadr);
+      expect(tester.widget<Text>(ajuz).data, meterMnemonics[1]!.ajuz);
+      expect(tester.widget<Text>(sadr).style!.fontFamily, AppFonts.verse);
+      expect(tester.widget<Text>(ajuz).style!.fontFamily, AppFonts.verse);
+      expect(AppFonts.verse, 'Amiri');
+      expect(
+        tester.getTopLeft(ajuz).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(sadr).dy),
+      );
+      Align alignOf(Finder half) => tester.widget<Align>(
+        find.ancestor(of: half, matching: find.byType(Align)).first,
+      );
+      expect(alignOf(sadr).alignment, AlignmentDirectional.centerStart);
+      expect(alignOf(ajuz).alignment, AlignmentDirectional.centerEnd);
       expect(find.text('تام'), findsOneWidget);
       expect(find.text(Strings.hashw), findsOneWidget);
       expect(find.text('العروض الأولى'), findsOneWidget);
@@ -247,7 +282,8 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text(meter.mnemonic!.line), findsOneWidget);
+        expect(find.text(meter.mnemonic!.sadr), findsOneWidget);
+        expect(find.text(meter.mnemonic!.ajuz), findsOneWidget);
         expect(tester.takeException(), isNull, reason: meter.name);
       }
 

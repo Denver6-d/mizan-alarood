@@ -76,6 +76,9 @@ class _MeterTile extends StatelessWidget {
 class MeterDetailScreen extends ConsumerWidget {
   const MeterDetailScreen({super.key, required this.number});
 
+  static const Key mnemonicSadr = Key('mnemonic-sadr');
+  static const Key mnemonicAjuz = Key('mnemonic-ajuz');
+
   /// The traditional number of the meter.
   final int number;
 
@@ -104,8 +107,27 @@ class MeterDetailScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(Strings.mnemonic, style: context.typography.caption),
-                    Text(mnemonic.line, style: context.typography.verse),
-                    Text(mnemonic.feet, style: context.typography.verseSmall),
+                    const SizedBox(height: AppSpacing.sm),
+                    // Set as a verse: the first half at the start of the line,
+                    // the second at its end.
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        mnemonic.sadr,
+                        key: MeterDetailScreen.mnemonicSadr,
+                        style: context.typography.verse,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        mnemonic.ajuz,
+                        key: MeterDetailScreen.mnemonicAjuz,
+                        style: context.typography.verse,
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
                   ],
                 ),
               ),

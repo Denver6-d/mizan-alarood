@@ -17,7 +17,8 @@ theme. It needs no account and no network.
   nearest meter, the word where it breaks, and what is wrong there.
 - **البحور** - the sixteen meters. Each page shows the forms of the meter,
   each عروض with its أضرب, and what every foot may become, all generated from
-  the engine's tables, with the mnemonic line of the meter.
+  the engine's tables, with the mnemonic verse of the meter, from the poem
+  of صفي الدين الحلي.
 - **الإعدادات** - theme (system, light, dark), clearing the history, and the
   licenses of the bundled fonts.
 
