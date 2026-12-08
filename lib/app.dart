@@ -4,21 +4,37 @@ import 'package:material_ui/material_ui.dart';
 import 'core/router/app_router.dart';
 import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
+import 'features/analyzer/result/analysis_providers.dart';
 import 'features/settings/theme_mode.dart';
 
 /// Root widget: an Arabic-only, right-to-left application.
-class MizanAlaroodApp extends ConsumerWidget {
+class MizanAlaroodApp extends ConsumerStatefulWidget {
   const MizanAlaroodApp({super.key});
 
   static const Locale arabic = Locale('ar');
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MizanAlaroodApp> createState() => _MizanAlaroodAppState();
+}
+
+class _MizanAlaroodAppState extends ConsumerState<MizanAlaroodApp> {
+  @override
+  void initState() {
+    super.initState();
+    // The analyzer is spawned and warmed once the first frame is on screen,
+    // so it costs the start of the app nothing.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(analyzerServiceProvider).start();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       title: Strings.appName,
       debugShowCheckedModeBanner: false,
-      locale: arabic,
-      supportedLocales: const <Locale>[arabic],
+      locale: MizanAlaroodApp.arabic,
+      supportedLocales: const <Locale>[MizanAlaroodApp.arabic],
       // Material, Cupertino and Widgets strings, backed by flutter_localizations.
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light,

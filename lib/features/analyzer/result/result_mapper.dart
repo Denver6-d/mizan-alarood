@@ -4,6 +4,7 @@ library;
 import 'package:arood_engine/arood_engine.dart' as engine;
 
 import '../../../core/strings.dart';
+import '../verse_text.dart';
 import 'foot_alignment.dart';
 import 'result_models.dart';
 
@@ -13,6 +14,13 @@ AnalysisView analyzeToView(String sadr, String ajuz) =>
     ResultMapper.map(sadr, ajuz, engine.analyzeVerse(sadr, ajuz));
 
 abstract final class ResultMapper {
+  /// A verse to warm the engine with: analyzing it builds the tables every
+  /// later analysis uses.
+  static VerseText get warmUpVerse {
+    final verse = engine.sampleVerses.first;
+    return VerseText(verse.sadr, verse.ajuz);
+  }
+
   static AnalysisView map(
     String sadr,
     String ajuz,

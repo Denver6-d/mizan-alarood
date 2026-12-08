@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/app.dart';
 import 'package:mizan_alarood/core/storage/preferences.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
-import 'package:mizan_alarood/features/analyzer/result/analysis_runner.dart';
+import 'package:mizan_alarood/features/analyzer/result/analysis_providers.dart';
+import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Verses the tests type in.
@@ -16,10 +18,90 @@ const qifaAjuz = 'بِسِقْطِ اللِّوَى بَيْنَ الدَّخُ�
 /// The same first half with the ya of حَبِيبٍ dropped: a sakin is missing.
 const brokenSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِبٍ وَمَنْزِلِ';
 
-/// The analysis run in place: tests have no need for an isolate.
-final inPlaceAnalysis = analysisRunnerProvider.overrideWithValue(
-  (sadr, ajuz) async => analyzeToView(sadr, ajuz),
-);
+/// An analyzer that works in place: the screens have no need for an isolate.
+class InPlaceAnalyzer implements Analyzer {
+  bool started = false;
+  bool disposed = false;
+
+  @override
+  void start() => started = true;
+
+  @override
+  Future<AnalysisView> analyze(String sadr, String ajuz) async =>
+      analyzeToView(sadr, ajuz);
+
+  @override
+  Future<void> dispose() async => disposed = true;
+}
+
+/// Everything a view holds, as plain lists and maps, so that two views can
+/// be compared.
+Map<String, Object?> snapshot(AnalysisView view) => {
+  'sadr': view.sadr,
+  'ajuz': view.ajuz,
+  'headline': view.headline,
+  'fits': view.fits,
+  'hasMissingHarakat': view.hasMissingHarakat,
+  'notes': view.notes,
+  'fit': switch (view.fit) {
+    null => null,
+    final fit => [
+      fit.meter,
+      fit.form,
+      fit.arud,
+      fit.darb,
+      fit.isMusarra,
+      fit.alternatives,
+    ],
+  },
+  'break': switch (view.breakInfo) {
+    null => null,
+    final info => [
+      info.nearest,
+      for (final m in info.mismatches)
+        [
+          m.halfTitle,
+          m.word,
+          m.kind,
+          m.footName,
+          m.expectedSymbols,
+          m.actualSymbols,
+          m.sentence,
+        ],
+    ],
+  },
+  'halves': [
+    for (final half in view.halves)
+      [
+        half.title,
+        half.words,
+        half.arudiText,
+        half.symbols,
+        half.brokenWords.toList(),
+        for (final foot in half.feet)
+          [
+            foot.arudiText,
+            foot.symbols,
+            foot.name,
+            foot.changes,
+            foot.tone,
+            foot.wordIndexes.toList(),
+            foot.expectedSymbols,
+          ],
+      ],
+  ],
+  'qafiya': switch (view.qafiya) {
+    null => null,
+    final qafiya => [
+      qafiya.text,
+      qafiya.label,
+      qafiya.type,
+      qafiya.binding,
+      qafiya.alternativeRawi,
+      for (final letter in qafiya.letters) [letter.role, letter.letter],
+    ],
+  },
+};
 
 /// Preferences that live in memory, holding [stored] to begin with.
 Future<SharedPreferences> memoryPreferences([
@@ -29,11 +111,13 @@ Future<SharedPreferences> memoryPreferences([
   return SharedPreferences.getInstance();
 }
 
-/// Starts the whole app, with [overrides] on top of its providers and
-/// [stored] as what the device already keeps.
+/// Starts the whole app, with [overrides] on top of its providers, [stored]
+/// as what the device already keeps, and [analyzer] to analyze with: one
+/// that works in place unless another is given.
 Future<void> pumpApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  Analyzer? analyzer,
   Map<String, Object> stored = const {},
 }) async {
   final preferences = await memoryPreferences(stored);
@@ -41,7 +125,11 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
-        inPlaceAnalysis,
+        analyzerServiceProvider.overrideWith((ref) {
+          final service = analyzer ?? InPlaceAnalyzer();
+          ref.onDispose(service.dispose);
+          return service;
+        }),
         ...overrides,
       ],
       child: const MizanAlaroodApp(),

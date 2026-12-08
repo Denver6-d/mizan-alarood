@@ -44,9 +44,18 @@ for the interface, both under the SIL Open Font License (`assets/fonts/`).
   holds all the prosody logic. The app uses it through a path dependency.
 
 State is managed with Riverpod, navigation with go_router, and the history
-and theme mode are saved with shared_preferences. A verse is analyzed in a
-background isolate, so the first analysis, which builds the meter tables,
-never holds up the interface.
+and theme mode are saved with shared_preferences.
+
+Verses are analyzed off the UI thread, in one worker isolate that lives as
+long as the app (`lib/features/analyzer/result/analyzer_service.dart`). It
+is spawned after the first frame and warms itself on one verse, which builds
+the meter tables, so that every analysis after that takes about a
+millisecond. `tool/analyzer_benchmark.dart` times it:
+
+```sh
+dart compile exe tool/analyzer_benchmark.dart -o analyzer_benchmark.exe
+./analyzer_benchmark.exe
+```
 
 ## The engine
 

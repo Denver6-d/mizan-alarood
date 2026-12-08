@@ -1,6 +1,5 @@
 import 'package:arood_engine/arood_engine.dart' as engine;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mizan_alarood/features/analyzer/result/analysis_runner.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
 
@@ -262,26 +261,4 @@ void main() {
     expect(view.qafiya, isNull);
     expect(view.halves.single.feet, isEmpty);
   });
-
-  test(
-    'the analysis gives the same result from a background isolate',
-    () async {
-      final here = analyzeToView(brokenSadr, qifaAjuz);
-      final there = await analyzeInBackground(brokenSadr, qifaAjuz);
-      expect(there.headline, here.headline);
-      expect(
-        there.breakInfo!.mismatches.single.sentence,
-        here.breakInfo!.mismatches.single.sentence,
-      );
-      expect(
-        there.halves[0].feet.map((f) => f.tone),
-        here.halves[0].feet.map((f) => f.tone),
-      );
-      expect(there.qafiya!.label, here.qafiya!.label);
-
-      final fits = await analyzeInBackground(qifaSadr, qifaAjuz);
-      expect(fits.fit!.meter, 'الطويل');
-      expect(fits.halves[1].feet[2].changes, ['قبض']);
-    },
-  );
 }

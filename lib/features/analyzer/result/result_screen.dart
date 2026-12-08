@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill.dart';
 import '../../history/history.dart';
 import '../verse_text.dart';
-import 'analysis_runner.dart';
+import 'analysis_providers.dart';
 import 'result_models.dart';
 import 'result_widgets.dart';
 
