@@ -1,9 +1,28 @@
 /// Arabic prosody (arud) engine.
 ///
-/// The first stage, [AroodiWriter], turns a fully diacritized verse into its
-/// arudi writing and the string of moving ("/") and sakin ("0") symbols.
+/// Stage 1, [AroodiWriter], turns a fully diacritized verse into its arudi
+/// writing and the string of moving ("/") and sakin ("0") symbols.
+///
+/// Stage 2, [analyzeVerse], matches that writing against the sixteen meters
+/// and, when the verse fits none, says where it breaks.
 library;
 
+export 'src/analysis.dart'
+    show MeterCandidate, VerseAnalysis, analyzeVerse, maxReadingsTried;
 export 'src/aroodi_writer.dart' show AroodiWriter;
+export 'src/meter_matcher.dart'
+    show
+        HalfBreak,
+        MeterBreak,
+        MeterMatch,
+        Mismatch,
+        MismatchKind,
+        ScannedFoot,
+        matchSymbols,
+        patternCount;
+export 'src/meters/change.dart';
+export 'src/meters/foot.dart';
+export 'src/meters/meter.dart';
+export 'src/meters/meters.dart' show meters;
 export 'src/model.dart';
 export 'src/normalizer.dart' show normalizeArabic;

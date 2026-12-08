@@ -11,10 +11,9 @@ poetry. The interface is Arabic and right-to-left.
 
 ## The engine
 
-Only the first stage exists so far: a fully diacritized verse is turned into
-its ʿarūḍī writing (what is pronounced is written, what is silent is dropped)
-and into a string of symbols, `/` for a moving letter (متحرك) and `0` for a
-sakin one (ساكن).
+Stage 1 turns a fully diacritized verse into its ʿarūḍī writing (what is
+pronounced is written, what is silent is dropped) and into a string of
+symbols, `/` for a moving letter (متحرك) and `0` for a sakin one (ساكن).
 
 ```dart
 import 'package:arood_engine/arood_engine.dart';
@@ -40,6 +39,35 @@ the final alif of أنا. Their units are marked `isOptional`. `aroodiText` and
 `symbols` give the default reading; `readings()` returns the combinations,
 the default first, and `readingCount` tells how many there are.
 
+Stage 2 matches that writing against the sixteen meters, with their زحافات
+and علل, and says where a verse breaks when it fits none.
+
+```dart
+final analysis = analyzeVerse(
+  'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ',
+  'بِسِقْطِ اللِّوَى بَيْنَ الدَّخُولِ فَحَوْمَلِ',
+);
+
+final best = analysis.best!;
+print('${best.meter.name} ${best.form.name}'); // الطويل تام
+print(best.sadrFeet.join(' ')); // فعولن مفاعيلن فعولن مفاعلن (قبض)
+```
+
+`analysis.candidates` lists every meter the verse fits, cheapest first: each
+change in a foot costs 1, or 3 when it is a rare one, and equal costs are
+settled by a fixed order of the meters. Every reading of each half is tried.
+Each candidate gives the form, the عروض and the ضرب, whether the verse is
+مصرّع, and the feet of both halves with the units they cover. Pass only the
+first argument for a single-line form (مشطور، منهوك).
+
+When nothing fits, `analysis.breakReport` names the nearest form, its closest
+pattern, and for each broken half the first unit that leaves it, the word
+that unit came from, and what is wrong there (a letter too many, a letter
+missing, or a sakin where a moving letter is due and the reverse).
+
+The meter tables are plain Dart data in
+`packages/arood_engine/lib/src/meters/`.
+
 ## Running the tests
 
 Engine:
@@ -61,4 +89,5 @@ flutter test
 
 The verse tests in `packages/arood_engine/test/verses.dart` take their
 expected symbols from the feet (تفعيلات) of each verse's meter, not from the
-engine's output. Those lines are marked `// VERIFY`.
+engine's output, and the verses in `test/meter_verses.dart` carry the meter
+each is known to be in. Those lines are marked `// VERIFY`.
