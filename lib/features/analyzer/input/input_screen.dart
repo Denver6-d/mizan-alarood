@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/pill.dart';
 import '../tashkeel/tashkeel_editor.dart';
 import '../tashkeel/tashkeel_toolbar.dart';
 import 'sample_verses.dart';
@@ -95,36 +96,27 @@ class _InputScreenState extends ConsumerState<InputScreen> {
       body: Column(
         children: [
           Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSizes.maxContentWidth,
+            child: ContentList(
+              children: [
+                _VerseCard(
+                  sadr: _sadr,
+                  ajuz: _ajuz,
+                  sadrFocus: _sadrFocus,
+                  ajuzFocus: _ajuzFocus,
+                  sadrError: _sadrError,
+                  ajuzError: _ajuzError,
+                  onSubmit: _submit,
                 ),
-                child: ListView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  children: [
-                    _VerseCard(
-                      sadr: _sadr,
-                      ajuz: _ajuz,
-                      sadrFocus: _sadrFocus,
-                      ajuzFocus: _ajuzFocus,
-                      sadrError: _sadrError,
-                      ajuzError: _ajuzError,
-                      onSubmit: _submit,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        key: InputScreen.sampleButton,
-                        onPressed: _fillWithSample,
-                        icon: const Icon(Icons.auto_awesome_outlined),
-                        label: const Text(Strings.trySample),
-                      ),
-                    ),
-                  ],
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: InputScreen.sampleButton,
+                    onPressed: _fillWithSample,
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    label: const Text(Strings.trySample),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
           if (_active != null) TashkeelToolbar(onMark: _applyMark),

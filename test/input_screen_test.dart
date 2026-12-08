@@ -8,6 +8,7 @@ import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/input/sample_verses.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_editor.dart';
+import 'package:mizan_alarood/features/analyzer/verse_text.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 
 import 'helpers.dart';
