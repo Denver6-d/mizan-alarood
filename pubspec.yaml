@@ -19,6 +19,10 @@ dependencies:
   arood_engine:
     path: packages/arood_engine
 
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.0
+  shared_preferences: ^2.5.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -26,3 +30,24 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # The licenses of the bundled fonts, shown on the licenses page.
+  assets:
+    - assets/fonts/amiri/OFL.txt
+    - assets/fonts/ibm_plex_sans_arabic/OFL.txt
+
+  fonts:
+    # Verses.
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/amiri/Amiri-Regular.ttf
+        - asset: assets/fonts/amiri/Amiri-Bold.ttf
+          weight: 700
+    # Interface.
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
