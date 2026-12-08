@@ -4,17 +4,51 @@ import 'package:go_router/go_router.dart';
 import '../../features/analyzer/input/input_screen.dart';
 import '../../features/analyzer/result/result_screen.dart';
 import '../../features/analyzer/verse_text.dart';
+import '../../features/meters/meters_screen.dart';
 import 'app_routes.dart';
+import 'app_shell.dart';
 
 /// The router of the app. One per [ProviderScope], so each test gets its own.
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.analyzer,
     routes: [
-      GoRoute(
-        path: AppRoutes.analyzer,
-        builder: (context, state) => const InputScreen(),
+      // The two places of the bottom bar, each with its own history.
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.analyzer,
+                builder: (context, state) => const InputScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.meters,
+                builder: (context, state) => const MetersScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':${AppRoutes.meterParameter}',
+                    builder: (context, state) => MeterDetailScreen(
+                      number:
+                          int.tryParse(
+                            state.pathParameters[AppRoutes.meterParameter] ??
+                                '',
+                          ) ??
+                          0,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
+      // Above the bar: a result fills the screen.
       GoRoute(
         path: AppRoutes.resultPath,
         builder: (context, state) {

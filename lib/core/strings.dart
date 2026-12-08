@@ -44,4 +44,25 @@ abstract final class Strings {
   static const String mutlaqa = 'مطلقة';
   static const String muqayyada = 'مقيدة';
   static const String or = 'أو';
+
+  // البحور
+  static const String metersTab = 'البحور';
+  static const String mnemonic = 'مفتاح البحر';
+  static const String hashw = 'الحشو';
+  static const String unchanged = 'سالم';
+  static const String singleLine = 'شطر واحد';
+  static const String unknownMeter = 'بحر غير معروف';
+  static const List<String> arudOrdinals = [
+    'العروض الأولى',
+    'العروض الثانية',
+    'العروض الثالثة',
+    'العروض الرابعة',
+  ];
+  static const List<String> darbOrdinals = [
+    'الضرب الأول',
+    'الضرب الثاني',
+    'الضرب الثالث',
+    'الضرب الرابع',
+    'الضرب الخامس',
+  ];
 }
