@@ -101,8 +101,10 @@ abstract final class Strings {
   static const String version = 'الإصدار';
   static const String fontLicenses = 'رخص الخطوط';
   static const String privacyPolicy = 'سياسة الخصوصية';
+
+  /// Kept in Western digits, as the stores and the pubspec write it.
   static const String appVersion = '1.0.0';
-  static const String copyright = 'ميزان العروض · © 2026 Denver';
+  static const String copyright = 'ميزان العروض · © ٢٠٢٦ Denver';
   static const String offlineNote = 'يعمل كله على هاتفك، دون إنترنت ودون حساب.';
   static const List<String> privacyParagraphs = [
     'لا يجمع ميزان العروض أيّ بيانات عنك، ولا يرسل شيئاً ممّا تكتبه إلى أيّ '

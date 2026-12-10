@@ -704,7 +704,7 @@ void main() {
       expect(min.left - dhikra.right, closeTo(4, 0.01));
 
       final count = tester.widget<Text>(
-        find.text('5 كلمات من 11 تحتاج إلى تشكيل.'),
+        find.text('٥ كلمات من ١١ تحتاج إلى تشكيل.'),
       );
       expect(count.style!.fontSize, 12);
 
@@ -744,7 +744,7 @@ void main() {
         _light.warn,
       );
       expect(wordColor(tester, 0, 4), isNull);
-      expect(find.text('كلمة واحدة من 11 تحتاج إلى تشكيل.'), findsOneWidget);
+      expect(find.text('كلمة واحدة من ١١ تحتاج إلى تشكيل.'), findsOneWidget);
     });
 
     testWidgets('«أكمل التشكيل» goes back to the input, the cursor in the '

@@ -101,7 +101,7 @@ void main() {
       expect(view.hasMissingBanner, isTrue);
       expect(view.missingWords, ['انَا']);
       expect(view.firstMissing, (half: 0, word: 0));
-      expect(view.missingSentence, 'كلمة واحدة من 11 تحتاج إلى تشكيل.');
+      expect(view.missingSentence, 'كلمة واحدة من ١١ تحتاج إلى تشكيل.');
     });
 
     test('undiacritized: a bare word that keeps the verse from fitting', () {

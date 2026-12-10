@@ -242,14 +242,14 @@ void main() {
       await pumpApp(tester);
       await openSettings(tester);
       for (final line in [
-        'ميزان العروض · © 2026 Denver',
+        'ميزان العروض · © ٢٠٢٦ Denver',
         'يعمل كله على هاتفك، دون إنترنت ودون حساب.',
       ]) {
         final text = tester.widget<Text>(find.text(line));
         expect(text.textAlign, TextAlign.center);
         expect(text.style!.fontSize, 12);
       }
-      expect(Strings.copyright, 'ميزان العروض · © 2026 Denver');
+      expect(Strings.copyright, 'ميزان العروض · © ٢٠٢٦ Denver');
       expect(Strings.offlineNote, 'يعمل كله على هاتفك، دون إنترنت ودون حساب.');
     });
   });

@@ -3,6 +3,8 @@ library;
 
 import 'package:arood_engine/arood_engine.dart' as engine;
 
+import 'arabic_text.dart';
+
 /// How a foot is described once it has undergone a change: مقبوض, مخبون ...
 ///
 /// Each entry is the word for a ضرب (masculine) and for an عروض (feminine).
@@ -98,14 +100,16 @@ String letterWithVowel(String letter, engine.Haraka? haraka) {
   return '${letterName(letter)} $vowel';
 }
 
-/// How many words of how many lack tashkeel, in a sentence.
+/// How many words of how many lack tashkeel, in a sentence, its numbers in
+/// Arabic-Indic digits.
 String missingTashkeelSentence(int missing, int total) {
+  final count = arabicDigits(missing);
   final words = switch (missing) {
     1 => 'كلمة واحدة',
     2 => 'كلمتان',
-    >= 3 && <= 10 => '$missing كلمات',
-    _ => '$missing كلمة',
+    >= 3 && <= 10 => '$count كلمات',
+    _ => '$count كلمة',
   };
   final verb = missing == 2 ? 'تحتاجان' : 'تحتاج';
-  return '$words من $total $verb إلى تشكيل.';
+  return '$words من ${arabicDigits(total)} $verb إلى تشكيل.';
 }

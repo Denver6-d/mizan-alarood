@@ -322,14 +322,16 @@ void main() {
     });
 
     test('how many words lack tashkeel, by the rules of the number', () {
-      expect(missingTashkeelSentence(1, 9), 'كلمة واحدة من 9 تحتاج إلى تشكيل.');
-      expect(missingTashkeelSentence(2, 9), 'كلمتان من 9 تحتاجان إلى تشكيل.');
-      expect(missingTashkeelSentence(3, 9), '3 كلمات من 9 تحتاج إلى تشكيل.');
+      // The numbers are written in Arabic-Indic digits.
+      expect(missingTashkeelSentence(1, 9), 'كلمة واحدة من ٩ تحتاج إلى تشكيل.');
+      expect(missingTashkeelSentence(2, 9), 'كلمتان من ٩ تحتاجان إلى تشكيل.');
+      expect(missingTashkeelSentence(3, 9), '٣ كلمات من ٩ تحتاج إلى تشكيل.');
+      expect(missingTashkeelSentence(8, 9), '٨ كلمات من ٩ تحتاج إلى تشكيل.');
       expect(
         missingTashkeelSentence(10, 12),
-        '10 كلمات من 12 تحتاج إلى تشكيل.',
+        '١٠ كلمات من ١٢ تحتاج إلى تشكيل.',
       );
-      expect(missingTashkeelSentence(11, 12), '11 كلمة من 12 تحتاج إلى تشكيل.');
+      expect(missingTashkeelSentence(11, 12), '١١ كلمة من ١٢ تحتاج إلى تشكيل.');
     });
   });
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/arabic_text.dart';
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
@@ -642,7 +643,7 @@ class _NotesCardState extends State<NotesCard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${widget.notes.length}',
+                    arabicDigits(widget.notes.length),
                     style: typography.caption.colored(palette.text2),
                   ),
                   const SizedBox(width: AppSpacing.x4),
