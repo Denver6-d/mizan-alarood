@@ -409,7 +409,13 @@ class _ArudCard extends StatelessWidget {
               ),
               if (variants.isNotEmpty) ...[
                 const SizedBox(width: AppSpacing.x12),
-                Flexible(flex: 4, child: _Shapes(variants: variants)),
+                Expanded(
+                  flex: 4,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: _Shapes(variants: variants),
+                  ),
+                ),
               ],
             ],
           ),

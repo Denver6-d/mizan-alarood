@@ -75,13 +75,34 @@ class VerseCard extends StatelessWidget {
     this.showMissing = false,
   });
 
+  /// The verse of a result: where it breaks is marked, and the words of the
+  /// tapped foot.
+  const VerseCard.result({
+    Key? key,
+    required List<HalfView> halves,
+    int? highlightedHalf,
+    Set<int> highlightedWords = const {},
+  }) : this(
+         key: key,
+         halves: halves,
+         highlightedHalf: highlightedHalf,
+         highlightedWords: highlightedWords,
+       );
+
+  /// The verse of one that has to be vowelled first: only the words without
+  /// tashkeel are marked. Nothing is called broken before the verse can be
+  /// weighed.
+  const VerseCard.missing({Key? key, required List<HalfView> halves})
+    : this(key: key, halves: halves, showMissing: true);
+
   final List<HalfView> halves;
 
   /// The half of the foot that was tapped, and the words it covers.
   final int? highlightedHalf;
   final Set<int> highlightedWords;
 
-  /// Whether the words written without tashkeel are marked.
+  /// Whether the words written without tashkeel are marked, in place of
+  /// the words where the verse breaks.
   final bool showMissing;
 
   static Key wordKey(int half, int word) => ValueKey('word-$half-$word');
@@ -105,7 +126,7 @@ class VerseCard extends StatelessWidget {
                     word: word,
                     highlighted:
                         highlightedHalf == h && highlightedWords.contains(w),
-                    broken: half.brokenWords.contains(w),
+                    broken: !showMissing && half.brokenWords.contains(w),
                     missing: showMissing && half.missingWords.contains(w),
                   ),
               ],
@@ -236,7 +257,8 @@ class BreakCard extends StatelessWidget {
     InlineSpan symbols(String value) => WidgetSpan(
       alignment: PlaceholderAlignment.middle,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4),
+        // A gap before the symbols; the comma after them stands close.
+        padding: const EdgeInsetsDirectional.only(start: AppSpacing.x4),
         child: MonoText(
           value.isEmpty ? Strings.noLetters : value,
           color: palette.text,
@@ -389,8 +411,9 @@ class FootCell extends StatelessWidget {
               vertical: AppSpacing.cellVertical,
               horizontal: AppSpacing.cellHorizontal,
             ),
+            // From the top, so that letters, symbols and names line up
+            // across the feet whether or not one carries a change.
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 fitted(
                   Text(

@@ -184,7 +184,7 @@ class _ResultViewState extends State<ResultView> {
           MissingBanner(words: view.missingWords),
           const SizedBox(height: AppSpacing.stack),
         ],
-        VerseCard(
+        VerseCard.result(
           halves: view.halves,
           highlightedHalf: selected?.half,
           highlightedWords: selected == null

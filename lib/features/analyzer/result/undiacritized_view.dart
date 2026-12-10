@@ -76,7 +76,7 @@ class UndiacritizedView extends StatelessWidget {
                   style: typography.bodySmall.colored(palette.text2),
                 ),
                 const SizedBox(height: AppSpacing.section),
-                VerseCard(halves: view.halves, showMissing: true),
+                VerseCard.missing(halves: view.halves),
                 const SizedBox(height: AppSpacing.titleGap),
                 Text(
                   view.missingSentence,

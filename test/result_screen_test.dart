@@ -625,6 +625,16 @@ void main() {
       expect(find.byType(UndiacritizedView), findsOneWidget);
       expect(find.text(Strings.brokenVerse), findsNothing);
       expect(word(tester, 0, 2).missing, isTrue);
+      // Nothing is called broken before the verse can be weighed: not the
+      // word that would break the half, nor the bare one.
+      for (var i = 0; i < 6; i++) {
+        expect(word(tester, 0, i).broken, isFalse, reason: 'word $i');
+      }
+      expect(
+        styleIn(tester, find.byKey(VerseCard.wordKey(0, 2))).color,
+        _light.warn,
+      );
+      expect(wordColor(tester, 0, 4), isNull);
       expect(find.text('كلمة واحدة من 11 تحتاج إلى تشكيل.'), findsOneWidget);
     });
 
