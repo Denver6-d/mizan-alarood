@@ -8,6 +8,9 @@
 ///
 /// Stage 3, [analyzeQafiya], reads the قافية of the verse and its letters; its
 /// result is part of what [analyzeVerse] returns.
+///
+/// Beside the stages, [missingTashkeelWords] names the words of a half that
+/// were typed without their harakat.
 library;
 
 export 'src/analysis.dart'
@@ -27,6 +30,7 @@ export 'src/meters/change.dart';
 export 'src/meters/foot.dart';
 export 'src/meters/meter.dart';
 export 'src/meters/meters.dart' show meters;
+export 'src/missing_tashkeel.dart' show missingTashkeelWords;
 export 'src/model.dart';
 export 'src/normalizer.dart' show normalizeArabic;
 export 'src/sample_verses.dart';
