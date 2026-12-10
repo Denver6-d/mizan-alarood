@@ -19,33 +19,63 @@ abstract final class Strings {
   static const String resultTitle = 'النتيجة';
   static const String analyzing = 'جارٍ وزن البيت…';
   static const String analysisFailed = 'تعذّر وزن البيت.';
-  static const String incompleteTashkeel =
-      'البيت غير مشكول كاملاً، فقد تكون النتيجة غير دقيقة';
+  static const String nothingToScan = 'ليس في ما كتبتَ حروف عربية تُوزن.';
+  static const String share = 'مشاركة النتيجة';
+  static const String save = 'حفظ البيت';
+  static const String unsave = 'إزالة البيت من المحفوظات';
+  static const String soundVerse = 'بيت سليم الوزن';
   static const String brokenVerse = 'في البيت كسر';
-  static const String nearestMeter = 'الأقرب';
-  static const String meter = 'البحر';
+  static const String meterPrefix = 'البحر';
+  static const String nearestMeter = 'أقرب بحر';
   static const String arud = 'العروض';
   static const String darb = 'الضرب';
   static const String musarra = 'مصرّع';
   static const String alsoPossible = 'ويحتمل';
   static const String scansionOf = 'تقطيع';
-  static const String arudiWriting = 'الكتابة العروضية';
-  static const String expected = 'المنتظر';
-  static const String found = 'الموجود';
+  static const String tapFootHint = 'المس تفعيلة لترى كلماتها في البيت.';
+  static const String arudiWriting = 'الكتابة العروضية والرموز';
+  static const String brokenFoot = 'مكسورة';
+  static const String wordLabel = 'كلمة';
+  static const String expectedHere = 'ينتظر الوزن هنا';
+  static const String foundHere = 'والذي في البيت';
+  static const String breakHint = 'راجع حروف المدّ والتشكيل في هذه الكلمة.';
+  static const String onlySadrBroken = 'العجز سليم، والكسر في الصدر.';
+  static const String onlyAjuzBroken = 'الصدر سليم، والكسر في العجز.';
+  static const String bothHalvesBroken = 'في الشطرين كسر.';
+  static const String lineBroken = 'في الشطر كسر.';
   static const String noLetters = '—';
   static const String changeSeparator = '، ';
+  static const String dot = ' · ';
   static const String notes = 'ملاحظات';
+
+  // التشكيل الناقص
+  static const String missingTitle = 'التشكيل ناقص';
+  static const String missingExplanation =
+      'لا يُوزن البيت بدقة قبل تشكيله، لأن الحركات هي التي تفرّق بين المتحرك '
+      'والساكن. الكلمات المظلّلة تنقصها حركات.';
+  static const String completeTashkeel = 'أكمل التشكيل';
+  static const String whyTashkeel = 'لماذا يحتاج البيت إلى التشكيل؟';
+  static const List<String> whyTashkeelAnswer = [
+    'العروض يزن ما يُنطق لا ما يُكتب: كل حرف في البيت متحرك أو ساكن.',
+    'والحركات هي التي تدلّ على ذلك؛ فكلمة «علم» تُقرأ عَلِمَ وعِلْمٌ وعَلَمٌ، '
+        'ولكل قراءة وزن.',
+    'فإذا نقص التشكيل تعدّدت القراءات، ولم يُعرف بحر البيت على وجه اليقين.',
+  ];
+  static const String missingBannerOne = 'كلمة ينقصها التشكيل';
+  static const String missingBannerMany = 'كلمات ينقصها التشكيل';
+  static const String missingBannerTail = 'قد لا تكون النتيجة دقيقة.';
 
   // القافية
   static const String qafiya = 'القافية';
   static const String rawi = 'الرويّ';
+  static const String qafiyaType = 'النوع';
+  static const String tasisAndDakhil = 'التأسيس والدخيل';
+  static const String ridf = 'الردف';
   static const String wasl = 'الوصل';
   static const String khuruj = 'الخروج';
-  static const String ridf = 'الردف';
-  static const String tasis = 'التأسيس';
-  static const String dakhil = 'الدخيل';
   static const String mutlaqa = 'مطلقة';
   static const String muqayyada = 'مقيدة';
+  static const String maqsura = 'مقصورة';
   static const String or = 'أو';
 
   // آخر ما وزنت

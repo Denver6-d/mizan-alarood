@@ -285,7 +285,7 @@ void main() {
       analyzer.release.complete();
       await tester.pumpAndSettle();
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('الطويل'), findsOneWidget);
+      expect(find.text('البحر الطويل'), findsOneWidget);
     });
 
     testWidgets('shows a message when the analysis fails', (tester) async {

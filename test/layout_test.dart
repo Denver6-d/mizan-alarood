@@ -2,6 +2,7 @@
 // normal text size and at 1.3: nothing may overflow.
 import 'dart:convert';
 
+import 'package:arood_engine/arood_engine.dart' as engine;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/router/app_router.dart';
@@ -13,6 +14,7 @@ import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
+import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
@@ -110,46 +112,85 @@ void main() {
 
       testWidgets('result of a verse that fits: $where', (tester) async {
         await start(tester);
-        // Without full tashkeel: the banner and the notes show too.
+        // A bare word that still lets the verse fit: the banner and the
+        // notes show too.
         await analyze(
           tester,
-          'قفا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ',
-          qifaAjuz,
+          'انَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
+          'وَأَسْمَعَتْ كَلِمَاتِي مَنْ بِهِ صَمَمُ',
         );
         expect(find.byType(ResultScreen), findsOneWidget);
-        expect(find.text(Strings.incompleteTashkeel), findsOneWidget);
+        expect(find.byType(MissingBanner), findsOneWidget);
         expect(find.byType(FootCell), findsNWidgets(8));
         await sweep(tester, 'result');
 
-        await tester.ensureVisible(find.byType(SwitchListTile));
-        await tester.tap(find.byType(SwitchListTile));
+        await tester.ensureVisible(find.byType(Switch));
+        await tester.tap(find.byType(Switch));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.textContaining(Strings.notes));
-        await tester.tap(find.textContaining(Strings.notes));
+        await tester.ensureVisible(find.text(Strings.notes));
+        await tester.tap(find.text(Strings.notes));
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.byKey(FeetSection.footKey(1, 2)));
         await tester.tap(find.byKey(FeetSection.footKey(1, 2)));
         await tester.pumpAndSettle();
         await sweep(tester, 'result, everything open');
+
+        // The verses with the most on their result: the longest feet, the
+        // most changes, every row of the قافية.
+        for (final verse in engine.sampleVerses) {
+          await goBack(tester);
+          await analyze(tester, verse.sadr, verse.ajuz);
+          expect(find.byType(ResultView), findsOneWidget, reason: verse.sadr);
+          await sweep(tester, 'result of ${verse.sadr}');
+        }
       });
 
       testWidgets('result of a broken verse: $where', (tester) async {
         await start(tester);
         await analyze(tester, brokenSadr, qifaAjuz);
         expect(find.text(Strings.brokenVerse), findsOneWidget);
-        expect(find.byType(MismatchCard), findsOneWidget);
+        expect(find.byType(BreakCard), findsOneWidget);
         await sweep(tester, 'broken result');
+        await tester.ensureVisible(find.byKey(FeetSection.footKey(0, 2)));
+        await tester.tap(find.byKey(FeetSection.footKey(0, 2)));
+        await tester.pumpAndSettle();
+        await sweep(tester, 'broken result, the broken foot tapped');
 
         // A verse with four feet a half, the longest names and an
-        // unsettled rawi.
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
+        // unsettled rawi, broken in both halves.
+        await goBack(tester);
         await analyze(
           tester,
           'أَنَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
           'وَأَسْمَعَتْ كَلِمَاتِي يَا قَلْبِي',
         );
         await sweep(tester, 'second broken result');
+      });
+
+      testWidgets('a verse without its tashkeel: $where', (tester) async {
+        await start(tester);
+        await analyze(
+          tester,
+          'قفا نبك من ذكرى حبيب ومنزل',
+          'بسقط اللوى بين الدخول فحومل',
+        );
+        expect(find.byType(UndiacritizedView), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'undiacritized, $where');
+        // Both actions stay on screen, whatever the size of the text.
+        for (final key in [
+          UndiacritizedView.completeButton,
+          UndiacritizedView.whyButton,
+        ]) {
+          final rect = tester.getRect(find.byKey(key));
+          expect(rect.bottom, lessThanOrEqualTo(size.height), reason: where);
+          expect(rect.top, greaterThan(0), reason: where);
+        }
+        await sweep(tester, 'undiacritized');
+
+        await tester.tap(find.byKey(UndiacritizedView.whyButton));
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.whyTashkeelAnswer.last), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'sheet, $where');
       });
 
       testWidgets('meters: $where', (tester) async {

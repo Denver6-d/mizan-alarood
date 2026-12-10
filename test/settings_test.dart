@@ -123,8 +123,7 @@ void main() {
       final preferences = containerOf(tester).read(sharedPreferencesProvider);
       expect(preferences.getString(PreferenceKeys.history), isNull);
 
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      await goBack(tester);
       expect(find.byKey(HistorySection.emptyState), findsOneWidget);
     });
 

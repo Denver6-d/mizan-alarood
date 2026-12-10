@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/pill.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/texts.dart';
 import 'result_models.dart';
 
 /// One word of the verse card.
@@ -10,8 +11,9 @@ class VerseWord extends StatelessWidget {
   const VerseWord({
     super.key,
     required this.word,
-    required this.highlighted,
-    required this.broken,
+    this.highlighted = false,
+    this.broken = false,
+    this.missing = false,
   });
 
   final String word;
@@ -22,117 +24,151 @@ class VerseWord extends StatelessWidget {
   /// The verse leaves the meter in this word.
   final bool broken;
 
+  /// The word was written without its tashkeel.
+  final bool missing;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final style = context.typography.verseCard;
+    final (background, foreground) = switch ((broken, missing, highlighted)) {
+      (true, _, _) => (palette.dangerTint, palette.danger),
+      (_, true, _) => (palette.warnTint, palette.warn),
+      (_, _, true) => (palette.primaryTint, palette.text),
+      _ => (null, palette.text),
+    };
+    const corner = Radius.circular(AppRadii.word);
     return AnimatedContainer(
       duration: kThemeChangeDuration,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4),
       decoration: BoxDecoration(
-        color: highlighted ? palette.primaryTint : null,
-        borderRadius: BorderRadius.circular(AppRadii.field),
+        color: background,
+        // The line under a broken word runs straight to its ends.
+        borderRadius: broken
+            ? const BorderRadius.vertical(top: corner)
+            : const BorderRadius.all(corner),
       ),
+      foregroundDecoration: broken
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: palette.danger,
+                  width: AppSizes.underline,
+                ),
+              ),
+            )
+          : null,
       child: Text(
         word,
-        style: broken
-            ? style.copyWith(
-                decoration: TextDecoration.underline,
-                decorationColor: palette.danger,
-                decorationThickness: AppSizes.underline,
-              )
-            : style,
+        style: context.typography.verseCard.colored(foreground),
       ),
     );
   }
 }
 
-/// The verse, with what was found about it.
+/// The verse: each half on its own line, centered.
 class VerseCard extends StatelessWidget {
   const VerseCard({
     super.key,
-    required this.view,
-    required this.highlightedHalf,
-    required this.highlightedWords,
+    required this.halves,
+    this.highlightedHalf,
+    this.highlightedWords = const {},
+    this.showMissing = false,
   });
 
-  final AnalysisView view;
+  final List<HalfView> halves;
 
   /// The half of the foot that was tapped, and the words it covers.
   final int? highlightedHalf;
   final Set<int> highlightedWords;
 
+  /// Whether the words written without tashkeel are marked.
+  final bool showMissing;
+
   static Key wordKey(int half, int word) => ValueKey('word-$half-$word');
 
   @override
   Widget build(BuildContext context) {
-    final fit = view.fit;
-    final breakInfo = view.breakInfo;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.x16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var h = 0; h < view.halves.length; h++)
-              Wrap(
-                children: [
-                  for (var w = 0; w < view.halves[h].words.length; w++)
-                    VerseWord(
-                      key: wordKey(h, w),
-                      word: view.halves[h].words[w],
-                      highlighted:
-                          highlightedHalf == h && highlightedWords.contains(w),
-                      broken: view.halves[h].brokenWords.contains(w),
-                    ),
-                ],
-              ),
-            const SizedBox(height: AppSpacing.x12),
-            if (fit != null) _FitSummary(fit: fit),
-            if (breakInfo != null) _BreakSummary(info: breakInfo),
-          ],
-        ),
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.verseCard,
+        horizontal: AppSpacing.card,
+      ),
+      child: Column(
+        children: [
+          for (final (h, half) in halves.indexed)
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                for (final (w, word) in half.words.indexed)
+                  VerseWord(
+                    key: wordKey(h, w),
+                    word: word,
+                    highlighted:
+                        highlightedHalf == h && highlightedWords.contains(w),
+                    broken: half.brokenWords.contains(w),
+                    missing: showMissing && half.missingWords.contains(w),
+                  ),
+              ],
+            ),
+        ],
       ),
     );
   }
 }
 
-class _FitSummary extends StatelessWidget {
-  const _FitSummary({required this.fit});
+/// Whether the verse is sound or broken, on one line.
+class StatusLine extends StatelessWidget {
+  const StatusLine({super.key, required this.sound});
 
-  final FitView fit;
+  final bool sound;
 
   @override
   Widget build(BuildContext context) {
-    final caption = context.typography.caption;
+    final palette = context.palette;
+    final color = sound ? palette.primary : palette.danger;
+    return Row(
+      children: [
+        Icon(
+          sound
+              ? Icons.check_circle_outline_outlined
+              : Icons.warning_amber_outlined,
+          size: AppSizes.statusIcon,
+          color: color,
+        ),
+        const SizedBox(width: AppSpacing.x8),
+        Flexible(
+          child: Text(
+            sound ? Strings.soundVerse : Strings.brokenVerse,
+            style: context.typography.label.colored(color),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The meter of the verse, with a line or two on what was found.
+class MeterHeading extends StatelessWidget {
+  const MeterHeading({super.key, required this.title, required this.lines});
+
+  final String title;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final typography = context.typography;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: AppSpacing.x8,
-          runSpacing: AppSpacing.x8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(fit.meter, style: context.typography.pageTitle),
-            Pill(fit.form),
-            if (fit.isMusarra) const Pill(Strings.musarra, tone: PillTone.warn),
-          ],
+        Semantics(
+          header: true,
+          child: Text(title, style: typography.meterTitle),
         ),
-        const SizedBox(height: AppSpacing.x8),
-        Text(
-          '${Strings.arud}: ${fit.arud}',
-          style: context.typography.bodySmall,
-        ),
-        Text(
-          '${Strings.darb}: ${fit.darb}',
-          style: context.typography.bodySmall,
-        ),
-        if (fit.alternatives.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.x8),
+        for (final line in lines) ...[
+          const SizedBox(height: AppSpacing.x4),
           Text(
-            '${Strings.alsoPossible}: '
-            '${fit.alternatives.join(Strings.changeSeparator)}',
-            style: caption,
+            line,
+            style: typography.bodySmall.colored(context.palette.text2),
           ),
         ],
       ],
@@ -140,120 +176,113 @@ class _FitSummary extends StatelessWidget {
   }
 }
 
-class _BreakSummary extends StatelessWidget {
-  const _BreakSummary({required this.info});
+/// A notice that some words lack tashkeel, naming them.
+class MissingBanner extends StatelessWidget {
+  const MissingBanner({super.key, required this.words});
 
-  final BreakView info;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.x8,
-      runSpacing: AppSpacing.x8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Pill(Strings.brokenVerse, tone: PillTone.error),
-        Text(
-          '${Strings.nearestMeter}: ${info.nearest}',
-          style: context.typography.label,
-        ),
-      ],
-    );
-  }
-}
-
-/// A notice that the result may be off.
-class WarnBanner extends StatelessWidget {
-  const WarnBanner(this.message, {super.key});
-
-  final String message;
+  final List<String> words;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.x12),
+    final lead = words.length == 1
+        ? Strings.missingBannerOne
+        : Strings.missingBannerMany;
+    final named = [for (final word in words) '«$word»']
+        .join(Strings.changeSeparator);
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.warnTint,
         borderRadius: BorderRadius.circular(AppRadii.field),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, color: palette.warn),
-          const SizedBox(width: AppSpacing.x8),
-          Expanded(
-            child: Text(
-              message,
-              style: context.typography.bodySmall.copyWith(color: palette.warn),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.card,
+          vertical: AppSpacing.x12,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.info_outlined,
+              size: AppSizes.smallIcon,
+              color: palette.warn,
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.x8),
+            Expanded(
+              child: Text(
+                '$lead: $named. ${Strings.missingBannerTail}',
+                style: context.typography.bodySmall.colored(palette.warn),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Where the verse breaks, in plain words.
-class MismatchCard extends StatelessWidget {
-  const MismatchCard({super.key, required this.mismatches});
+/// Where a half breaks, in plain words.
+class BreakCard extends StatelessWidget {
+  const BreakCard({super.key, required this.mismatch});
 
-  final List<MismatchView> mismatches;
+  final MismatchView mismatch;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final body = context.typography.bodySmall.copyWith(color: palette.danger);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.x16),
+    final typography = context.typography;
+    final body = typography.bodySmall;
+    InlineSpan symbols(String value) => WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4),
+        child: MonoText(
+          value.isEmpty ? Strings.noLetters : value,
+          color: palette.text,
+        ),
+      ),
+    );
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.dangerTint,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (index, mismatch) in mismatches.indexed) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.x12),
-            Text(
-              mismatch.sentence,
-              style: body.copyWith(fontWeight: FontWeight.w600),
-            ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(mismatch.title, style: body.semiBold.colored(palette.danger)),
             const SizedBox(height: AppSpacing.x4),
-            Wrap(
-              spacing: AppSpacing.x8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('${Strings.expected}: ${mismatch.footName}', style: body),
-                SymbolsText(
-                  mismatch.expectedSymbols,
-                  color: palette.danger,
-                  large: true,
-                ),
-              ],
+            Text.rich(
+              TextSpan(
+                style: body,
+                children: [
+                  TextSpan(
+                    text: '${Strings.expectedHere} «${mismatch.footName}»',
+                  ),
+                  symbols(mismatch.expectedSymbols),
+                  const TextSpan(text: '، ${Strings.foundHere}'),
+                  symbols(mismatch.actualSymbols),
+                  TextSpan(text: ': ${mismatch.kind}.'),
+                ],
+              ),
+              semanticsLabel: mismatch.sentence,
             ),
-            Wrap(
-              spacing: AppSpacing.x8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('${Strings.found}:', style: body),
-                SymbolsText(
-                  mismatch.actualSymbols.isEmpty
-                      ? Strings.noLetters
-                      : mismatch.actualSymbols,
-                  color: palette.danger,
-                  large: true,
-                ),
-              ],
+            const SizedBox(height: AppSpacing.x8),
+            Text(
+              Strings.breakHint,
+              style: typography.caption.colored(palette.text2),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// The feet of one half, side by side.
+/// The feet of one half: one card, a column for each foot.
 class FeetSection extends StatelessWidget {
   const FeetSection({
     super.key,
@@ -274,21 +303,23 @@ class FeetSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionTitle('${Strings.scansionOf} ${half.title}'),
-        IntrinsicHeight(
+    final last = half.feet.length - 1;
+    return Section(
+      title: '${Strings.scansionOf} ${half.title}',
+      child: AppCard(
+        child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var f = 0; f < half.feet.length; f++) ...[
-                if (f > 0) const SizedBox(width: AppSpacing.x8),
+              for (final (f, foot) in half.feet.indexed) ...[
+                if (f > 0) const CardVerticalDivider(),
                 Expanded(
                   child: FootCell(
                     key: footKey(halfIndex, f),
-                    foot: half.feet[f],
+                    foot: foot,
                     selected: selectedFoot == f,
+                    isFirst: f == 0,
+                    isLast: f == last,
                     onTap: () => onFootTap(f),
                   ),
                 ),
@@ -296,55 +327,67 @@ class FeetSection extends StatelessWidget {
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// One foot: its letters, its symbols, its name and its changes.
+/// One foot: its letters, its symbols, its name, and its change if it has
+/// one.
 class FootCell extends StatelessWidget {
   const FootCell({
     super.key,
     required this.foot,
     required this.selected,
     required this.onTap,
+    this.isFirst = false,
+    this.isLast = false,
   });
 
   final FootView foot;
   final bool selected;
   final VoidCallback onTap;
 
+  /// Whether the cell stands at the start or the end of its card, where the
+  /// ring follows the corners of the card.
+  final bool isFirst;
+  final bool isLast;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final typography = context.typography;
-    final (background, foreground, edge) = switch (foot.tone) {
-      FootTone.plain => (palette.surface, palette.text, palette.border),
-      FootTone.changed => (palette.warnTint, palette.warn, palette.warnTint),
-      FootTone.broken => (palette.dangerTint, palette.danger, palette.danger),
-    };
+    final broken = foot.tone == FootTone.broken;
+    final foreground = broken ? palette.danger : palette.text;
     Widget fitted(Widget child) =>
         FittedBox(fit: BoxFit.scaleDown, child: child);
 
+    const corner = Radius.circular(AppCard.innerRadius);
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.field),
-          side: BorderSide(
-            color: selected ? palette.primary : edge,
-            width: selected ? AppSizes.ring : AppSizes.border,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: Ink(
+        color: selected
+            ? palette.primaryTint
+            : (broken ? palette.dangerTint : null),
         child: InkWell(
           onTap: onTap,
-          child: Padding(
+          child: Container(
+            foregroundDecoration: selected
+                ? BoxDecoration(
+                    border: Border.all(
+                      color: palette.primary,
+                      width: AppSizes.ring,
+                    ),
+                    borderRadius: BorderRadiusDirectional.horizontal(
+                      start: isFirst ? corner : Radius.zero,
+                      end: isLast ? corner : Radius.zero,
+                    ),
+                  )
+                : null,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.x4,
-              vertical: AppSpacing.x8,
+              vertical: AppSpacing.cellVertical,
+              horizontal: AppSpacing.cellHorizontal,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -352,29 +395,28 @@ class FootCell extends StatelessWidget {
                 fitted(
                   Text(
                     foot.arudiText.isEmpty ? Strings.noLetters : foot.arudiText,
-                    style: typography.verseCell.copyWith(color: foreground),
+                    style: typography.verseCell.colored(foreground),
                   ),
                 ),
                 fitted(
-                  SymbolsText(
+                  MonoText(
                     foot.symbols.isEmpty ? Strings.noLetters : foot.symbols,
-                    color: foreground,
+                    color: broken ? palette.danger : palette.text2,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.x4),
                 fitted(
                   Text(
-                    foot.name,
-                    style: typography.label.copyWith(color: foreground),
+                    broken ? Strings.brokenFoot : foot.name,
+                    style: typography.label.semiBold.colored(foreground),
                   ),
                 ),
-                if (foot.changes.isNotEmpty)
+                if (!broken && foot.changes.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.x4),
                   fitted(
-                    Text(
-                      foot.changes.join(Strings.changeSeparator),
-                      style: typography.caption.copyWith(color: foreground),
-                    ),
+                    ChangePill(foot.changes.join(Strings.changeSeparator)),
                   ),
+                ],
               ],
             ),
           ),
@@ -384,7 +426,43 @@ class FootCell extends StatelessWidget {
   }
 }
 
-/// The whole of each half in arudi writing.
+/// A row that opens what is under it: a title, and a control at its end.
+class _CardRow extends StatelessWidget {
+  const _CardRow({
+    required this.title,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  final String title;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.cardRow),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.card,
+            vertical: AppSpacing.x4,
+          ),
+          child: Row(
+            children: [
+              Expanded(child: Text(title, style: context.typography.body)),
+              const SizedBox(width: AppSpacing.x12),
+              trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The whole of each half in arudi writing, with its symbols.
 class ArudiWritingCard extends StatelessWidget {
   const ArudiWritingCard({
     super.key,
@@ -399,111 +477,179 @@ class ArudiWritingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    final typography = context.typography;
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SwitchListTile(
-            title: Text(Strings.arudiWriting, style: context.typography.label),
-            value: expanded,
-            onChanged: onChanged,
+          _CardRow(
+            title: Strings.arudiWriting,
+            onTap: () => onChanged(!expanded),
+            trailing: ExcludeSemantics(
+              child: Switch(value: expanded, onChanged: onChanged),
+            ),
           ),
           if (expanded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.x16,
-                0,
-                AppSpacing.x16,
-                AppSpacing.x16,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final half in halves) ...[
-                    Text(half.title, style: context.typography.caption),
-                    Text(half.arudiText, style: context.typography.verseList),
-                    SymbolsText(half.symbols, large: true),
-                    const SizedBox(height: AppSpacing.x8),
+            for (final half in halves) ...[
+              const CardDivider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.card,
+                  vertical: AppSpacing.x12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      half.title,
+                      style: typography.caption.colored(context.palette.text2),
+                    ),
+                    Text(half.arudiText, style: typography.verseList),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: MonoText(half.symbols),
+                    ),
                   ],
-                ],
+                ),
               ),
-            ),
+            ],
         ],
       ),
     );
   }
 }
 
-/// The قافية and its letters.
+/// The قافية as a list of what each of its letters is.
 class QafiyaCard extends StatelessWidget {
   const QafiyaCard({super.key, required this.qafiya});
 
   final QafiyaView qafiya;
 
+  static Key rowKey(String label) => ValueKey('qafiya-$label');
+
   @override
   Widget build(BuildContext context) {
-    final type = qafiya.type;
-    final alternative = qafiya.alternativeRawi;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.x16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(Strings.qafiya, style: context.typography.label),
-            const SizedBox(height: AppSpacing.x4),
-            Wrap(
-              spacing: AppSpacing.x12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(qafiya.text, style: context.typography.verseCard),
-                Text(qafiya.label, style: context.typography.label),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.x8),
-            Wrap(
-              spacing: AppSpacing.x8,
-              runSpacing: AppSpacing.x8,
-              children: [
-                for (final (index, letter) in qafiya.letters.indexed) ...[
-                  Pill('${letter.role}: ${letter.letter}'),
-                  if (index == 0 && alternative != null)
-                    Pill('${Strings.or}: $alternative', tone: PillTone.warn),
+    final palette = context.palette;
+    final typography = context.typography;
+    return RowsCard(
+      rows: [
+        for (final row in qafiya.rows)
+          ConstrainedBox(
+            key: rowKey(row.label),
+            constraints: const BoxConstraints(minHeight: AppSizes.listRow),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.card,
+                vertical: AppSpacing.x8,
+              ),
+              child: Row(
+                // The value ends at the end of the row however short its
+                // label is.
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      row.label,
+                      style: typography.bodySmall.colored(palette.text2),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.x16),
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          row.value,
+                          textAlign: TextAlign.end,
+                          style: row.isVerse
+                              ? typography.verseList
+                              : typography.body,
+                        ),
+                        if (row.note case final note?)
+                          Text(
+                            note,
+                            textAlign: TextAlign.end,
+                            style: typography.caption.colored(palette.text2),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
-                if (type != null) Pill(type, tone: PillTone.neutral),
-                Pill(qafiya.binding, tone: PillTone.neutral),
-              ],
+              ),
             ),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }
 
-/// What the analysis had to choose, in plain words.
-class NotesCard extends StatelessWidget {
+/// What the analysis had to choose, in plain words. Closed until tapped.
+class NotesCard extends StatefulWidget {
   const NotesCard({super.key, required this.notes});
 
   final List<String> notes;
 
   @override
+  State<NotesCard> createState() => _NotesCardState();
+}
+
+class _NotesCardState extends State<NotesCard> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        title: Text(
-          '${Strings.notes} (${notes.length})',
-          style: context.typography.label,
-        ),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+    final palette = context.palette;
+    final typography = context.typography;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final note in notes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.x8),
-              child: Text(note, style: context.typography.bodySmall),
+          Semantics(
+            button: true,
+            expanded: _open,
+            child: _CardRow(
+              title: Strings.notes,
+              onTap: () => setState(() => _open = !_open),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${widget.notes.length}',
+                    style: typography.caption.colored(palette.text2),
+                  ),
+                  const SizedBox(width: AppSpacing.x4),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: kThemeChangeDuration,
+                    child: Icon(
+                      Icons.expand_more_outlined,
+                      size: AppSizes.icon,
+                      color: palette.text3,
+                    ),
+                  ),
+                ],
+              ),
             ),
+          ),
+          if (_open) ...[
+            const CardDivider(),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.card),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (index, note) in widget.notes.indexed) ...[
+                    if (index > 0) const SizedBox(height: AppSpacing.x8),
+                    Text(note, style: typography.bodySmall),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

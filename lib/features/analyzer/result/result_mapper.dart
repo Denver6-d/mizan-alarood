@@ -6,6 +6,7 @@ import 'package:arood_engine/arood_engine.dart' as engine;
 import '../../../core/strings.dart';
 import '../verse_text.dart';
 import 'foot_alignment.dart';
+import 'prosody_words.dart';
 import 'result_models.dart';
 
 /// Analyzes a verse and maps the result. This is what runs off the UI
@@ -30,6 +31,10 @@ abstract final class ResultMapper {
     final report = analysis.breakReport;
     final hasAjuz = analysis.ajuz.units.isNotEmpty;
 
+    // The words typed without their tashkeel, by half.
+    final sadrMissing = engine.missingTashkeelWords(sadr);
+    final ajuzMissing = engine.missingTashkeelWords(ajuz);
+
     final halves = <HalfView>[];
     BreakView? breakInfo;
     if (best != null) {
@@ -39,34 +44,52 @@ abstract final class ResultMapper {
           analysis.sadr,
           best.sadrReading,
           best.sadrFeet,
+          sadrMissing,
         ),
       );
       final ajuzReading = best.ajuzReading;
       if (ajuzReading != null) {
         halves.add(
-          _fittingHalf(Strings.ajuz, analysis.ajuz, ajuzReading, best.ajuzFeet),
+          _fittingHalf(
+            Strings.ajuz,
+            analysis.ajuz,
+            ajuzReading,
+            best.ajuzFeet,
+            ajuzMissing,
+          ),
         );
       }
     } else if (report != null) {
       final mismatches = <MismatchView>[];
-      void add(String title, engine.HalfResult half, engine.HalfBreak broken) {
-        final view = _brokenHalf(title, half, broken);
+      void add(
+        String title,
+        engine.HalfResult half,
+        engine.HalfBreak broken,
+        List<int> missing,
+      ) {
+        final view = _brokenHalf(title, half, broken, missing);
+        final mismatch = _mismatch(halves.length, view, half, broken);
         halves.add(view);
-        final mismatch = _mismatch(view, half, broken);
         if (mismatch != null) mismatches.add(mismatch);
       }
 
-      add(Strings.sadr, analysis.sadr, report.sadr);
+      add(Strings.sadr, analysis.sadr, report.sadr, sadrMissing);
       final ajuzBreak = report.ajuz;
-      if (ajuzBreak != null) add(Strings.ajuz, analysis.ajuz, ajuzBreak);
+      if (ajuzBreak != null) {
+        add(Strings.ajuz, analysis.ajuz, ajuzBreak, ajuzMissing);
+      }
       breakInfo = BreakView(
-        nearest: '${report.meter.name} (${report.form.name})',
+        meter: report.meter.name,
+        form: report.form.name,
+        halfCount: halves.length,
         mismatches: mismatches,
       );
     } else {
       // Nothing to scan: show the words as they are.
-      halves.add(_plainHalf(Strings.sadr, analysis.sadr));
-      if (hasAjuz) halves.add(_plainHalf(Strings.ajuz, analysis.ajuz));
+      halves.add(_plainHalf(Strings.sadr, analysis.sadr, sadrMissing));
+      if (hasAjuz) {
+        halves.add(_plainHalf(Strings.ajuz, analysis.ajuz, ajuzMissing));
+      }
     }
 
     final written = [
@@ -89,11 +112,6 @@ abstract final class ResultMapper {
         for (final note in analysis.qafiya?.ambiguities ?? const [])
           qafiyaNote(note.kind, note.word),
       ],
-      hasMissingHarakat: written.any(
-        (note) =>
-            note.rule == engine.AmbiguityRule.missingHaraka ||
-            note.rule == engine.AmbiguityRule.shaddaWithoutHaraka,
-      ),
     );
   }
 
@@ -115,7 +133,12 @@ abstract final class ResultMapper {
       meter: best.meter.name,
       form: best.form.name,
       arud: _lastFoot(best.arud),
+      // A single line has no عروض apart from its ضرب.
+      arudState: best.ajuzReading == null
+          ? null
+          : footState(best.arud.variant.changes, feminine: true),
       darb: _lastFoot(best.darb),
+      darbState: footState(best.darb.variant.changes, feminine: false),
       isMusarra: best.isMusarra,
       alternatives: alternatives,
     );
@@ -133,6 +156,7 @@ abstract final class ResultMapper {
     engine.HalfResult half,
     engine.AroodReading reading,
     List<engine.ScannedFoot> feet,
+    List<int> missing,
   ) => HalfView(
     title: title,
     words: half.words,
@@ -143,12 +167,14 @@ abstract final class ResultMapper {
     arudiText: reading.aroodiText,
     symbols: reading.symbols,
     brokenWords: const {},
+    missingWords: missing,
   );
 
   static HalfView _brokenHalf(
     String title,
     engine.HalfResult half,
     engine.HalfBreak broken,
+    List<int> missing,
   ) {
     final reading = broken.reading;
     final feet = broken.closestFeet;
@@ -168,16 +194,22 @@ abstract final class ResultMapper {
       arudiText: reading.aroodiText,
       symbols: reading.symbols,
       brokenWords: mismatch == null ? const {} : {mismatch.sourceWordIndex},
+      missingWords: missing,
     );
   }
 
-  static HalfView _plainHalf(String title, engine.HalfResult half) => HalfView(
+  static HalfView _plainHalf(
+    String title,
+    engine.HalfResult half,
+    List<int> missing,
+  ) => HalfView(
     title: title,
     words: half.words,
     feet: const [],
     arudiText: half.aroodiText,
     symbols: half.symbols,
     brokenWords: const {},
+    missingWords: missing,
   );
 
   /// The foot [foot] as the letters [start] to [end] of [reading] fill it.
@@ -204,6 +236,7 @@ abstract final class ResultMapper {
   }
 
   static MismatchView? _mismatch(
+    int halfIndex,
     HalfView view,
     engine.HalfResult half,
     engine.HalfBreak broken,
@@ -216,6 +249,7 @@ abstract final class ResultMapper {
     );
     final word = mismatch.sourceWordIndex;
     return MismatchView(
+      halfIndex: halfIndex,
       halfTitle: view.title,
       word: word >= 0 && word < half.words.length ? half.words[word] : '',
       kind: mismatch.kind.label,
@@ -229,27 +263,54 @@ abstract final class ResultMapper {
 
   static QafiyaView? _qafiya(engine.Qafiya? qafiya) {
     if (qafiya == null) return null;
-    String show(engine.QafiyaLetter letter) =>
-        '${letter.letter}${letter.haraka?.mark ?? ''}';
-    final roles = <(String, engine.QafiyaLetter?)>[
-      (Strings.rawi, qafiya.rawi),
-      (Strings.wasl, qafiya.wasl),
-      (Strings.khuruj, qafiya.khuruj),
-      (Strings.ridf, qafiya.ridf),
-      (Strings.tasis, qafiya.tasis),
-      (Strings.dakhil, qafiya.dakhil),
-    ];
+    String name(engine.QafiyaLetter letter) => letterName(letter.letter);
+    String voweled(engine.QafiyaLetter letter) =>
+        letterWithVowel(letter.letter, letter.haraka);
+
+    final rawi = qafiya.rawi;
     final alternative = qafiya.alternativeRawi;
+    final type = qafiya.type;
+    final tasis = qafiya.tasis;
+    final dakhil = qafiya.dakhil;
+    final ridf = qafiya.ridf;
+    final wasl = qafiya.wasl;
+    final khuruj = qafiya.khuruj;
+    // لامية مكسورة: the name the poem takes from its rawi comes first.
+    final poemName = qafiya.label.split(' ').first;
     return QafiyaView(
       text: qafiya.text,
-      label: qafiya.label,
-      type: qafiya.type?.label,
-      binding: qafiya.isMutlaqa ? Strings.mutlaqa : Strings.muqayyada,
-      letters: [
-        for (final (role, letter) in roles)
-          if (letter != null) QafiyaLetterView(role, show(letter)),
+      rows: [
+        QafiyaRowView(Strings.qafiya, qafiya.text, isVerse: true),
+        QafiyaRowView(
+          Strings.rawi,
+          rawi.letter == 'ا'
+              ? '${name(rawi)}${Strings.dot}${Strings.maqsura}'
+              : '${voweled(rawi)}${Strings.dot}$poemName',
+          note: alternative == null
+              ? null
+              : '${Strings.or}: ${name(alternative)}',
+        ),
+        QafiyaRowView(
+          Strings.qafiyaType,
+          [
+            // متدارك names the kind; with القافية it is متداركة.
+            if (type != null) '${type.label}ة',
+            qafiya.isMutlaqa ? Strings.mutlaqa : Strings.muqayyada,
+          ].join(Strings.dot),
+        ),
+        if (tasis != null)
+          QafiyaRowView(
+            Strings.tasisAndDakhil,
+            [name(tasis), if (dakhil != null) name(dakhil)].join(Strings.dot),
+          ),
+        if (ridf != null) QafiyaRowView(Strings.ridf, name(ridf)),
+        if (wasl != null)
+          QafiyaRowView(
+            Strings.wasl,
+            wasl.isMoving ? voweled(wasl) : name(wasl),
+          ),
+        if (khuruj != null) QafiyaRowView(Strings.khuruj, name(khuruj)),
       ],
-      alternativeRawi: alternative == null ? null : show(alternative),
     );
   }
 

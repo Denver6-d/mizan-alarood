@@ -2,7 +2,46 @@
 /// engine, only of these.
 library;
 
-/// How a foot cell is colored.
+import '../../../core/strings.dart';
+import 'prosody_words.dart';
+
+/// What the result screen makes of an analysis.
+enum ResultState {
+  /// The verse fits a meter.
+  valid,
+
+  /// It fits none, and is written out fully: the break is real.
+  broken,
+
+  /// Too much of its tashkeel is missing for the analysis to mean anything.
+  undiacritized,
+
+  /// Nothing in it can be scanned.
+  empty;
+
+  /// The most of its words a verse may lack the tashkeel of and still be
+  /// analyzed: beyond 40% the result is not shown.
+  static const double missingLimit = 0.4;
+
+  /// The state of a verse of [words] words, [missing] of them without their
+  /// tashkeel, that [fits] a meter or does not.
+  ///
+  /// A verse is undiacritized when more than 40% of its words lack tashkeel,
+  /// or when it fits no meter and any word does: a break cannot be told from
+  /// a missing haraka.
+  static ResultState select({
+    required bool fits,
+    required int words,
+    required int missing,
+  }) {
+    if (words == 0) return empty;
+    if (missing > words * missingLimit) return undiacritized;
+    if (!fits && missing > 0) return undiacritized;
+    return fits ? valid : broken;
+  }
+}
+
+/// How a foot cell is shown.
 enum FootTone {
   /// The foot as it is in the circle.
   plain,
@@ -58,6 +97,7 @@ class HalfView {
     required this.arudiText,
     required this.symbols,
     required this.brokenWords,
+    required this.missingWords,
   });
 
   /// الصدر or العجز.
@@ -74,11 +114,15 @@ class HalfView {
 
   /// The words where the half leaves the meter.
   final Set<int> brokenWords;
+
+  /// The words written without their tashkeel, in order.
+  final List<int> missingWords;
 }
 
 /// Where and how a half leaves the meter.
 class MismatchView {
   const MismatchView({
+    required this.halfIndex,
     required this.halfTitle,
     required this.word,
     required this.kind,
@@ -87,6 +131,8 @@ class MismatchView {
     required this.actualSymbols,
   });
 
+  /// 0 for the first half, 1 for the second.
+  final int halfIndex;
   final String halfTitle;
 
   /// The word the break falls in.
@@ -102,8 +148,14 @@ class MismatchView {
   /// What the verse has in its place.
   final String actualSymbols;
 
-  /// The break in one sentence.
-  String get sentence => 'في $halfTitle، عند «$word»: $kind.';
+  /// The heading of the explanation: الصدر · كلمة «...».
+  String get title => '$halfTitle${Strings.dot}${Strings.wordLabel} «$word»';
+
+  /// The break in one sentence, for where symbols cannot be set apart.
+  String get sentence =>
+      '${Strings.expectedHere} «$footName» ($expectedSymbols)، '
+      '${Strings.foundHere} (${actualSymbols.isEmpty ? Strings.noLetters : actualSymbols}): '
+      '$kind.';
 }
 
 /// The meter a verse fits.
@@ -112,7 +164,9 @@ class FitView {
     required this.meter,
     required this.form,
     required this.arud,
+    required this.arudState,
     required this.darb,
+    required this.darbState,
     required this.isMusarra,
     required this.alternatives,
   });
@@ -126,60 +180,91 @@ class FitView {
   final String arud;
   final String darb;
 
+  /// What the عروض is called: مقبوضة، صحيحة ... Null in a single line,
+  /// which has no عروض apart from its ضرب.
+  final String? arudState;
+
+  /// What the ضرب is called: مقبوض، محذوف ...
+  final String darbState;
+
   final bool isMusarra;
 
   /// The other meters the verse also fits, cheapest first.
   final List<String> alternatives;
+
+  /// The form, the عروض and the ضرب on one line.
+  String get summary => [
+    form,
+    if (arudState != null) '${Strings.arud} $arudState',
+    '${Strings.darb} $darbState',
+    if (isMusarra) Strings.musarra,
+  ].join(Strings.dot);
 }
 
 /// What is known of a verse that fits no meter.
 class BreakView {
-  const BreakView({required this.nearest, required this.mismatches});
+  const BreakView({
+    required this.meter,
+    required this.form,
+    required this.halfCount,
+    required this.mismatches,
+  });
 
-  /// The meter the verse is nearest to, with its form.
-  final String nearest;
+  /// The meter the verse is nearest to, and the form of it.
+  final String meter;
+  final String form;
+
+  /// How many halves the verse has.
+  final int halfCount;
 
   final List<MismatchView> mismatches;
+
+  /// Which half is sound and which is not.
+  String get summary {
+    final broken = {for (final mismatch in mismatches) mismatch.halfIndex};
+    if (halfCount < 2) return Strings.lineBroken;
+    if (broken.length != 1) return Strings.bothHalvesBroken;
+    return broken.single == 0 ? Strings.onlySadrBroken : Strings.onlyAjuzBroken;
+  }
 }
 
-/// A letter of the قافية with the name of its role.
-class QafiyaLetterView {
-  const QafiyaLetterView(this.role, this.letter);
+/// One row of the قافية: what a letter is, and which.
+class QafiyaRowView {
+  const QafiyaRowView(
+    this.label,
+    this.value, {
+    this.note,
+    this.isVerse = false,
+  });
 
-  /// الرويّ، الوصل ...
-  final String role;
+  /// القافية، الرويّ، النوع ...
+  final String label;
+  final String value;
 
-  /// The letter with its vowel.
-  final String letter;
+  /// What is said under the value, if anything.
+  final String? note;
+
+  /// The value is a piece of the verse, set as verse.
+  final bool isVerse;
 }
 
 /// The قافية of the verse.
 class QafiyaView {
-  const QafiyaView({
-    required this.text,
-    required this.label,
-    required this.type,
-    required this.binding,
-    required this.letters,
-    required this.alternativeRawi,
-  });
+  const QafiyaView({required this.text, required this.rows});
 
+  /// The letters of the قافية in arudi writing.
   final String text;
 
-  /// لامية مكسورة ...
-  final String label;
+  /// The rows that exist for this verse, in order.
+  final List<QafiyaRowView> rows;
 
-  /// متدارك، متواتر ...; null when the قافية has no kind.
-  final String? type;
-
-  /// مطلقة or مقيدة.
-  final String binding;
-
-  /// The letters that are there, the rawi first.
-  final List<QafiyaLetterView> letters;
-
-  /// The other letter the rawi may be.
-  final String? alternativeRawi;
+  /// The row named [label], if the verse has it.
+  QafiyaRowView? row(String label) {
+    for (final row in rows) {
+      if (row.label == label) return row;
+    }
+    return null;
+  }
 }
 
 /// Everything the result screen shows for one verse.
@@ -192,7 +277,6 @@ class AnalysisView {
     required this.halves,
     required this.qafiya,
     required this.notes,
-    required this.hasMissingHarakat,
   });
 
   /// The verse as it was typed.
@@ -213,10 +297,42 @@ class AnalysisView {
   /// Every reading the analysis had to choose, in plain words.
   final List<String> notes;
 
-  /// Some letters carry no haraka, so the result may be off.
-  final bool hasMissingHarakat;
-
   bool get fits => fit != null;
+
+  /// How many words the verse has, and how many lack tashkeel.
+  int get wordCount =>
+      halves.fold(0, (count, half) => count + half.words.length);
+  int get missingCount =>
+      halves.fold(0, (count, half) => count + half.missingWords.length);
+
+  /// The words that lack tashkeel, as written, in order.
+  List<String> get missingWords => [
+    for (final half in halves)
+      for (final index in half.missingWords) half.words[index],
+  ];
+
+  /// The first word that lacks tashkeel: its half and its place in it.
+  ({int half, int word})? get firstMissing {
+    for (final (index, half) in halves.indexed) {
+      if (half.missingWords.isNotEmpty) {
+        return (half: index, word: half.missingWords.first);
+      }
+    }
+    return null;
+  }
+
+  /// What the screen shows: the result, the break, or that the verse has to
+  /// be vowelled first.
+  ResultState get state =>
+      ResultState.select(fits: fits, words: wordCount, missing: missingCount);
+
+  /// The verse was analyzed and found sound; some of its words lack
+  /// tashkeel, which the result says.
+  bool get hasMissingBanner => state == ResultState.valid && missingCount > 0;
+
+  /// How many of its words lack tashkeel, in a sentence.
+  String get missingSentence =>
+      missingTashkeelSentence(missingCount, wordCount);
 
   /// What the history shows beside the verse.
   String get headline => fit?.meter ?? brokenHeadline;

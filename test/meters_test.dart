@@ -252,8 +252,7 @@ void main() {
       expect(find.text('كف'), findsOneWidget);
 
       // Back to the list, and back to the first place with its state.
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      await goBack(tester);
       expect(find.byType(MetersScreen), findsOneWidget);
       await tester.tap(
         find.descendant(

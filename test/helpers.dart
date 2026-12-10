@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/app.dart';
 import 'package:mizan_alarood/core/storage/preferences.dart';
+import 'package:mizan_alarood/core/widgets/app_top_bar.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/analysis_providers.dart';
 import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
@@ -41,7 +42,8 @@ Map<String, Object?> snapshot(AnalysisView view) => {
   'ajuz': view.ajuz,
   'headline': view.headline,
   'fits': view.fits,
-  'hasMissingHarakat': view.hasMissingHarakat,
+  'state': view.state,
+  'missing': view.missingWords,
   'notes': view.notes,
   'fit': switch (view.fit) {
     null => null,
@@ -49,7 +51,9 @@ Map<String, Object?> snapshot(AnalysisView view) => {
       fit.meter,
       fit.form,
       fit.arud,
+      fit.arudState,
       fit.darb,
+      fit.darbState,
       fit.isMusarra,
       fit.alternatives,
     ],
@@ -57,9 +61,12 @@ Map<String, Object?> snapshot(AnalysisView view) => {
   'break': switch (view.breakInfo) {
     null => null,
     final info => [
-      info.nearest,
+      info.meter,
+      info.form,
+      info.summary,
       for (final m in info.mismatches)
         [
+          m.halfIndex,
           m.halfTitle,
           m.word,
           m.kind,
@@ -78,6 +85,7 @@ Map<String, Object?> snapshot(AnalysisView view) => {
         half.arudiText,
         half.symbols,
         half.brokenWords.toList(),
+        half.missingWords,
         for (final foot in half.feet)
           [
             foot.arudiText,
@@ -94,11 +102,8 @@ Map<String, Object?> snapshot(AnalysisView view) => {
     null => null,
     final qafiya => [
       qafiya.text,
-      qafiya.label,
-      qafiya.type,
-      qafiya.binding,
-      qafiya.alternativeRawi,
-      for (final letter in qafiya.letters) [letter.role, letter.letter],
+      for (final row in qafiya.rows)
+        [row.label, row.value, row.note, row.isVerse],
     ],
   },
 };
@@ -155,5 +160,14 @@ Future<void> analyze(WidgetTester tester, String sadr, String ajuz) async {
   await tester.enterText(find.byKey(InputScreen.ajuzField), ajuz);
   await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
   await tester.tap(find.byKey(InputScreen.analyzeButton));
+  await tester.pumpAndSettle();
+}
+
+/// Goes back from the screen on top, by the arrow of its bar.
+Future<void> goBack(WidgetTester tester) async {
+  final arrow = find.byKey(AppTopBar.backButton);
+  await tester.tap(
+    arrow.evaluate().isEmpty ? find.byType(BackButton) : arrow.last,
+  );
   await tester.pumpAndSettle();
 }

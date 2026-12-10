@@ -238,8 +238,7 @@ void main() {
       setScreen(tester, const Size(412, 2000));
       await pumpApp(tester);
       await analyze(tester, qifaSadr, qifaAjuz);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      await goBack(tester);
 
       expect(find.text(Strings.history), findsOneWidget);
       final row = find.byKey(
@@ -270,11 +269,9 @@ void main() {
       setScreen(tester, const Size(412, 2000));
       await pumpApp(tester);
       await analyze(tester, qifaSadr, qifaAjuz);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      await goBack(tester);
       await analyze(tester, brokenSadr, qifaAjuz);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      await goBack(tester);
 
       final history = containerOf(tester).read(historyProvider);
       expect(history.map((e) => e.headline), ['مكسور', 'الطويل']);
@@ -303,7 +300,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ResultScreen), findsOneWidget);
-      expect(find.text('العروض: مفاعلن (قبض)'), findsOneWidget);
+      expect(find.text('البحر الطويل'), findsOneWidget);
       expect(containerOf(tester).read(historyProvider), hasLength(1));
     });
 

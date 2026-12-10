@@ -1,5 +1,6 @@
 import 'package:arood_engine/arood_engine.dart' as engine;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mizan_alarood/features/analyzer/result/prosody_words.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
 
@@ -19,8 +20,13 @@ void main() {
       expect(fit.form, 'تام');
       expect(fit.arud, 'مفاعلن (قبض)');
       expect(fit.darb, 'مفاعلن (قبض)');
+      expect(fit.arudState, 'مقبوضة');
+      expect(fit.darbState, 'مقبوض');
+      expect(fit.summary, 'تام · العروض مقبوضة · الضرب مقبوض');
       expect(fit.isMusarra, isFalse);
       expect(fit.alternatives, isEmpty);
+      expect(view.state, ResultState.valid);
+      expect(view.hasMissingBanner, isFalse);
       expect(view.headline, 'الطويل');
       expect(view.sadr, qifaSadr);
       expect(view.ajuz, qifaAjuz);
@@ -91,17 +97,25 @@ void main() {
     test('the قافية', () {
       final qafiya = view.qafiya!;
       expect(qafiya.text, 'حَوْمَلِي');
-      expect(qafiya.label, 'لامية مكسورة');
-      expect(qafiya.type, 'متدارك');
-      expect(qafiya.binding, 'مطلقة');
-      expect(qafiya.letters.map((l) => l.role), ['الرويّ', 'الوصل']);
-      expect(qafiya.letters.map((l) => l.letter), ['لِ', 'ي']);
-      expect(qafiya.alternativeRawi, isNull);
+      // Only the rows this verse has.
+      expect(qafiya.rows.map((row) => row.label), [
+        'القافية',
+        'الرويّ',
+        'النوع',
+        'الوصل',
+      ]);
+      expect(qafiya.row('القافية')!.value, 'حَوْمَلِي');
+      expect(qafiya.row('القافية')!.isVerse, isTrue);
+      expect(qafiya.row('الرويّ')!.value, 'اللام المكسورة · لامية');
+      expect(qafiya.row('الرويّ')!.note, isNull);
+      expect(qafiya.row('النوع')!.value, 'متداركة · مطلقة');
+      expect(qafiya.row('الوصل')!.value, 'الياء');
+      expect(qafiya.row('الردف'), isNull);
     });
 
     test('nothing to note', () {
       expect(view.notes, isEmpty);
-      expect(view.hasMissingHarakat, isFalse);
+      expect(view.missingWords, isEmpty);
     });
   });
 
@@ -111,20 +125,28 @@ void main() {
     test('no meter, but the nearest one', () {
       expect(view.fits, isFalse);
       expect(view.fit, isNull);
-      expect(view.breakInfo!.nearest, 'الطويل (تام)');
+      expect(view.breakInfo!.meter, 'الطويل');
+      expect(view.breakInfo!.form, 'تام');
+      expect(view.breakInfo!.summary, 'العجز سليم، والكسر في الصدر.');
       expect(view.headline, 'مكسور');
+      expect(view.state, ResultState.broken);
     });
 
     test('the break is told in plain words', () {
       final mismatch = view.breakInfo!.mismatches.single;
+      expect(mismatch.halfIndex, 0);
       expect(mismatch.halfTitle, 'الصدر');
+      expect(mismatch.title, 'الصدر · كلمة «حَبِبٍ»');
       expect(mismatch.word, 'حَبِبٍ');
       expect(mismatch.kind, 'ساكن ناقص');
       expect(mismatch.footName, 'فعولن');
       expect(mismatch.expectedSymbols, '//0/0');
       expect(mismatch.actualSymbols, '///0');
-      expect(mismatch.sentence, 'في الصدر، عند «حَبِبٍ»: ساكن ناقص.');
-      expect(mismatch.sentence, isNot(matches(_latin)));
+      expect(
+        mismatch.sentence,
+        'ينتظر الوزن هنا «فعولن» (//0/0)، والذي في البيت (///0): ساكن ناقص.',
+      );
+      expect(mismatch.sentence.replaceAll('0', ''), isNot(matches(_latin)));
     });
 
     test('the broken word and the broken foot are marked', () {
@@ -157,7 +179,7 @@ void main() {
     });
 
     test('the قافية is still read', () {
-      expect(view.qafiya!.label, 'لامية مكسورة');
+      expect(view.qafiya!.row('الرويّ')!.value, 'اللام المكسورة · لامية');
     });
   });
 
@@ -170,6 +192,7 @@ void main() {
     expect(view.fit!.isMusarra, isTrue);
     expect(view.fit!.arud, 'فعْلن (قطع)');
     expect(view.fit!.darb, 'فعْلن (قطع)');
+    expect(view.fit!.summary, 'تام · العروض مقطوعة · الضرب مقطوع · مصرّع');
     expect(analyzeToView(qifaSadr, qifaAjuz).fit!.isMusarra, isFalse);
   });
 
@@ -202,20 +225,22 @@ void main() {
           'في «جَدِيدٌ»: التنوين في آخر البيت لا يُنطق نوناً، فأُشبعت الحركة قبله.',
         ),
       );
-      expect(view.hasMissingHarakat, isFalse);
+      expect(view.missingWords, isEmpty);
     });
 
-    test('letters with no haraka raise the banner', () {
+    test('letters with no haraka are noted, and their words named', () {
       final view = analyzeToView('قفا نَبْكِ', qifaAjuz);
-      expect(view.hasMissingHarakat, isTrue);
+      expect(view.missingWords, ['قفا']);
+      expect(view.halves[0].missingWords, [0]);
+      expect(view.halves[1].missingWords, isEmpty);
       expect(view.notes, contains('في «قفا»: حرف بلا حركة، فعُدّ ساكناً.'));
-      expect(analyzeToView('حَقّ قَوْمِي', qifaAjuz).hasMissingHarakat, isTrue);
+      expect(analyzeToView('حَقّ قَوْمِي', qifaAjuz).missingWords, ['حَقّ']);
     });
 
     test('a rawi that is not settled', () {
       final view = analyzeToView('يَا عَيْنِي', 'يَا قَلْبِي');
-      expect(view.qafiya!.letters.first.letter, 'بِ');
-      expect(view.qafiya!.alternativeRawi, 'ي');
+      expect(view.qafiya!.row('الرويّ')!.value, 'الباء المكسورة · بائية');
+      expect(view.qafiya!.row('الرويّ')!.note, 'أو: الياء');
       expect(
         view.notes.last,
         startsWith('في «قَلْبِي»: حرف المدّ الأخير ضمير'),
@@ -249,6 +274,7 @@ void main() {
         }
         for (final mismatch in view.breakInfo?.mismatches ?? const []) {
           expect(mismatch.sentence, isNot(matches(_latin)));
+          expect(mismatch.title, isNot(matches(_latin)));
         }
       }
     });
@@ -260,5 +286,95 @@ void main() {
     expect(view.breakInfo, isNull);
     expect(view.qafiya, isNull);
     expect(view.halves.single.feet, isEmpty);
+    expect(view.state, ResultState.empty);
+  });
+
+  group('the words the findings are said in', () {
+    test('every change has a word for an عروض and for a ضرب', () {
+      for (final change in engine.Change.values) {
+        final masculine = footState([change], feminine: false);
+        final feminine = footState([change], feminine: true);
+        expect(masculine, isNot(matches(_latin)), reason: change.name);
+        expect(masculine, isNot(feminine), reason: change.name);
+        expect(masculine, isNot(change.label), reason: change.name);
+      }
+      expect(footState(const [], feminine: false), 'صحيح');
+      expect(footState(const [], feminine: true), 'صحيحة');
+      expect(
+        footState([engine.Change.hadhf, engine.Change.khabn], feminine: true),
+        'محذوفة مخبونة',
+      );
+      expect(footState([engine.Change.hadhadh], feminine: false), 'أحذّ');
+      expect(footState([engine.Change.hadhadh], feminine: true), 'حذّاء');
+    });
+
+    test('every rawi letter has a name', () {
+      for (final letter in engine.rawiNames.keys) {
+        expect(letterName(letter), startsWith('ال'), reason: letter);
+      }
+      for (final hamza in ['أ', 'إ', 'ؤ', 'ئ', 'ء']) {
+        expect(letterName(hamza), 'الهمزة');
+      }
+      expect(letterWithVowel('م', engine.Haraka.damma), 'الميم المضمومة');
+      expect(letterWithVowel('ر', null), 'الراء الساكنة');
+    });
+
+    test('how many words lack tashkeel, by the rules of the number', () {
+      expect(missingTashkeelSentence(1, 9), 'كلمة واحدة من 9 تحتاج إلى تشكيل.');
+      expect(missingTashkeelSentence(2, 9), 'كلمتان من 9 تحتاجان إلى تشكيل.');
+      expect(missingTashkeelSentence(3, 9), '3 كلمات من 9 تحتاج إلى تشكيل.');
+      expect(
+        missingTashkeelSentence(10, 12),
+        '10 كلمات من 12 تحتاج إلى تشكيل.',
+      );
+      expect(missingTashkeelSentence(11, 12), '11 كلمة من 12 تحتاج إلى تشكيل.');
+    });
+  });
+
+  group('the قافية, row by row', () {
+    QafiyaView qafiyaOf(String sadr, String ajuz) =>
+        analyzeToView(sadr, ajuz).qafiya!;
+
+    test('a ردف is named', () {
+      // مَتْبُولُ: the waw before the rawi.
+      final qafiya = qafiyaOf(
+        'بَانَتْ سُعَادُ فَقَلْبِي الْيَوْمَ مَتْبُولُ',
+        'مُتَيَّمٌ إِثْرَهَا لَمْ يُفْدَ مَكْبُولُ',
+      );
+      expect(qafiya.row('الردف')!.value, 'الواو');
+      expect(qafiya.row('الرويّ')!.value, 'اللام المضمومة · لامية');
+      expect(qafiya.row('الوصل')!.value, 'الواو');
+      expect(qafiya.row('التأسيس والدخيل'), isNull);
+    });
+
+    test('a تأسيس comes with its دخيل', () {
+      // الْمَكَارِمُ: an alif, one moving letter, then the rawi.
+      final qafiya = qafiyaOf(
+        'عَلَى قَدْرِ أَهْلِ الْعَزْمِ تَأْتِي الْعَزَائِمُ',
+        'وَتَأْتِي عَلَى قَدْرِ الْكِرَامِ الْمَكَارِمُ',
+      );
+      expect(qafiya.row('التأسيس والدخيل')!.value, 'الألف · الراء');
+      expect(qafiya.row('الرويّ')!.value, 'الميم المضمومة · ميمية');
+      expect(qafiya.row('الردف'), isNull);
+    });
+
+    test('a قافية مقيدة has no وصل', () {
+      final qafiya = qafiyaOf(
+        'دَارٌ لِسَلْمَى إِذْ سُلَيْمَى جَارَةٌ',
+        'قَفْرٌ تُرَى آيَاتُهَا مِثْلَ الزُّبُرْ',
+      );
+      expect(qafiya.row('الرويّ')!.value, 'الراء الساكنة · رائية');
+      expect(qafiya.row('النوع')!.value, endsWith('مقيدة'));
+      expect(qafiya.row('الوصل'), isNull);
+    });
+
+    test('no row shows a Latin letter', () {
+      for (final verse in engine.sampleVerses) {
+        for (final row in qafiyaOf(verse.sadr, verse.ajuz).rows) {
+          expect(row.value, isNot(matches(_latin)), reason: verse.sadr);
+          expect(row.value, isNotEmpty);
+        }
+      }
+    });
   });
 }
