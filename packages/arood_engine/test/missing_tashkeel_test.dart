@@ -91,7 +91,9 @@ void main() {
       none('وَالقَمَرِ');
       none('والقَمَرِ');
       none('لِلقَمَرِ');
-      none('للقَمَرِ');
+      none('لِلشَّمسِ');
+      none('وَالشَّمسِ');
+      none('واتَّقوا');
       none('ابْنُ');
       none('ابنُ');
       none('اسْتَغْفِرْ');
@@ -111,10 +113,12 @@ void main() {
       none('إنَّ');
     });
 
-    group('a bare proclitic before a vowelled word', () {
-      none('ومَنْزِلِ');
-      none('فقَالَ');
-      none('ولَمْ');
+    group('a root letter that looks like a proclitic, its sukun left out', () {
+      none('وَعدٌ');
+      none('بَينَ');
+      none('فَوقَ');
+      none('كَيفَ');
+      none('لَيلٌ');
     });
 
     group('a letter alone', () {
@@ -135,10 +139,22 @@ void main() {
       missing('أنَّ');
     });
 
-    group('the first letter after a proclitic', () {
+    group('a bare proclitic, whatever follows it', () {
       missing('ومنزل');
       missing('فكتب');
-      missing('بيت');
+      missing('ومَنْزِلِ');
+      missing('فحَوْمَلِ');
+      missing('بقَلْبٍ');
+      missing('كمَا');
+      missing('للقَمَرِ');
+      missing('ولَمْ');
+    });
+
+    group('a bare letter before a sakin one', () {
+      missing('وَمنْزِلِ');
+      missing('فَقلْتُ');
+      missing('بِقلْبٍ');
+      missing('مُستّقِرٌّ');
     });
 
     group('a letter after a sakin or a bare letter', () {

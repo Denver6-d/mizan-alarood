@@ -22,12 +22,13 @@ import 'tokenizer.dart';
 ///   whose vowel the long vowel settles; the same holds before a ة;
 /// * a hamzat al-wasl, the alif and lam of the article and the sakin letter
 ///   a wasl leans on are never missing; nor is the name الله;
-/// * a bare proclitic (و ف ب ك ل) is never missing, as its vowel is known;
 /// * a bare letter after a moving one or after a long vowel is read as
 ///   sakin: a sukun left out is no fault.
 ///
-/// What is left is missing: the first letter of a word (after its
-/// proclitics), a letter that follows a sakin or another bare letter, and a
+/// What is left is missing: the first letter of a word, a proclitic
+/// (و ف ب ك ل) included, since nothing but its mark says it moves; a letter
+/// that follows a sakin or another bare letter; a bare letter before a sakin
+/// one, as two sakin letters cannot meet (وَمنْزِل after its proclitic); and a
 /// doubled letter with no vowel.
 List<int> missingTashkeelWords(String half) {
   final words = tokenize(normalizeArabic(half), <AmbiguityNote>[]);
@@ -62,16 +63,10 @@ bool _lacksTashkeel(List<Grapheme> g) {
   ].join();
   if (_allah.hasMatch(skeleton)) return false;
 
-  var i = _afterProclitics(g);
+  var i = 0;
   var before = _Before.nothing;
 
-  if (i > 0 && g[i].base == 'ل' && g[i - 1].base == 'ل') {
-    // لِلْقَمَرِ: the lam of the article, its alif left out after the لِ.
-    if (g[i].isBare && i + 1 < g.length) {
-      before = _Before.sakin;
-      i++;
-    }
-  } else if (i == 0 && g[0].isAlif) {
+  if (g[0].isAlif) {
     if (!_isWasl(g)) {
       // A hamza written as a plain alif, with no vowel on it.
       if (!_hasVowel(g[0])) return true;
@@ -119,7 +114,9 @@ bool _lacksTashkeel(List<Grapheme> g) {
     if (x.shadda || before == _Before.nothing || before == _Before.sakin) {
       return true;
     }
-    // After a moving letter or a long vowel: a sukun left out.
+    // After a moving letter or a long vowel the letter may be sakin with its
+    // sukun left out, unless the next one is sakin too.
+    if (_mustMove(g, i)) return true;
     before = _Before.sakin;
   }
   return false;
@@ -127,25 +124,17 @@ bool _lacksTashkeel(List<Grapheme> g) {
 
 bool _hasVowel(Grapheme x) => x.haraka != null || x.tanween != null || x.dagger;
 
-/// The index of the first letter after the bare one-letter particles the
-/// word opens with: one of و ف, then one of ب ك ل.
+/// Whether the bare letter at [i] is followed by a letter that starts sakin:
+/// one with a sukun, or a doubled one. Two sakin letters cannot meet, so the
+/// bare one has to move, and its haraka is missing.
 ///
-/// A particle is only taken off a word that keeps two letters, and never
-/// before an alif: there the plain reading of the letters already says the
-/// same (وَالْقَمَرِ), and a root letter before a long alif (كان، واحد) is left
-/// alone.
-int _afterProclitics(List<Grapheme> g) {
-  var i = 0;
-  for (final particles in const ['وف', 'بكل']) {
-    final rest = g.length - i - 1;
-    if (rest >= 2 &&
-        particles.contains(g[i].base) &&
-        g[i].isBare &&
-        !g[i + 1].isAlif) {
-      i++;
-    }
-  }
-  return i;
+/// The lam of the article before a doubled sun letter is the exception: it
+/// is not pronounced at all (وَالشَّمْسِ).
+bool _mustMove(List<Grapheme> g, int i) {
+  if (i + 1 >= g.length) return false;
+  final next = g[i + 1];
+  if (next.shadda) return g[i].base != 'ل';
+  return next.sukun && !_hasVowel(next);
 }
 
 /// Whether the alif that opens [g] is a hamzat al-wasl: it is followed by a
