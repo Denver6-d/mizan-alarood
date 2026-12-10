@@ -173,6 +173,29 @@ fault. What is left is: the first letter of a word, a letter after a sakin
 or another bare letter, a bare letter before a sakin one, and a doubled
 letter with no vowel.
 
+`GuidedDiacritizer` goes the other way, for a verse typed without its
+marks. It knows no model: it takes, for each character of
+`sadr + ' ' + ajuz`, the probabilities a diacritizer gives the fifteen
+`TashkeelClass`es (none, the seven harakat, shadda, and shadda with each
+vowel), and returns the meters the verse can be read in, best first, each
+with its best fully marked reading:
+
+```dart
+final result = GuidedDiacritizer.analyze(sadrBase, ajuzBase, probs);
+result.confidence; // certain, likely (show the first two) or none
+result.best?.meter.name; // الطويل
+result.best?.sadr; // the first half, marked
+```
+
+Each letter keeps its three most probable prosodic groups (sakin, moving,
+tanween, and each with a shadda); the readings of each half are enumerated
+from the most probable down, at most 2,000 per half, and the five most
+probable pairs the engine scans are ranked by log-probability less a quarter
+of the engine's cost for their زحافات and علل. The answer is certain when it
+leads the next meter by 6 or more. `MeterPatterns` gives the patterns behind
+this: the shapes a first half, a second half or a single line can take, by
+their symbols.
+
 ## Running the tests
 
 Engine:
@@ -208,6 +231,13 @@ is meant to be seen with:
 ```sh
 flutter test --update-goldens test/golden_test.dart
 ```
+
+`packages/arood_engine/test/fixtures/guided_set_a.json` holds the verses of
+the engine's tests and the sixteen mnemonics with the probabilities a
+diacritizer gave their letters once the marks were taken away, and what the
+reference implementation of the guided search chose from them; the engine's
+search must choose the same. `dart compile exe tool/guided_benchmark.dart` in
+the engine times it on those verses.
 
 The verse tests in `packages/arood_engine/test/verses.dart` take their
 expected symbols from the feet (تفعيلات) of each verse's meter, not from the
