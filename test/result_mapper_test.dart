@@ -1,6 +1,6 @@
 import 'package:arood_engine/arood_engine.dart' as engine;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mizan_alarood/features/analyzer/result/prosody_words.dart';
+import 'package:mizan_alarood/core/prosody_words.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
 

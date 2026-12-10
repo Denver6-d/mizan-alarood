@@ -30,10 +30,17 @@ class FootOptionsView {
 
 /// A ضرب: the shapes the last foot of the verse may take.
 class DarbView {
-  const DarbView({required this.title, required this.variants});
+  const DarbView({
+    required this.title,
+    required this.state,
+    required this.variants,
+  });
 
   /// الضرب الأول ...
   final String title;
+
+  /// What the ضرب is called: صحيح، مقبوض، محذوف ...
+  final String state;
   final List<VariantView> variants;
 }
 
@@ -41,6 +48,7 @@ class DarbView {
 class ArudView {
   const ArudView({
     required this.title,
+    required this.state,
     required this.variants,
     required this.durub,
   });
@@ -48,6 +56,10 @@ class ArudView {
   /// العروض الأولى ...; empty in a single-line form, which has none apart
   /// from its ضرب.
   final String title;
+
+  /// What the عروض is called: صحيحة، مقبوضة ...; empty in a single-line
+  /// form.
+  final String state;
   final List<VariantView> variants;
   final List<DarbView> durub;
 }
@@ -57,6 +69,7 @@ class FormView {
   const FormView({
     required this.name,
     required this.feet,
+    required this.footCells,
     required this.isSingleLine,
     required this.hashw,
     required this.aruds,
@@ -67,6 +80,9 @@ class FormView {
 
   /// The base feet of one half, in order.
   final String feet;
+
+  /// The same feet one by one, each with the symbols of its unchanged shape.
+  final List<({String name, String symbols})> footCells;
 
   final bool isSingleLine;
 
@@ -95,4 +111,17 @@ class MeterView {
 
   final Mnemonic? mnemonic;
   final List<FormView> forms;
+
+  /// Whether the meter answers a search for [query]: by a part of its name,
+  /// or of a foot of any of its forms. Tashkeel and spaces do not count.
+  bool matches(String query) {
+    final wanted = _plain(query);
+    if (wanted.isEmpty) return true;
+    return _plain(name).contains(wanted) ||
+        forms.any((form) => _plain(form.feet).contains(wanted));
+  }
+
+  /// [text] without marks, tatweel or spaces.
+  static String _plain(String text) =>
+      text.replaceAll(RegExp('[\\s\u0640\u064B-\u0655\u0670]'), '');
 }

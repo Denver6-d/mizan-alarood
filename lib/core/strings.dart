@@ -103,10 +103,19 @@ abstract final class Strings {
 
   // البحور
   static const String metersTab = 'البحور';
-  static const String mnemonic = 'مفتاح البحر';
-  static const String hashw = 'الحشو';
+  static const String metersIntro = 'البحور الستة عشر بتفعيلاتها وصورها.';
+  static const String metersSearch = 'ابحث باسم البحر أو بتفعيلة';
+  static const String clearSearch = 'مسح البحث';
+  static const String mostUsedMeters = 'الأكثر استعمالاً';
+  static const String otherMeters = 'بقية البحور';
+  static const String noMeterFound = 'لا بحر بهذا الاسم ولا بهذه التفعيلة.';
+  static const String mnemonicCaption = 'مفتاح البحر · صفي الدين الحلي';
+  static const String meterForm = 'صورة البحر';
+  static const String feetPerHalf = 'التفعيلات في كل شطر';
+  static const String arudAndDarb = 'العروض والضرب';
+  static const String hashwAllowed = 'ما يجوز في الحشو';
   static const String unchanged = 'سالم';
-  static const String singleLine = 'شطر واحد';
+  static const String singleLine = 'شطر واحد: آخره عروضه وضربه';
   static const String unknownMeter = 'بحر غير معروف';
   static const List<String> arudOrdinals = [
     'العروض الأولى',

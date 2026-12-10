@@ -17,6 +17,7 @@ import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
+import 'package:mizan_alarood/features/meters/meter_mapper.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
 import 'package:mizan_alarood/features/settings/settings_screen.dart';
 
@@ -201,12 +202,31 @@ void main() {
         expect(find.byType(MetersScreen), findsOneWidget);
         await sweep(tester, 'meters');
 
-        // Every page: الكامل and الرجز have the most on them.
-        for (var number = 1; number <= 16; number++) {
-          router.go(AppRoutes.meter(number));
+        // A search with the keyboard up, then one that finds nothing.
+        await tester.enterText(find.byType(TextField), 'مستفعلن');
+        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        await tester.pumpAndSettle();
+        expect(find.byType(AppBottomBar), findsNothing);
+        await sweep(tester, 'meters, searching');
+        await tester.enterText(find.byType(TextField), 'ليس بحراً');
+        await tester.pumpAndSettle();
+        expect(find.text(Strings.noMeterFound), findsOneWidget);
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: 'no meter, $where');
+
+        // Every page and every form of it: الكامل and الرجز have the most.
+        for (final meter in containerOf(tester).read(metersProvider)) {
+          router.go(AppRoutes.meter(meter.number));
           await tester.pumpAndSettle();
           expect(find.byType(MeterDetailScreen), findsOneWidget);
-          await sweep(tester, 'meter $number');
+          await sweep(tester, 'meter ${meter.name}');
+          for (final form in meter.forms.skip(1)) {
+            await tester.ensureVisible(find.text(form.name));
+            await tester.tap(find.text(form.name));
+            await tester.pumpAndSettle();
+            await sweep(tester, 'meter ${meter.name} ${form.name}');
+          }
         }
       });
 

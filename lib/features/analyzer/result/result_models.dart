@@ -2,8 +2,8 @@
 /// engine, only of these.
 library;
 
+import '../../../core/prosody_words.dart';
 import '../../../core/strings.dart';
-import 'prosody_words.dart';
 
 /// What the result screen makes of an analysis.
 enum ResultState {

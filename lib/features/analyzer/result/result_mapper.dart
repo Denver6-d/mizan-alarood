@@ -3,10 +3,10 @@ library;
 
 import 'package:arood_engine/arood_engine.dart' as engine;
 
+import '../../../core/prosody_words.dart';
 import '../../../core/strings.dart';
 import '../verse_text.dart';
 import 'foot_alignment.dart';
-import 'prosody_words.dart';
 import 'result_models.dart';
 
 /// Analyzes a verse and maps the result. This is what runs off the UI

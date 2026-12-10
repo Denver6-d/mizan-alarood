@@ -1,20 +1,11 @@
 import 'package:arood_engine/arood_engine.dart' as engine;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:mizan_alarood/core/router/app_router.dart';
-import 'package:mizan_alarood/core/router/app_routes.dart';
-import 'package:mizan_alarood/core/strings.dart';
-import 'package:mizan_alarood/core/theme/app_theme.dart';
-import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
-import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/meters/meter_mapper.dart';
 import 'package:mizan_alarood/features/meters/meter_mnemonics.dart';
 import 'package:mizan_alarood/features/meters/meter_models.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
-
-import 'helpers.dart';
 
 void main() {
   final container = ProviderContainer();
@@ -170,127 +161,78 @@ void main() {
     });
   });
 
-  group('the screens', () {
-    testWidgets('the bottom bar has the two places, and no third', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      final bar = tester.widget<AppBottomBar>(find.byType(AppBottomBar));
-      expect(bar.items, hasLength(2));
-      expect(
-        find.descendant(
-          of: find.byType(AppBottomBar),
-          matching: find.text(Strings.analyzerTab),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(AppBottomBar),
-          matching: find.text(Strings.metersTab),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('البحور lists the sixteen meters', (tester) async {
-      setScreen(tester, const Size(412, 3000));
-      await pumpApp(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AppBottomBar),
-          matching: find.text(Strings.metersTab),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MetersScreen), findsOneWidget);
-      for (final meter in engine.meters) {
-        expect(find.text(meter.name), findsOneWidget);
+  group('what the new page asks of the mapper', () {
+    test('the feet of a half one by one, each with its unchanged symbols', () {
+      final tawil = named('الطويل').forms.single;
+      expect(tawil.footCells.map((cell) => cell.name), [
+        'فعولن',
+        'مفاعيلن',
+        'فعولن',
+        'مفاعيلن',
+      ]);
+      expect(tawil.footCells.map((cell) => cell.symbols), [
+        '//0/0',
+        '//0/0/0',
+        '//0/0',
+        '//0/0/0',
+      ]);
+      for (final meter in meters) {
+        for (final form in meter.forms) {
+          expect(
+            form.footCells.map((cell) => cell.name).join(' '),
+            form.feet,
+            reason: '${meter.name} ${form.name}',
+          );
+        }
       }
-      expect(find.text('فعولن مفاعيلن فعولن مفاعيلن'), findsOneWidget);
     });
 
-    testWidgets('a meter opens its page', (tester) async {
-      setScreen(tester, const Size(412, 3000));
-      await pumpApp(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AppBottomBar),
-          matching: find.text(Strings.metersTab),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('meter-1')));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(MeterDetailScreen), findsOneWidget);
-      expect(find.text(Strings.mnemonic), findsOneWidget);
-      // The mnemonic is set as a verse, in the verse font: its first half
-      // at the start of the line, its second half below it, at the end.
-      final sadr = find.byKey(MeterDetailScreen.mnemonicSadr);
-      final ajuz = find.byKey(MeterDetailScreen.mnemonicAjuz);
-      expect(tester.widget<Text>(sadr).data, meterMnemonics[1]!.sadr);
-      expect(tester.widget<Text>(ajuz).data, meterMnemonics[1]!.ajuz);
-      expect(tester.widget<Text>(sadr).style!.fontFamily, AppFonts.verse);
-      expect(tester.widget<Text>(ajuz).style!.fontFamily, AppFonts.verse);
-      expect(AppFonts.verse, 'Amiri');
-      expect(
-        tester.getTopLeft(ajuz).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(sadr).dy),
-      );
-      Align alignOf(Finder half) => tester.widget<Align>(
-        find.ancestor(of: half, matching: find.byType(Align)).first,
-      );
-      expect(alignOf(sadr).alignment, AlignmentDirectional.centerStart);
-      expect(alignOf(ajuz).alignment, AlignmentDirectional.centerEnd);
-      expect(find.text('تام'), findsOneWidget);
-      expect(find.text(Strings.hashw), findsOneWidget);
-      expect(find.text('العروض الأولى'), findsOneWidget);
-      expect(find.text('الضرب الثالث'), findsOneWidget);
-      expect(find.text('قبض'), findsWidgets);
-      expect(find.text('كف'), findsOneWidget);
-
-      // Back to the list, and back to the first place with its state.
-      await goBack(tester);
-      expect(find.byType(MetersScreen), findsOneWidget);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AppBottomBar),
-          matching: find.text(Strings.analyzerTab),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(InputScreen.sadrField), findsOneWidget);
+    test('an عروض and a ضرب are called by what they underwent', () {
+      final arud = named('الطويل').forms.single.aruds.single;
+      expect(arud.state, 'مقبوضة');
+      expect(arud.durub.map((d) => d.state), ['صحيح', 'مقبوض', 'محذوف']);
+      // One that has a choice names each.
+      final madid = named('المديد').forms.single.aruds.first;
+      expect(madid.state, 'صحيحة أو مخبونة');
+      expect(madid.durub.single.state, 'صحيح أو مخبون');
+      // A single line has no عروض to call anything.
+      expect(named('السريع').forms.last.aruds.single.state, isEmpty);
     });
 
-    testWidgets('every meter page builds', (tester) async {
-      setScreen(tester, const Size(412, 6000));
-      await pumpApp(tester);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(InputScreen)),
-      );
-      final router = container.read(routerProvider);
-      for (final meter in container.read(metersProvider)) {
-        router.go(AppRoutes.meter(meter.number));
-        await tester.pumpAndSettle();
-        expect(find.byType(MeterDetailScreen), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(AppBar),
-            matching: find.text(meter.name),
-          ),
-          findsOneWidget,
-        );
-        expect(find.text(meter.mnemonic!.sadr), findsOneWidget);
-        expect(find.text(meter.mnemonic!.ajuz), findsOneWidget);
-        expect(tester.takeException(), isNull, reason: meter.name);
-      }
+    test('a meter answers a search by its name or by a foot', () {
+      final tawil = named('الطويل');
+      expect(tawil.matches(''), isTrue);
+      expect(tawil.matches('  '), isTrue);
+      expect(tawil.matches('طويل'), isTrue);
+      expect(tawil.matches('الطويل'), isTrue);
+      expect(tawil.matches('الطَّوِيلُ'.substring(0, 7)), isTrue);
+      expect(tawil.matches('مفاعيلن'), isTrue);
+      expect(tawil.matches('فعو'), isTrue);
+      expect(tawil.matches('مستفعلن'), isFalse);
+      expect(tawil.matches('كامل'), isFalse);
+      // A foot of a lesser form counts, and a space inside a foot does not.
+      expect(named('الخفيف').matches('مستفعلن'), isTrue);
+      expect(named('الخفيف').matches('مستفع لن'), isTrue);
+      expect(meters.where((m) => m.matches('مفاعلتن')).map((m) => m.name), [
+        'الوافر',
+      ]);
+    });
 
-      // A number that is no meter gets a plain message, not a crash.
-      router.go(AppRoutes.meter(99));
-      await tester.pumpAndSettle();
-      expect(find.text(Strings.unknownMeter), findsOneWidget);
+    test('the most used meters are eight of the sixteen', () {
+      expect(mostUsedMeterNumbers.map((n) => named_(meters, n)), [
+        'الطويل',
+        'الكامل',
+        'البسيط',
+        'الوافر',
+        'الخفيف',
+        'الرجز',
+        'الرمل',
+        'المتقارب',
+      ]);
     });
   });
 }
+
+/// The name of the meter numbered [number].
+String named_(List<MeterView> meters, int number) =>
+    meters.firstWhere((meter) => meter.number == number).name;

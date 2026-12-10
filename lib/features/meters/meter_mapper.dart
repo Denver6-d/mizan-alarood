@@ -5,6 +5,7 @@ library;
 import 'package:arood_engine/arood_engine.dart' as engine;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/prosody_words.dart';
 import '../../core/strings.dart';
 import 'meter_mnemonics.dart';
 import 'meter_models.dart';
@@ -38,18 +39,21 @@ abstract final class MeterMapper {
         );
       }
     }
+    final feet = [for (final slot in form.hashw) slot.foot, last.foot];
     return FormView(
       name: form.name,
-      feet: [
-        for (final slot in form.hashw) slot.foot.name,
-        last.foot.name,
-      ].join(' '),
+      feet: [for (final foot in feet) foot.name].join(' '),
+      footCells: [
+        for (final foot in feet)
+          (name: foot.name, symbols: foot.variant(engine.salimKey).symbols),
+      ],
       isSingleLine: form.isSingleLine,
       hashw: hashw,
       aruds: form.isSingleLine
           ? [
               ArudView(
                 title: '',
+                state: '',
                 variants: const [],
                 durub: _durub(form.finals),
               ),
@@ -58,6 +62,7 @@ abstract final class MeterMapper {
               for (final (index, group) in form.aruds.indexed)
                 ArudView(
                   title: _ordinal(Strings.arudOrdinals, index),
+                  state: _state(group.arud, feminine: true),
                   variants: _variants(group.arud),
                   durub: _durub(group.durub),
                 ),
@@ -69,9 +74,17 @@ abstract final class MeterMapper {
     for (final (index, slot) in slots.indexed)
       DarbView(
         title: _ordinal(Strings.darbOrdinals, index),
+        state: _state(slot, feminine: false),
         variants: _variants(slot),
       ),
   ];
+
+  /// What an عروض ([feminine]) or a ضرب is called, by the shapes it may
+  /// take: مقبوضة, or صحيحة أو مخبونة when it has a choice.
+  static String _state(engine.Slot slot, {required bool feminine}) => [
+    for (final variant in slot.variants)
+      footState(variant.changes, feminine: feminine),
+  ].join(' ${Strings.or} ');
 
   static List<VariantView> _variants(engine.Slot slot) => [
     for (final variant in slot.variants)
