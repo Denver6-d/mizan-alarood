@@ -24,6 +24,7 @@ class InputScreen extends ConsumerStatefulWidget {
   static const Key sadrLabel = Key('sadr-label');
   static const Key ajuzLabel = Key('ajuz-label');
   static const Key verseCard = Key('verse-fields');
+  static const Key missingHalfCaption = Key('missing-half');
   static const Key analyzeButton = Key('analyze-button');
   static const Key sampleButton = Key('sample-button');
   static const Key settingsButton = Key('settings-button');
@@ -37,6 +38,10 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   final _ajuz = TextEditingController();
   final _sadrFocus = FocusNode();
   final _ajuzFocus = FocusNode();
+
+  /// The half «زِنِ البيت» found empty, and the text of both halves then.
+  /// The caption that names it stays until either half is typed in.
+  ({int half, String sadr, String ajuz})? _missing;
 
   @override
   void initState() {
@@ -55,8 +60,15 @@ class _InputScreenState extends ConsumerState<InputScreen> {
     super.dispose();
   }
 
-  /// The focus, the text or the cursor moved: the toolbar follows.
-  void _refresh() => setState(() {});
+  /// The focus, the text or the cursor moved: the toolbar follows, and the
+  /// caption on an empty half goes once something is typed.
+  void _refresh() => setState(() {
+    final missing = _missing;
+    if (missing != null &&
+        (missing.sadr != _sadr.text || missing.ajuz != _ajuz.text)) {
+      _missing = null;
+    }
+  });
 
   /// The verse field being typed in, if any.
   TextEditingController? get _active {
@@ -101,9 +113,16 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   void _submit() {
     final sadr = _sadr.text.trim();
     final ajuz = _ajuz.text.trim();
-    // A half that is still to be written takes the focus.
-    if (sadr.isEmpty) return _sadrFocus.requestFocus();
-    if (ajuz.isEmpty) return _ajuzFocus.requestFocus();
+    // A half that is still to be written takes the focus, and is named
+    // under the card.
+    if (sadr.isEmpty || ajuz.isEmpty) {
+      final half = sadr.isEmpty ? 0 : 1;
+      setState(
+        () => _missing = (half: half, sadr: _sadr.text, ajuz: _ajuz.text),
+      );
+      (half == 0 ? _sadrFocus : _ajuzFocus).requestFocus();
+      return;
+    }
     FocusScope.of(context).unfocus();
     context.push(AppRoutes.result(sadr, ajuz));
   }
@@ -171,6 +190,27 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                       ],
                     ),
                   ),
+                  if (_missing case final missing?) ...[
+                    const SizedBox(height: AppSpacing.x8),
+                    Padding(
+                      // In line with the labels of the halves.
+                      padding: const EdgeInsetsDirectional.only(
+                        start: AppSpacing.card,
+                      ),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          missing.half == 0
+                              ? Strings.sadrMissing
+                              : Strings.ajuzMissing,
+                          key: InputScreen.missingHalfCaption,
+                          style: context.typography.caption.colored(
+                            context.palette.text2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.stack),
                   PrimaryButton(
                     key: InputScreen.analyzeButton,

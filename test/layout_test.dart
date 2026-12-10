@@ -116,6 +116,17 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text(Strings.historyEmpty), findsOneWidget);
           await sweep(tester, 'input with no history');
+
+          // An empty half, named under the card.
+          await tester.enterText(find.byKey(InputScreen.sadrField), '');
+          await tester.enterText(find.byKey(InputScreen.ajuzField), '');
+          await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
+          await tester.tap(find.byKey(InputScreen.analyzeButton));
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.sadrMissing), findsOneWidget);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await sweep(tester, 'input, an empty half named');
         });
 
         testWidgets('result of a verse that fits: $where', (tester) async {

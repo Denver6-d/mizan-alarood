@@ -126,39 +126,99 @@ void main() {
     bool focused(WidgetTester tester, Key field) =>
         tester.widget<TextField>(find.byKey(field)).focusNode!.hasFocus;
 
-    testWidgets('both empty: the first half takes the focus, no analysis', (
+    final caption = find.byKey(InputScreen.missingHalfCaption);
+    String? captionText(WidgetTester tester) =>
+        caption.evaluate().isEmpty ? null : tester.widget<Text>(caption).data;
+
+    Future<void> press(WidgetTester tester) async {
+      await tester.tap(find.byKey(InputScreen.analyzeButton));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('nothing is said before «زِنِ البيت» is pressed', (
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.tap(find.byKey(InputScreen.analyzeButton));
-      await tester.pumpAndSettle();
-
-      expect(focused(tester, InputScreen.sadrField), isTrue);
-      expect(find.byType(InputScreen), findsOneWidget);
-      expect(find.byType(ResultScreen), findsNothing);
+      expect(caption, findsNothing);
     });
 
-    testWidgets('only the second half missing: it takes the focus', (
+    testWidgets('both empty: the first half takes the focus and is named', (
       tester,
     ) async {
+      setScreen(tester, const Size(412, 915));
+      await pumpApp(tester);
+      await press(tester);
+
+      expect(focused(tester, InputScreen.sadrField), isTrue);
+      expect(find.byType(ResultScreen), findsNothing);
+      expect(captionText(tester), 'اكتب الصدر ليكتمل البيت');
+
+      // A caption in the second text color, never in the danger color.
+      final style = tester.widget<Text>(caption).style!;
+      expect(style.color, AppPalette.light.text2);
+      expect(style.color, isNot(AppPalette.light.danger));
+      expect(style.fontSize, 12);
+      // Under the card, above the button.
+      final card = tester.getRect(find.byKey(InputScreen.verseCard));
+      final button = tester.getRect(find.byKey(InputScreen.analyzeButton));
+      final shown = tester.getRect(caption);
+      expect(shown.top, greaterThanOrEqualTo(card.bottom));
+      expect(shown.bottom, lessThanOrEqualTo(button.top));
+    });
+
+    testWidgets('only the second half missing: it takes the focus and is '
+        'named', (tester) async {
       await pumpApp(tester);
       await tester.enterText(find.byKey(InputScreen.sadrField), 'قِفَا نَبْكِ');
-      await tester.tap(find.byKey(InputScreen.analyzeButton));
-      await tester.pumpAndSettle();
+      await press(tester);
 
       expect(focused(tester, InputScreen.ajuzField), isTrue);
       expect(find.byType(ResultScreen), findsNothing);
+      expect(captionText(tester), 'اكتب العجز ليكتمل البيت');
     });
 
     testWidgets('spaces alone count as empty', (tester) async {
       await pumpApp(tester);
       await tester.enterText(find.byKey(InputScreen.sadrField), '   ');
       await tester.enterText(find.byKey(InputScreen.ajuzField), 'فَحَوْمَلِ');
-      await tester.tap(find.byKey(InputScreen.analyzeButton));
-      await tester.pumpAndSettle();
+      await press(tester);
 
       expect(focused(tester, InputScreen.sadrField), isTrue);
       expect(find.byType(ResultScreen), findsNothing);
+      expect(captionText(tester), Strings.sadrMissing);
+    });
+
+    testWidgets('the caption goes once the user types', (tester) async {
+      await pumpApp(tester);
+      await press(tester);
+      expect(captionText(tester), Strings.sadrMissing);
+
+      // Moving about is not typing: the caption stays.
+      await tester.tap(find.byKey(InputScreen.ajuzField));
+      await tester.pumpAndSettle();
+      expect(captionText(tester), Strings.sadrMissing);
+
+      await tester.enterText(find.byKey(InputScreen.sadrField), 'قِفَا');
+      await tester.pumpAndSettle();
+      expect(caption, findsNothing);
+
+      // Pressed again with the second half empty: that half is named.
+      await press(tester);
+      expect(captionText(tester), Strings.ajuzMissing);
+      await tester.enterText(find.byKey(InputScreen.ajuzField), 'بِسِقْطِ');
+      await tester.pumpAndSettle();
+      expect(caption, findsNothing);
+    });
+
+    testWidgets('a sample verse fills both halves and the caption goes', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await press(tester);
+      expect(caption, findsOneWidget);
+      await tester.tap(find.byKey(InputScreen.sampleButton));
+      await tester.pumpAndSettle();
+      expect(caption, findsNothing);
     });
   });
 

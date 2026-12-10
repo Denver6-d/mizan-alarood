@@ -12,6 +12,8 @@ abstract final class Strings {
   static const String sadrHint = 'اكتب الشطر الأول';
   static const String ajuzHint = 'اكتب الشطر الثاني';
   static const String analyze = 'زِنِ البيت';
+  static const String sadrMissing = 'اكتب الصدر ليكتمل البيت';
+  static const String ajuzMissing = 'اكتب العجز ليكتمل البيت';
   static const String trySample = 'جرّب بيتاً مشهوراً';
   static const String tashkeelToolbar = 'شريط التشكيل';
 
