@@ -1,5 +1,5 @@
-// Every screen, in the dark theme, on a small and on a large phone, at the
-// normal text size and at 1.3: nothing may overflow.
+// Every screen, in the light and in the dark theme, on a small and on a
+// large phone, at the normal text size and at 1.3: nothing may overflow.
 import 'dart:convert';
 
 import 'package:arood_engine/arood_engine.dart' as engine;
@@ -25,10 +25,11 @@ import 'helpers.dart';
 
 const _sizes = [Size(360, 640), Size(412, 915)];
 const _scales = [1.0, 1.3];
+const _modes = [ThemeMode.light, ThemeMode.dark];
 
-/// What the device already keeps: the dark theme and a few verses.
-final _stored = <String, Object>{
-  PreferenceKeys.themeMode: 'dark',
+/// What the device already keeps: the theme [mode] and a few verses.
+Map<String, Object> _storedFor(ThemeMode mode) => <String, Object>{
+  PreferenceKeys.themeMode: mode.name,
   PreferenceKeys.history: jsonEncode([
     const HistoryEntry(
       sadr: qifaSadr,
@@ -52,203 +53,214 @@ final _stored = <String, Object>{
 };
 
 void main() {
-  for (final size in _sizes) {
-    for (final scale in _scales) {
-      final where =
-          '${size.width.toInt()}x${size.height.toInt()}, text x$scale';
+  for (final mode in _modes) {
+    for (final size in _sizes) {
+      for (final scale in _scales) {
+        final where =
+            '${mode.name}, ${size.width.toInt()}x${size.height.toInt()}, '
+            'text x$scale';
+        final dark = mode == ThemeMode.dark;
 
-      Future<void> start(WidgetTester tester) async {
-        setScreen(tester, size);
-        tester.platformDispatcher.textScaleFactorTestValue = scale;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        await pumpApp(tester, stored: _stored);
-        final context = tester.element(find.byType(InputScreen));
-        expect(Theme.of(context).brightness, Brightness.dark);
-        expect(context.palette, AppPalette.dark);
-        expect(MediaQuery.textScalerOf(context).scale(10), 10 * scale);
-      }
-
-      /// Scrolls the screen to its end and back, so that all of it has been
-      /// on screen, and fails on anything that did not fit.
-      Future<void> sweep(WidgetTester tester, String screen) async {
-        final scrollable = find.byType(Scrollable).last;
-        for (final step in [-3000.0, 3000.0]) {
-          await tester.drag(scrollable, Offset(0, step));
-          await tester.pumpAndSettle();
+        Future<void> start(WidgetTester tester) async {
+          setScreen(tester, size);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await pumpApp(tester, stored: _storedFor(mode));
+          final context = tester.element(find.byType(InputScreen));
+          expect(
+            Theme.of(context).brightness,
+            dark ? Brightness.dark : Brightness.light,
+          );
+          expect(context.palette, dark ? AppPalette.dark : AppPalette.light);
+          expect(MediaQuery.textScalerOf(context).scale(10), 10 * scale);
         }
-        expect(tester.takeException(), isNull, reason: '$screen, $where');
-      }
 
-      testWidgets('input screen: $where', (tester) async {
-        await start(tester);
-        expect(find.text(Strings.history), findsOneWidget);
-        await sweep(tester, 'input');
-
-        // With a field in focus and the keyboard up, the toolbar is docked
-        // above the keyboard and the bottom bar makes room.
-        await tester.tap(find.byKey(InputScreen.sadrField));
-        await tester.pumpAndSettle();
-        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-        await tester.pumpAndSettle();
-        expect(find.byType(TashkeelToolbar), findsOneWidget);
-        expect(find.byType(AppBottomBar), findsNothing);
-        final toolbar = tester.getRect(find.byType(TashkeelToolbar));
-        expect(toolbar.bottom, size.height - 280);
-        expect(toolbar.width, size.width);
-        await tester.enterText(find.byKey(InputScreen.sadrField), qifaSadr);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'typing, $where');
-
-        tester.view.resetViewInsets();
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pumpAndSettle();
-        expect(find.byType(AppBottomBar), findsOneWidget);
-
-        // With no history: the empty state.
-        containerOf(tester).read(historyProvider.notifier).clear();
-        await tester.pumpAndSettle();
-        expect(find.text(Strings.historyEmpty), findsOneWidget);
-        await sweep(tester, 'input with no history');
-      });
-
-      testWidgets('result of a verse that fits: $where', (tester) async {
-        await start(tester);
-        // A bare word that still lets the verse fit: the banner and the
-        // notes show too.
-        await analyze(
-          tester,
-          'انَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
-          'وَأَسْمَعَتْ كَلِمَاتِي مَنْ بِهِ صَمَمُ',
-        );
-        expect(find.byType(ResultScreen), findsOneWidget);
-        expect(find.byType(MissingBanner), findsOneWidget);
-        expect(find.byType(FootCell), findsNWidgets(8));
-        await sweep(tester, 'result');
-
-        await tester.ensureVisible(find.byType(Switch));
-        await tester.tap(find.byType(Switch));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text(Strings.notes));
-        await tester.tap(find.text(Strings.notes));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byKey(FeetSection.footKey(1, 2)));
-        await tester.tap(find.byKey(FeetSection.footKey(1, 2)));
-        await tester.pumpAndSettle();
-        await sweep(tester, 'result, everything open');
-
-        // The verses with the most on their result: the longest feet, the
-        // most changes, every row of the قافية.
-        for (final verse in engine.sampleVerses) {
-          await goBack(tester);
-          await analyze(tester, verse.sadr, verse.ajuz);
-          expect(find.byType(ResultView), findsOneWidget, reason: verse.sadr);
-          await sweep(tester, 'result of ${verse.sadr}');
-        }
-      });
-
-      testWidgets('result of a broken verse: $where', (tester) async {
-        await start(tester);
-        await analyze(tester, brokenSadr, qifaAjuz);
-        expect(find.text(Strings.brokenVerse), findsOneWidget);
-        expect(find.byType(BreakCard), findsOneWidget);
-        await sweep(tester, 'broken result');
-        await tester.ensureVisible(find.byKey(FeetSection.footKey(0, 2)));
-        await tester.tap(find.byKey(FeetSection.footKey(0, 2)));
-        await tester.pumpAndSettle();
-        await sweep(tester, 'broken result, the broken foot tapped');
-
-        // A verse with four feet a half, the longest names and an
-        // unsettled rawi, broken in both halves.
-        await goBack(tester);
-        await analyze(
-          tester,
-          'أَنَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
-          'وَأَسْمَعَتْ كَلِمَاتِي يَا قَلْبِي',
-        );
-        await sweep(tester, 'second broken result');
-      });
-
-      testWidgets('a verse without its tashkeel: $where', (tester) async {
-        await start(tester);
-        await analyze(
-          tester,
-          'قفا نبك من ذكرى حبيب ومنزل',
-          'بسقط اللوى بين الدخول فحومل',
-        );
-        expect(find.byType(UndiacritizedView), findsOneWidget);
-        expect(tester.takeException(), isNull, reason: 'undiacritized, $where');
-        // Both actions stay on screen, whatever the size of the text.
-        for (final key in [
-          UndiacritizedView.completeButton,
-          UndiacritizedView.whyButton,
-        ]) {
-          final rect = tester.getRect(find.byKey(key));
-          expect(rect.bottom, lessThanOrEqualTo(size.height), reason: where);
-          expect(rect.top, greaterThan(0), reason: where);
-        }
-        await sweep(tester, 'undiacritized');
-
-        await tester.tap(find.byKey(UndiacritizedView.whyButton));
-        await tester.pumpAndSettle();
-        expect(find.text(Strings.whyTashkeelAnswer.last), findsOneWidget);
-        expect(tester.takeException(), isNull, reason: 'sheet, $where');
-      });
-
-      testWidgets('meters: $where', (tester) async {
-        await start(tester);
-        final router = containerOf(tester).read(routerProvider);
-        router.go(AppRoutes.meters);
-        await tester.pumpAndSettle();
-        expect(find.byType(MetersScreen), findsOneWidget);
-        await sweep(tester, 'meters');
-
-        // A search with the keyboard up, then one that finds nothing.
-        await tester.enterText(find.byType(TextField), 'مستفعلن');
-        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-        await tester.pumpAndSettle();
-        expect(find.byType(AppBottomBar), findsNothing);
-        await sweep(tester, 'meters, searching');
-        await tester.enterText(find.byType(TextField), 'ليس بحراً');
-        await tester.pumpAndSettle();
-        expect(find.text(Strings.noMeterFound), findsOneWidget);
-        tester.view.resetViewInsets();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'no meter, $where');
-
-        // Every page and every form of it: الكامل and الرجز have the most.
-        for (final meter in containerOf(tester).read(metersProvider)) {
-          router.go(AppRoutes.meter(meter.number));
-          await tester.pumpAndSettle();
-          expect(find.byType(MeterDetailScreen), findsOneWidget);
-          await sweep(tester, 'meter ${meter.name}');
-          for (final form in meter.forms.skip(1)) {
-            await tester.ensureVisible(find.text(form.name));
-            await tester.tap(find.text(form.name));
+        /// Scrolls the screen to its end and back, so that all of it has been
+        /// on screen, and fails on anything that did not fit.
+        Future<void> sweep(WidgetTester tester, String screen) async {
+          final scrollable = find.byType(Scrollable).last;
+          for (final step in [-3000.0, 3000.0]) {
+            await tester.drag(scrollable, Offset(0, step));
             await tester.pumpAndSettle();
-            await sweep(tester, 'meter ${meter.name} ${form.name}');
           }
+          expect(tester.takeException(), isNull, reason: '$screen, $where');
         }
-      });
 
-      testWidgets('settings: $where', (tester) async {
-        await start(tester);
-        await tester.tap(find.byKey(InputScreen.settingsButton));
-        await tester.pumpAndSettle();
-        expect(find.byType(SettingsScreen), findsOneWidget);
-        await sweep(tester, 'settings');
+        testWidgets('input screen: $where', (tester) async {
+          await start(tester);
+          expect(find.text(Strings.history), findsOneWidget);
+          await sweep(tester, 'input');
 
-        await tester.tap(find.byKey(SettingsScreen.clearHistoryTile));
-        await tester.pumpAndSettle();
-        expect(find.text(Strings.clearHistoryQuestion), findsOneWidget);
-        expect(tester.takeException(), isNull, reason: 'dialog, $where');
-        await tester.tap(find.text(Strings.cancel));
-        await tester.pumpAndSettle();
+          // With a field in focus and the keyboard up, the toolbar is docked
+          // above the keyboard and the bottom bar makes room.
+          await tester.tap(find.byKey(InputScreen.sadrField));
+          await tester.pumpAndSettle();
+          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+          await tester.pumpAndSettle();
+          expect(find.byType(TashkeelToolbar), findsOneWidget);
+          expect(find.byType(AppBottomBar), findsNothing);
+          final toolbar = tester.getRect(find.byType(TashkeelToolbar));
+          expect(toolbar.bottom, size.height - 280);
+          expect(toolbar.width, size.width);
+          await tester.enterText(find.byKey(InputScreen.sadrField), qifaSadr);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'typing, $where');
 
-        await tester.tap(find.byKey(SettingsScreen.privacyTile));
-        await tester.pumpAndSettle();
-        expect(find.byType(PrivacyScreen), findsOneWidget);
-        await sweep(tester, 'privacy');
-      });
+          tester.view.resetViewInsets();
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          expect(find.byType(AppBottomBar), findsOneWidget);
+
+          // With no history: the empty state.
+          containerOf(tester).read(historyProvider.notifier).clear();
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.historyEmpty), findsOneWidget);
+          await sweep(tester, 'input with no history');
+        });
+
+        testWidgets('result of a verse that fits: $where', (tester) async {
+          await start(tester);
+          // A bare word that still lets the verse fit: the banner and the
+          // notes show too.
+          await analyze(
+            tester,
+            'انَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
+            'وَأَسْمَعَتْ كَلِمَاتِي مَنْ بِهِ صَمَمُ',
+          );
+          expect(find.byType(ResultScreen), findsOneWidget);
+          expect(find.byType(MissingBanner), findsOneWidget);
+          expect(find.byType(FootCell), findsNWidgets(8));
+          await sweep(tester, 'result');
+
+          await tester.ensureVisible(find.byType(Switch));
+          await tester.tap(find.byType(Switch));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text(Strings.notes));
+          await tester.tap(find.text(Strings.notes));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byKey(FeetSection.footKey(1, 2)));
+          await tester.tap(find.byKey(FeetSection.footKey(1, 2)));
+          await tester.pumpAndSettle();
+          await sweep(tester, 'result, everything open');
+
+          // The verses with the most on their result: the longest feet, the
+          // most changes, every row of the قافية.
+          for (final verse in engine.sampleVerses) {
+            await goBack(tester);
+            await analyze(tester, verse.sadr, verse.ajuz);
+            expect(find.byType(ResultView), findsOneWidget, reason: verse.sadr);
+            await sweep(tester, 'result of ${verse.sadr}');
+          }
+        });
+
+        testWidgets('result of a broken verse: $where', (tester) async {
+          await start(tester);
+          await analyze(tester, brokenSadr, qifaAjuz);
+          expect(find.text(Strings.brokenVerse), findsOneWidget);
+          expect(find.byType(BreakCard), findsOneWidget);
+          await sweep(tester, 'broken result');
+          await tester.ensureVisible(find.byKey(FeetSection.footKey(0, 2)));
+          await tester.tap(find.byKey(FeetSection.footKey(0, 2)));
+          await tester.pumpAndSettle();
+          await sweep(tester, 'broken result, the broken foot tapped');
+
+          // A verse with four feet a half, the longest names and an
+          // unsettled rawi, broken in both halves.
+          await goBack(tester);
+          await analyze(
+            tester,
+            'أَنَا الَّذِي نَظَرَ الْأَعْمَى إِلَى أَدَبِي',
+            'وَأَسْمَعَتْ كَلِمَاتِي يَا قَلْبِي',
+          );
+          await sweep(tester, 'second broken result');
+        });
+
+        testWidgets('a verse without its tashkeel: $where', (tester) async {
+          await start(tester);
+          await analyze(
+            tester,
+            'قفا نبك من ذكرى حبيب ومنزل',
+            'بسقط اللوى بين الدخول فحومل',
+          );
+          expect(find.byType(UndiacritizedView), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'undiacritized, $where',
+          );
+          // Both actions stay on screen, whatever the size of the text.
+          for (final key in [
+            UndiacritizedView.completeButton,
+            UndiacritizedView.whyButton,
+          ]) {
+            final rect = tester.getRect(find.byKey(key));
+            expect(rect.bottom, lessThanOrEqualTo(size.height), reason: where);
+            expect(rect.top, greaterThan(0), reason: where);
+          }
+          await sweep(tester, 'undiacritized');
+
+          await tester.tap(find.byKey(UndiacritizedView.whyButton));
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.whyTashkeelAnswer.last), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'sheet, $where');
+        });
+
+        testWidgets('meters: $where', (tester) async {
+          await start(tester);
+          final router = containerOf(tester).read(routerProvider);
+          router.go(AppRoutes.meters);
+          await tester.pumpAndSettle();
+          expect(find.byType(MetersScreen), findsOneWidget);
+          await sweep(tester, 'meters');
+
+          // A search with the keyboard up, then one that finds nothing.
+          await tester.enterText(find.byType(TextField), 'مستفعلن');
+          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+          await tester.pumpAndSettle();
+          expect(find.byType(AppBottomBar), findsNothing);
+          await sweep(tester, 'meters, searching');
+          await tester.enterText(find.byType(TextField), 'ليس بحراً');
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.noMeterFound), findsOneWidget);
+          tester.view.resetViewInsets();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: 'no meter, $where');
+
+          // Every page and every form of it: الكامل and الرجز have the most.
+          for (final meter in containerOf(tester).read(metersProvider)) {
+            router.go(AppRoutes.meter(meter.number));
+            await tester.pumpAndSettle();
+            expect(find.byType(MeterDetailScreen), findsOneWidget);
+            await sweep(tester, 'meter ${meter.name}');
+            for (final form in meter.forms.skip(1)) {
+              await tester.ensureVisible(find.text(form.name));
+              await tester.tap(find.text(form.name));
+              await tester.pumpAndSettle();
+              await sweep(tester, 'meter ${meter.name} ${form.name}');
+            }
+          }
+        });
+
+        testWidgets('settings: $where', (tester) async {
+          await start(tester);
+          await tester.tap(find.byKey(InputScreen.settingsButton));
+          await tester.pumpAndSettle();
+          expect(find.byType(SettingsScreen), findsOneWidget);
+          await sweep(tester, 'settings');
+
+          await tester.tap(find.byKey(SettingsScreen.clearHistoryTile));
+          await tester.pumpAndSettle();
+          expect(find.text(Strings.clearHistoryQuestion), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'dialog, $where');
+          await tester.tap(find.text(Strings.cancel));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.byKey(SettingsScreen.privacyTile));
+          await tester.pumpAndSettle();
+          expect(find.byType(PrivacyScreen), findsOneWidget);
+          await sweep(tester, 'privacy');
+        });
+      }
     }
   }
 }

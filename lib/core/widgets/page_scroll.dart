@@ -29,22 +29,29 @@ class PageScroll extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
-        child: SingleChildScrollView(
-          controller: controller,
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            top,
-            AppSpacing.page,
-            bottomPaddingOf(context),
-          ),
-          // The screens are short: every child is built, none lazily.
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+    // The scroll view fills the space it is given, however short its
+    // content, so that it can be dragged from anywhere; only the content is
+    // kept to a readable width.
+    return SizedBox.expand(
+      child: SingleChildScrollView(
+        controller: controller,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          top,
+          AppSpacing.page,
+          bottomPaddingOf(context),
+        ),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.maxContentWidth - 2 * AppSpacing.page,
+            ),
+            // The screens are short: every child is built, none lazily.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
           ),
         ),
       ),
