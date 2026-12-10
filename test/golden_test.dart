@@ -1,0 +1,197 @@
+// What the screens look like, set in the fonts the app is shipped with, in
+// the light and in the dark theme, on a screen of 412 by 915.
+//
+// The pictures are kept under test/goldens/. After a change that is meant to
+// be seen, make them anew with:
+//
+//   flutter test --update-goldens test/golden_test.dart
+@Tags(['golden'])
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mizan_alarood/app.dart';
+import 'package:mizan_alarood/core/router/app_router.dart';
+import 'package:mizan_alarood/core/router/app_routes.dart';
+import 'package:mizan_alarood/core/storage/preferences.dart';
+import 'package:mizan_alarood/core/theme/app_theme.dart';
+import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
+import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
+import 'package:mizan_alarood/features/history/history.dart';
+import 'package:mizan_alarood/features/meters/meters_screen.dart';
+import 'package:mizan_alarood/features/settings/settings_screen.dart';
+
+import 'helpers.dart';
+
+/// The screen the pictures are taken on, and how many pixels make one of its
+/// points.
+const Size _screen = Size(412, 915);
+const double _pixelRatio = 2;
+
+/// The font files of each family, as the pubspec names them.
+const Map<String, List<String>> _fonts = {
+  AppFonts.verse: [
+    'assets/fonts/amiri/Amiri-Regular.ttf',
+    'assets/fonts/amiri/Amiri-Bold.ttf',
+  ],
+  AppFonts.ui: [
+    'assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-Regular.ttf',
+    'assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-Medium.ttf',
+    'assets/fonts/ibm_plex_sans_arabic/IBMPlexSansArabic-SemiBold.ttf',
+  ],
+  AppFonts.mono: [
+    'assets/fonts/ibm_plex_mono/IBMPlexMono-Regular.ttf',
+    'assets/fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf',
+  ],
+};
+
+/// The icons font of the Flutter SDK the tests run on.
+File _materialIcons() {
+  // flutter_tester lives in bin/cache/artifacts/engine/<platform>/.
+  final fromTester = File(Platform.resolvedExecutable)
+      .parent
+      .parent
+      .parent
+      .path;
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final candidates = [
+    if (root != null) '$root/bin/cache/artifacts',
+    fromTester,
+  ];
+  for (final artifacts in candidates) {
+    final file = File('$artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (file.existsSync()) return file;
+  }
+  throw StateError('MaterialIcons-Regular.otf not found in $candidates');
+}
+
+Future<void> _loadFont(String family, List<File> files) async {
+  final loader = FontLoader(family);
+  for (final file in files) {
+    loader.addFont(
+      file.readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
+    );
+  }
+  await loader.load();
+}
+
+/// Starts the app in [mode] on the screen of the pictures.
+Future<void> _start(
+  WidgetTester tester,
+  ThemeMode mode, {
+  bool withHistory = false,
+}) async {
+  tester.view.devicePixelRatio = _pixelRatio;
+  tester.view.physicalSize = _screen * _pixelRatio;
+  addTearDown(tester.view.reset);
+  // The one shadow of the design is part of the picture.
+  debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
+  await pumpApp(
+    tester,
+    stored: {
+      PreferenceKeys.themeMode: mode.name,
+      if (withHistory)
+        PreferenceKeys.history: jsonEncode([
+          const HistoryEntry(
+            sadr: qifaSadr,
+            ajuz: qifaAjuz,
+            headline: 'الطويل',
+            fits: true,
+          ).toJson(),
+        ]),
+    },
+  );
+  final context = tester.element(find.byType(InputScreen));
+  expect(
+    Theme.of(context).brightness,
+    mode == ThemeMode.dark ? Brightness.dark : Brightness.light,
+  );
+}
+
+Future<void> _expectGolden(WidgetTester tester, String name) async {
+  // A test has to leave the shadows as it found them, even when it fails.
+  try {
+    await expectLater(
+      find.byType(MizanAlaroodApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  } finally {
+    debugDisableShadows = true;
+  }
+}
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final MapEntry(key: family, value: files) in _fonts.entries) {
+      await _loadFont(family, [for (final path in files) File(path)]);
+    }
+    await _loadFont('MaterialIcons', [_materialIcons()]);
+  });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    final theme = mode.name;
+
+    group(theme, () {
+      testWidgets('input, empty', (tester) async {
+        await _start(tester, mode);
+        await _expectGolden(tester, 'input_empty_$theme');
+      });
+
+      testWidgets('result, valid, one foot tapped', (tester) async {
+        await _start(tester, mode);
+        await analyze(tester, qifaSadr, qifaAjuz);
+        expect(find.byType(ResultView), findsOneWidget);
+        await tester.tap(find.byKey(FeetSection.footKey(0, 1)));
+        await tester.pumpAndSettle();
+        await _expectGolden(tester, 'result_valid_$theme');
+      });
+
+      testWidgets('result, broken', (tester) async {
+        await _start(tester, mode);
+        await analyze(tester, brokenSadr, qifaAjuz);
+        expect(find.byType(BreakCard), findsOneWidget);
+        await _expectGolden(tester, 'result_broken_$theme');
+      });
+
+      testWidgets('undiacritized', (tester) async {
+        await _start(tester, mode);
+        await analyze(tester, 'قِفَا نَبْكِ من ذكرى حَبِيبٍ ومنزل', qifaAjuz);
+        expect(find.byType(UndiacritizedView), findsOneWidget);
+        await _expectGolden(tester, 'undiacritized_$theme');
+      });
+
+      testWidgets('meters', (tester) async {
+        await _start(tester, mode);
+        containerOf(tester).read(routerProvider).go(AppRoutes.meters);
+        await tester.pumpAndSettle();
+        expect(find.byType(MetersScreen), findsOneWidget);
+        await _expectGolden(tester, 'meters_$theme');
+      });
+
+      testWidgets('meter page', (tester) async {
+        await _start(tester, mode);
+        containerOf(tester).read(routerProvider).go(AppRoutes.meter(1));
+        await tester.pumpAndSettle();
+        expect(find.byType(MeterDetailScreen), findsOneWidget);
+        await _expectGolden(tester, 'meter_page_$theme');
+      });
+
+      testWidgets('settings', (tester) async {
+        // With a verse in the history, the row that clears it is at work.
+        await _start(tester, mode, withHistory: true);
+        await tester.tap(find.byKey(InputScreen.settingsButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        await _expectGolden(tester, 'settings_$theme');
+      });
+    });
+  }
+}

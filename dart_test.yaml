@@ -1,0 +1,5 @@
+# Tags the tests use.
+tags:
+  # Pictures of the screens, compared pixel by pixel: they depend on the
+  # platform the tests run on. Leave them out with --exclude-tags golden.
+  golden:
