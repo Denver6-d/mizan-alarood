@@ -10,6 +10,7 @@ import '../../core/widgets/app_top_bar.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scroll.dart';
 import '../../core/widgets/segmented_control.dart';
+import '../../core/widgets/system_inset_strip.dart';
 import '../../core/widgets/texts.dart';
 import '../history/history.dart';
 import 'theme_mode.dart';
@@ -44,6 +45,7 @@ class SettingsScreen extends ConsumerWidget {
     final caption = typography.caption.colored(palette.text2);
     return Scaffold(
       appBar: const AppTopBar(title: Strings.settings),
+      bottomNavigationBar: const SystemInsetStrip(),
       body: PageScroll(
         children: [
           Section(
@@ -86,11 +88,7 @@ class SettingsScreen extends ConsumerWidget {
                 _Row(
                   key: licensesTile,
                   label: Strings.fontLicenses,
-                  onTap: () => showLicensePage(
-                    context: context,
-                    applicationName: Strings.appName,
-                    applicationVersion: Strings.appVersion,
-                  ),
+                  onTap: () => showAppLicenses(context),
                 ),
                 _Row(
                   key: privacyTile,
@@ -192,6 +190,7 @@ class PrivacyScreen extends StatelessWidget {
     final typography = context.typography;
     return Scaffold(
       appBar: const AppTopBar(title: Strings.privacyPolicy),
+      bottomNavigationBar: const SystemInsetStrip(),
       body: PageScroll(
         children: [
           for (final (index, paragraph)

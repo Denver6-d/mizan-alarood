@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/page_scroll.dart';
+import '../../../core/widgets/system_inset_strip.dart';
 import '../../../core/widgets/texts.dart';
 import '../../history/history.dart';
 import '../../saved/saved_verses.dart';
@@ -101,6 +102,7 @@ class ResultScreen extends ConsumerWidget {
           ],
         ],
       ),
+      bottomNavigationBar: const SystemInsetStrip(),
       body: result.when(
         data: (view) => switch (view.state) {
           ResultState.undiacritized => UndiacritizedView(

@@ -10,6 +10,7 @@ import '../../core/widgets/app_top_bar.dart';
 import '../../core/widgets/page_scroll.dart';
 import '../../core/widgets/search_field.dart';
 import '../../core/widgets/segmented_control.dart';
+import '../../core/widgets/system_inset_strip.dart';
 import '../../core/widgets/texts.dart';
 import 'meter_mapper.dart';
 import 'meter_models.dart';
@@ -211,6 +212,7 @@ class _MeterDetailScreenState extends ConsumerState<MeterDetailScreen> {
     if (meter == null) {
       return Scaffold(
         appBar: const AppTopBar(title: Strings.metersTab),
+        bottomNavigationBar: const SystemInsetStrip(),
         body: Center(
           child: Text(
             Strings.unknownMeter,
@@ -224,6 +226,9 @@ class _MeterDetailScreenState extends ConsumerState<MeterDetailScreen> {
     final form = meter.forms[_form.clamp(0, meter.forms.length - 1)];
     return Scaffold(
       appBar: AppTopBar(title: '${Strings.meterPrefix} ${meter.name}'),
+      // Inside البحور the bottom bar keeps the inset and this takes no room;
+      // it is there for a page opened on its own.
+      bottomNavigationBar: const SystemInsetStrip(),
       body: PageScroll(
         children: [
           if (mnemonic != null) ...[

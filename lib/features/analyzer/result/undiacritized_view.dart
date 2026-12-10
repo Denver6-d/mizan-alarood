@@ -40,7 +40,8 @@ class UndiacritizedView extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          // The actions under the content keep the system inset to themselves.
+          // The actions under the content keep the bottom padding to
+          // themselves.
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,

@@ -6,6 +6,7 @@
 /// font or a size.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The font families bundled with the app.
@@ -392,6 +393,31 @@ abstract final class AppTheme {
 
   static const Color _none = Color(0x00000000);
 
+  /// The system bars over a screen of [brightness]: transparent, with no
+  /// scrim of their own, and icons that read on the screen behind them. What
+  /// is under the navigation bar is the app's to paint: the surface of the
+  /// bottom bar, or a strip of the background (see SystemInsetStrip).
+  static SystemUiOverlayStyle systemBarsFor(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final icons = dark ? Brightness.light : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: _none,
+      statusBarIconBrightness: icons,
+      // iOS names the brightness of the bar, not of its icons.
+      statusBarBrightness: brightness,
+      systemStatusBarContrastEnforced: false,
+      systemNavigationBarColor: _none,
+      systemNavigationBarDividerColor: _none,
+      systemNavigationBarIconBrightness: icons,
+      systemNavigationBarContrastEnforced: false,
+    );
+  }
+
+  /// Lets the app draw behind the system bars. Call once, before the app
+  /// starts.
+  static Future<void> drawBehindSystemBars() =>
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+
   static ThemeData _build(AppPalette p, Brightness brightness) {
     final t = AppTypography.of(p);
     final scheme = ColorScheme(
@@ -482,6 +508,7 @@ abstract final class AppTheme {
         toolbarHeight: AppSizes.topBar,
         titleTextStyle: t.screenTitle,
         iconTheme: IconThemeData(color: p.text, size: AppSizes.icon),
+        systemOverlayStyle: systemBarsFor(brightness),
       ),
       cardTheme: CardThemeData(
         color: p.surface,

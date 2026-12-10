@@ -1,8 +1,11 @@
 // Nothing may sit under the system navigation bar: with 48 pixels kept by
 // the system at the bottom of the screen, the content of every screen ends
-// above them, with its padding under it.
+// above them, with its padding under it, and what is under the system
+// buttons is painted by the app: the surface of the bottom bar, or a strip of
+// the background.
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/router/app_router.dart';
@@ -12,6 +15,7 @@ import 'package:mizan_alarood/core/strings.dart';
 import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/core/widgets/page_scroll.dart';
+import 'package:mizan_alarood/core/widgets/system_inset_strip.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
@@ -45,13 +49,17 @@ final _history = <String, Object>{
 Future<void> start(
   WidgetTester tester, {
   Map<String, Object> stored = const {},
+  ThemeMode mode = ThemeMode.light,
 }) async {
   setScreen(tester, _size);
   tester.view.padding = const FakeViewPadding(bottom: _inset);
   tester.view.viewPadding = const FakeViewPadding(bottom: _inset);
   addTearDown(tester.view.resetPadding);
   addTearDown(tester.view.resetViewPadding);
-  await pumpApp(tester, stored: stored);
+  await pumpApp(
+    tester,
+    stored: {PreferenceKeys.themeMode: mode.name, ...stored},
+  );
 }
 
 /// The scroll view of the screen on top.
@@ -100,22 +108,48 @@ Future<void> expectContentAboveInset(
     lessThanOrEqualTo(_limit - AppSpacing.section + 0.01),
     reason: 'nothing under the system bar',
   );
+  // The last of the content is on screen: all of it, when it fits.
+  final column = tester.widget<Column>(
+    find.descendant(of: view, matching: find.byType(Column)).first,
+  );
+  final last = tester.getRect(find.byWidget(column.children.last));
+  final shown = tester.getRect(view);
+  expect(last.bottom, lessThanOrEqualTo(_limit), reason: 'the last child');
+  expect(last.bottom, greaterThan(shown.top), reason: 'the last child');
+  if (last.height <= shown.height) {
+    expect(last.top, greaterThanOrEqualTo(shown.top), reason: 'the last child');
+  }
 }
 
-/// A screen with no bottom bar keeps the inset itself: its scroll view runs
-/// to the bottom of the screen and pads its content by 24 and the inset.
-Future<void> expectFullScreen(WidgetTester tester) async {
+/// The strip under a screen with no bottom bar: as high as the inset, as
+/// wide as the screen, in the background color.
+void expectStrip(WidgetTester tester, AppPalette palette) {
+  final strip = find.byKey(SystemInsetStrip.stripKey).last;
+  expect(
+    tester.getRect(strip),
+    Rect.fromLTRB(0, _limit, _size.width, _size.height),
+  );
+  final fill = tester.widget<ColoredBox>(
+    find.descendant(of: strip, matching: find.byType(ColoredBox)),
+  );
+  expect(fill.color, palette.bg);
+}
+
+/// A screen with no bottom bar: a strip of the background covers the inset,
+/// and the scroll view ends on it, its content padded by 24.
+Future<void> expectFullScreen(
+  WidgetTester tester, {
+  AppPalette palette = AppPalette.light,
+}) async {
   expect(find.byType(AppBottomBar), findsNothing);
+  expectStrip(tester, palette);
   await expectContentAboveInset(
     tester,
-    padding: AppSpacing.section + _inset,
-    viewBottom: _size.height,
+    padding: AppSpacing.section,
+    viewBottom: _limit,
   );
-  final padding = tester
-      .widget<SingleChildScrollView>(scrollView())
-      .padding!
-      .resolve(TextDirection.rtl);
-  expect(padding.bottom, greaterThanOrEqualTo(_inset));
+  // At the end of the scroll the strip is still there, over the inset.
+  expectStrip(tester, palette);
 }
 
 /// A screen above the bottom bar: the bar keeps the inset, and the content
@@ -124,6 +158,15 @@ Future<void> expectAboveBottomBar(WidgetTester tester) async {
   final bar = tester.getRect(find.byType(AppBottomBar));
   expect(bar.bottom, _size.height);
   expect(bar.height, AppSizes.bottomBar + _inset);
+  // The surface of the bar runs on under the system buttons.
+  final surface = find
+      .descendant(
+        of: find.byType(AppBottomBar),
+        matching: find.byType(Material),
+      )
+      .first;
+  expect(tester.getRect(surface), bar);
+  expect(tester.widget<Material>(surface).color, AppPalette.light.surface);
   // What can be tapped on the bar is above the inset.
   for (final index in [0, 1]) {
     expect(
@@ -170,6 +213,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MeterDetailScreen), findsOneWidget);
       await expectAboveBottomBar(tester);
+      // The page is in البحور: the bar covers the inset, its strip is empty.
+      expect(tester.getSize(find.byKey(SystemInsetStrip.stripKey)).height, 0);
     });
   });
 
@@ -185,6 +230,24 @@ void main() {
       await start(tester);
       await analyze(tester, brokenSadr, qifaAjuz);
       expect(find.text(Strings.brokenVerse), findsOneWidget);
+      await expectFullScreen(tester);
+    });
+
+    testWidgets('النتيجة in the dark theme', (tester) async {
+      await start(tester, mode: ThemeMode.dark);
+      await analyze(tester, qifaSadr, qifaAjuz);
+      await expectFullScreen(tester, palette: AppPalette.dark);
+    });
+
+    testWidgets('a meter page opened on its own', (tester) async {
+      await start(tester);
+      final context = tester.element(find.byType(InputScreen));
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const MeterDetailScreen(number: 5),
+        ),
+      );
+      await tester.pumpAndSettle();
       await expectFullScreen(tester);
     });
 
@@ -214,8 +277,9 @@ void main() {
 
     testWidgets('its two actions stand above the inset', (tester) async {
       await open(tester);
+      expectStrip(tester, AppPalette.light);
       final actions = tester.getRect(find.byKey(UndiacritizedView.actions));
-      expect(actions.bottom, _size.height);
+      expect(actions.bottom, _limit);
       final why = tester.getRect(find.byKey(UndiacritizedView.whyButton));
       final complete = tester.getRect(
         find.byKey(UndiacritizedView.completeButton),
@@ -265,6 +329,84 @@ void main() {
       expect(toolbar.height, AppSizes.tashkeelKey);
       expect(toolbar.width, _size.width);
       expect(tester.getRect(scrollView()).bottom, toolbar.top);
+    });
+  });
+
+  group('the system bars', () {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      final icons = mode == ThemeMode.dark ? Brightness.light : Brightness.dark;
+
+      testWidgets('${mode.name}: transparent, no scrim, icons that read', (
+        tester,
+      ) async {
+        void expectStyle(String where) {
+          final style = SystemChrome.latestStyle!;
+          expect(style.systemNavigationBarColor!.a, 0, reason: where);
+          expect(style.systemNavigationBarDividerColor!.a, 0, reason: where);
+          expect(style.systemNavigationBarContrastEnforced, isFalse);
+          expect(style.systemNavigationBarIconBrightness, icons, reason: where);
+          expect(style.statusBarColor!.a, 0, reason: where);
+          expect(style.statusBarIconBrightness, icons, reason: where);
+          expect(style.systemStatusBarContrastEnforced, isFalse);
+        }
+
+        await start(tester, mode: mode);
+        await tester.pump();
+        expectStyle('الميزان');
+
+        await analyze(tester, qifaSadr, qifaAjuz);
+        await tester.pump();
+        expectStyle('النتيجة');
+
+        await goBack(tester);
+        await tester.tap(find.byKey(InputScreen.settingsButton));
+        await tester.pumpAndSettle();
+        expectStyle('الإعدادات');
+      });
+    }
+
+    test('the style of each theme', () {
+      final light = AppTheme.systemBarsFor(Brightness.light);
+      final dark = AppTheme.systemBarsFor(Brightness.dark);
+      expect(light.systemNavigationBarIconBrightness, Brightness.dark);
+      expect(dark.systemNavigationBarIconBrightness, Brightness.light);
+      for (final style in [light, dark]) {
+        expect(style.systemNavigationBarContrastEnforced, isFalse);
+        expect(style.systemNavigationBarColor, const Color(0x00000000));
+      }
+      // The bar of the license page wears the same.
+      expect(AppTheme.light.appBarTheme.systemOverlayStyle, light);
+      expect(AppTheme.dark.appBarTheme.systemOverlayStyle, dark);
+    });
+
+    testWidgets('the app draws behind them', (tester) async {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          calls.add(call);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await AppTheme.drawBehindSystemBars();
+      expect(
+        calls.where(
+          (call) => call.method == 'SystemChrome.setEnabledSystemUIMode',
+        ),
+        [
+          isA<MethodCall>().having(
+            (call) => call.arguments,
+            'mode',
+            'SystemUiMode.edgeToEdge',
+          ),
+        ],
+      );
     });
   });
 }

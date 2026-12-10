@@ -10,6 +10,7 @@ import 'package:mizan_alarood/core/theme/font_licenses.dart';
 import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/core/widgets/app_top_bar.dart';
 import 'package:mizan_alarood/core/widgets/segmented_control.dart';
+import 'package:mizan_alarood/core/widgets/system_inset_strip.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/history/history_section.dart';
@@ -291,6 +292,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LicensePage), findsOneWidget);
+      expect(find.byKey(SystemInsetStrip.stripKey), findsWidgets);
       expect(find.text('Amiri'), findsOneWidget);
       expect(find.text('IBM Plex Sans Arabic'), findsOneWidget);
       expect(find.text('IBM Plex Mono'), findsOneWidget);

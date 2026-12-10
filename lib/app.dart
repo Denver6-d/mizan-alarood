@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +42,11 @@ class _MizanAlaroodAppState extends ConsumerState<MizanAlaroodApp> {
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
+      // The system bars follow the theme on every screen.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.systemBarsFor(Theme.of(context).brightness),
+        child: child!,
+      ),
     );
   }
 }
