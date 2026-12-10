@@ -89,8 +89,8 @@ class _HistoryRow extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(Icons.delete_outline, color: palette.danger),
-              Icon(Icons.delete_outline, color: palette.danger),
+              Icon(Icons.delete_outline_outlined, color: palette.danger),
+              Icon(Icons.delete_outline_outlined, color: palette.danger),
             ],
           ),
         ),

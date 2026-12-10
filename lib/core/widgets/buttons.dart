@@ -24,8 +24,10 @@ class PrimaryButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,
-          splashColor: palette.onPrimary.withValues(alpha: 0.12),
-          highlightColor: palette.onPrimary.withValues(alpha: 0.08),
+          splashColor: palette.onPrimary.withValues(alpha: AppOpacity.splash),
+          highlightColor: palette.onPrimary.withValues(
+            alpha: AppOpacity.highlight,
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: AppSizes.primaryButton,

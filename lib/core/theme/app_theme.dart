@@ -121,6 +121,17 @@ abstract final class AppSizes {
   static const double maxContentWidth = 640;
 }
 
+/// How strongly a press shows on what is pressed.
+abstract final class AppOpacity {
+  /// The ripple of a press, and the tint that stays while it is held.
+  static const double splash = 0.12;
+  static const double highlight = 0.08;
+
+  /// The same on a surface: fainter, as the primary color is strong there.
+  static const double surfaceSplash = 0.06;
+  static const double surfaceHighlight = 0.04;
+}
+
 /// The only shadow of the design.
 abstract final class AppShadows {
   /// Under the selected thumb of the segmented control.
@@ -448,10 +459,10 @@ abstract final class AppTheme {
       dividerColor: p.border,
       shadowColor: _none,
       splashFactory: InkRipple.splashFactory,
-      splashColor: p.primary.withValues(alpha: 0.06),
-      highlightColor: p.primary.withValues(alpha: 0.04),
-      hoverColor: p.primary.withValues(alpha: 0.04),
-      focusColor: p.primary.withValues(alpha: 0.08),
+      splashColor: p.primary.withValues(alpha: AppOpacity.surfaceSplash),
+      highlightColor: p.primary.withValues(alpha: AppOpacity.surfaceHighlight),
+      hoverColor: p.primary.withValues(alpha: AppOpacity.surfaceHighlight),
+      focusColor: p.primary.withValues(alpha: AppOpacity.highlight),
       textTheme: textTheme,
       iconTheme: IconThemeData(color: p.text, size: AppSizes.icon),
       extensions: [p, t],
