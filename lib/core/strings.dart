@@ -1,6 +1,7 @@
 /// The words of the interface. The app speaks Arabic only.
 abstract final class Strings {
   static const String appName = 'ميزان العروض';
+  static const String back = 'رجوع';
 
   // الميزان
   static const String analyzerTab = 'الميزان';

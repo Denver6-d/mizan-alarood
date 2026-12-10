@@ -16,15 +16,15 @@ class TashkeelToolbar extends StatelessWidget {
     // Taps here belong to the text field: it keeps its focus and keyboard.
     return TextFieldTapRegion(
       child: Material(
-        color: palette.toolbar,
+        color: palette.surface2,
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: AppSizes.toolbarHeight,
+            height: AppSizes.topBar,
             child: Center(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x8),
                 child: Row(
                   children: [
                     for (final mark in TashkeelMark.values)
@@ -53,21 +53,21 @@ class _MarkButton extends StatelessWidget {
       label: mark.label,
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs / 2),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4 / 2),
         child: InkWell(
           key: ValueKey(mark),
           onTap: onTap,
           canRequestFocus: false,
-          borderRadius: BorderRadius.circular(AppRadii.input),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              minWidth: AppSizes.minTapTarget,
-              minHeight: AppSizes.minTapTarget,
+              minWidth: AppSizes.iconButton,
+              minHeight: AppSizes.iconButton,
             ),
             child: Center(
               widthFactor: 1,
               heightFactor: 1,
-              child: Text(mark.sample, style: context.typography.tashkeel),
+              child: Text(mark.sample, style: context.typography.tashkeelKey),
             ),
           ),
         ),

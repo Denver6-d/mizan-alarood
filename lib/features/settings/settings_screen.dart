@@ -48,15 +48,12 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.x16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    Strings.appearance,
-                    style: context.typography.sectionTitle,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                  Text(Strings.appearance, style: context.typography.label),
+                  const SizedBox(height: AppSpacing.x12),
                   SegmentedButton<ThemeMode>(
                     showSelectedIcon: false,
                     segments: const [
@@ -99,15 +96,12 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.sm,
+                    AppSpacing.x16,
+                    AppSpacing.x16,
+                    AppSpacing.x16,
+                    AppSpacing.x8,
                   ),
-                  child: Text(
-                    Strings.about,
-                    style: context.typography.sectionTitle,
-                  ),
+                  child: Text(Strings.about, style: context.typography.label),
                 ),
                 const ListTile(
                   leading: Icon(Icons.balance_outlined),

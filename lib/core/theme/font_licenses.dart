@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 const Map<String, String> fontLicenseAssets = {
   'Amiri': 'assets/fonts/amiri/OFL.txt',
   'IBM Plex Sans Arabic': 'assets/fonts/ibm_plex_sans_arabic/OFL.txt',
+  'IBM Plex Mono': 'assets/fonts/ibm_plex_mono/OFL.txt',
 };
 
 /// Adds the SIL Open Font License of each bundled font to the licenses the

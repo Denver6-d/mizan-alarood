@@ -17,18 +17,18 @@ class Pill extends StatelessWidget {
     final palette = context.palette;
     final (background, foreground) = switch (tone) {
       PillTone.primary => (palette.primaryTint, palette.primary),
-      PillTone.warn => (palette.warnBg, palette.warnText),
-      PillTone.error => (palette.errorBg, palette.errorText),
-      PillTone.neutral => (palette.toolbar, palette.text),
+      PillTone.warn => (palette.warnTint, palette.warn),
+      PillTone.error => (palette.dangerTint, palette.danger),
+      PillTone.neutral => (palette.surface2, palette.text),
     };
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
+        horizontal: AppSpacing.x12,
+        vertical: AppSpacing.x4,
       ),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(AppRadii.chip),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Text(
         label,
@@ -49,7 +49,7 @@ class SymbolsText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final typography = context.typography;
-    final style = large ? typography.symbolsLarge : typography.symbols;
+    final style = large ? typography.mono : typography.mono;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Text(
@@ -71,12 +71,12 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(
-        top: AppSpacing.sm,
-        bottom: AppSpacing.sm,
-        left: AppSpacing.xs,
-        right: AppSpacing.xs,
+        top: AppSpacing.x8,
+        bottom: AppSpacing.x8,
+        left: AppSpacing.x4,
+        right: AppSpacing.x4,
       ),
-      child: Text(title, style: context.typography.sectionTitle),
+      child: Text(title, style: context.typography.label),
     );
   }
 }
@@ -94,12 +94,12 @@ class ContentList extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
         // The lists here are short: every child is built, none lazily.
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.all(AppSpacing.x16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, child) in children.indexed) ...[
-                if (index > 0) const SizedBox(height: AppSpacing.md),
+                if (index > 0) const SizedBox(height: AppSpacing.x12),
                 child,
               ],
             ],

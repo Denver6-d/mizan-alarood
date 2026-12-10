@@ -58,7 +58,7 @@ void main() {
       expect(
         Theme.of(tester.element(find.byType(SettingsScreen)))
             .scaffoldBackgroundColor,
-        AppPalette.dark.background,
+        AppPalette.dark.bg,
       );
 
       await tester.tap(find.text(Strings.themeLight));

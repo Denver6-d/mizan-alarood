@@ -25,21 +25,21 @@ class VerseWord extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final style = context.typography.verse;
+    final style = context.typography.verseCard;
     return AnimatedContainer(
       duration: kThemeChangeDuration,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4),
       decoration: BoxDecoration(
         color: highlighted ? palette.primaryTint : null,
-        borderRadius: BorderRadius.circular(AppRadii.input),
+        borderRadius: BorderRadius.circular(AppRadii.field),
       ),
       child: Text(
         word,
         style: broken
             ? style.copyWith(
                 decoration: TextDecoration.underline,
-                decorationColor: palette.errorStrong,
-                decorationThickness: AppSizes.underlineThickness,
+                decorationColor: palette.danger,
+                decorationThickness: AppSizes.underline,
               )
             : style,
       ),
@@ -70,7 +70,7 @@ class VerseCard extends StatelessWidget {
     final breakInfo = view.breakInfo;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.x16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -87,7 +87,7 @@ class VerseCard extends StatelessWidget {
                     ),
                 ],
               ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.x12),
             if (fit != null) _FitSummary(fit: fit),
             if (breakInfo != null) _BreakSummary(info: breakInfo),
           ],
@@ -109,26 +109,26 @@ class _FitSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+          spacing: AppSpacing.x8,
+          runSpacing: AppSpacing.x8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(fit.meter, style: context.textTheme.titleLarge),
+            Text(fit.meter, style: context.typography.pageTitle),
             Pill(fit.form),
             if (fit.isMusarra) const Pill(Strings.musarra, tone: PillTone.warn),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.x8),
         Text(
           '${Strings.arud}: ${fit.arud}',
-          style: context.textTheme.bodyMedium,
+          style: context.typography.bodySmall,
         ),
         Text(
           '${Strings.darb}: ${fit.darb}',
-          style: context.textTheme.bodyMedium,
+          style: context.typography.bodySmall,
         ),
         if (fit.alternatives.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.x8),
           Text(
             '${Strings.alsoPossible}: '
             '${fit.alternatives.join(Strings.changeSeparator)}',
@@ -148,14 +148,14 @@ class _BreakSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+      spacing: AppSpacing.x8,
+      runSpacing: AppSpacing.x8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         const Pill(Strings.brokenVerse, tone: PillTone.error),
         Text(
           '${Strings.nearestMeter}: ${info.nearest}',
-          style: context.textTheme.titleSmall,
+          style: context.typography.label,
         ),
       ],
     );
@@ -172,22 +172,20 @@ class WarnBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.x12),
       decoration: BoxDecoration(
-        color: palette.warnBg,
-        borderRadius: BorderRadius.circular(AppRadii.input),
+        color: palette.warnTint,
+        borderRadius: BorderRadius.circular(AppRadii.field),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, color: palette.warnText),
-          const SizedBox(width: AppSpacing.sm),
+          Icon(Icons.info_outline, color: palette.warn),
+          const SizedBox(width: AppSpacing.x8),
           Expanded(
             child: Text(
               message,
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: palette.warnText,
-              ),
+              style: context.typography.bodySmall.copyWith(color: palette.warn),
             ),
           ),
         ],
@@ -205,39 +203,37 @@ class MismatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final body = context.textTheme.bodyMedium?.copyWith(
-      color: palette.errorText,
-    );
+    final body = context.typography.bodySmall.copyWith(color: palette.danger);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.x16),
       decoration: BoxDecoration(
-        color: palette.errorBg,
+        color: palette.dangerTint,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final (index, mismatch) in mismatches.indexed) ...[
-            if (index > 0) const SizedBox(height: AppSpacing.md),
+            if (index > 0) const SizedBox(height: AppSpacing.x12),
             Text(
               mismatch.sentence,
-              style: body?.copyWith(fontWeight: FontWeight.w600),
+              style: body.copyWith(fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.x4),
             Wrap(
-              spacing: AppSpacing.sm,
+              spacing: AppSpacing.x8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('${Strings.expected}: ${mismatch.footName}', style: body),
                 SymbolsText(
                   mismatch.expectedSymbols,
-                  color: palette.errorText,
+                  color: palette.danger,
                   large: true,
                 ),
               ],
             ),
             Wrap(
-              spacing: AppSpacing.sm,
+              spacing: AppSpacing.x8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('${Strings.found}:', style: body),
@@ -245,7 +241,7 @@ class MismatchCard extends StatelessWidget {
                   mismatch.actualSymbols.isEmpty
                       ? Strings.noLetters
                       : mismatch.actualSymbols,
-                  color: palette.errorText,
+                  color: palette.danger,
                   large: true,
                 ),
               ],
@@ -287,7 +283,7 @@ class FeetSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var f = 0; f < half.feet.length; f++) ...[
-                if (f > 0) const SizedBox(width: AppSpacing.sm),
+                if (f > 0) const SizedBox(width: AppSpacing.x8),
                 Expanded(
                   child: FootCell(
                     key: footKey(halfIndex, f),
@@ -324,12 +320,8 @@ class FootCell extends StatelessWidget {
     final typography = context.typography;
     final (background, foreground, edge) = switch (foot.tone) {
       FootTone.plain => (palette.surface, palette.text, palette.border),
-      FootTone.changed => (palette.warnBg, palette.warnText, palette.warnBg),
-      FootTone.broken => (
-        palette.errorBg,
-        palette.errorText,
-        palette.errorStrong,
-      ),
+      FootTone.changed => (palette.warnTint, palette.warn, palette.warnTint),
+      FootTone.broken => (palette.dangerTint, palette.danger, palette.danger),
     };
     Widget fitted(Widget child) =>
         FittedBox(fit: BoxFit.scaleDown, child: child);
@@ -340,10 +332,10 @@ class FootCell extends StatelessWidget {
       child: Material(
         color: background,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.cell),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           side: BorderSide(
             color: selected ? palette.primary : edge,
-            width: selected ? AppSizes.focusBorderWidth : AppSizes.borderWidth,
+            width: selected ? AppSizes.ring : AppSizes.border,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -351,8 +343,8 @@ class FootCell extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: AppSpacing.sm,
+              horizontal: AppSpacing.x4,
+              vertical: AppSpacing.x8,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -360,7 +352,7 @@ class FootCell extends StatelessWidget {
                 fitted(
                   Text(
                     foot.arudiText.isEmpty ? Strings.noLetters : foot.arudiText,
-                    style: typography.foot.copyWith(color: foreground),
+                    style: typography.verseCell.copyWith(color: foreground),
                   ),
                 ),
                 fitted(
@@ -369,7 +361,7 @@ class FootCell extends StatelessWidget {
                     color: foreground,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: AppSpacing.x4),
                 fitted(
                   Text(
                     foot.name,
@@ -413,29 +405,26 @@ class ArudiWritingCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SwitchListTile(
-            title: Text(
-              Strings.arudiWriting,
-              style: context.typography.sectionTitle,
-            ),
+            title: Text(Strings.arudiWriting, style: context.typography.label),
             value: expanded,
             onChanged: onChanged,
           ),
           if (expanded)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
+                AppSpacing.x16,
                 0,
-                AppSpacing.lg,
-                AppSpacing.lg,
+                AppSpacing.x16,
+                AppSpacing.x16,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final half in halves) ...[
                     Text(half.title, style: context.typography.caption),
-                    Text(half.arudiText, style: context.typography.verseSmall),
+                    Text(half.arudiText, style: context.typography.verseList),
                     SymbolsText(half.symbols, large: true),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.x8),
                   ],
                 ],
               ),
@@ -458,24 +447,24 @@ class QafiyaCard extends StatelessWidget {
     final alternative = qafiya.alternativeRawi;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.x16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(Strings.qafiya, style: context.typography.sectionTitle),
-            const SizedBox(height: AppSpacing.xs),
+            Text(Strings.qafiya, style: context.typography.label),
+            const SizedBox(height: AppSpacing.x4),
             Wrap(
-              spacing: AppSpacing.md,
+              spacing: AppSpacing.x12,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(qafiya.text, style: context.typography.verse),
-                Text(qafiya.label, style: context.textTheme.titleSmall),
+                Text(qafiya.text, style: context.typography.verseCard),
+                Text(qafiya.label, style: context.typography.label),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.x8),
             Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+              spacing: AppSpacing.x8,
+              runSpacing: AppSpacing.x8,
               children: [
                 for (final (index, letter) in qafiya.letters.indexed) ...[
                   Pill('${letter.role}: ${letter.letter}'),
@@ -506,14 +495,14 @@ class NotesCard extends StatelessWidget {
       child: ExpansionTile(
         title: Text(
           '${Strings.notes} (${notes.length})',
-          style: context.typography.sectionTitle,
+          style: context.typography.label,
         ),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final note in notes)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text(note, style: context.textTheme.bodyMedium),
+              padding: const EdgeInsets.only(bottom: AppSpacing.x8),
+              child: Text(note, style: context.typography.bodySmall),
             ),
         ],
       ),

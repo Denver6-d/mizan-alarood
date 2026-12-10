@@ -45,22 +45,22 @@ class _MeterTile extends StatelessWidget {
         key: ValueKey('meter-${meter.number}'),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.all(AppSpacing.x16),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(meter.name, style: context.textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(meter.feet, style: context.typography.verseSmall),
+                    Text(meter.name, style: context.typography.button),
+                    const SizedBox(height: AppSpacing.x4),
+                    Text(meter.feet, style: context.typography.verseList),
                   ],
                 ),
               ),
               Icon(
                 Icons.chevron_right,
-                color: context.palette.muted,
+                color: context.palette.text2,
                 // The arrow points onward: to the left in Arabic.
                 textDirection: Directionality.of(context),
               ),
@@ -102,12 +102,12 @@ class MeterDetailScreen extends ConsumerWidget {
           if (mnemonic != null)
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(AppSpacing.x16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(Strings.mnemonic, style: context.typography.caption),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.x8),
                     // Set as a verse: the first half at the start of the line,
                     // the second at its end.
                     Align(
@@ -115,16 +115,16 @@ class MeterDetailScreen extends ConsumerWidget {
                       child: Text(
                         mnemonic.sadr,
                         key: MeterDetailScreen.mnemonicSadr,
-                        style: context.typography.verse,
+                        style: context.typography.verseCard,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: AppSpacing.x4),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: Text(
                         mnemonic.ajuz,
                         key: MeterDetailScreen.mnemonicAjuz,
-                        style: context.typography.verse,
+                        style: context.typography.verseCard,
                         textAlign: TextAlign.end,
                       ),
                     ),
@@ -148,13 +148,13 @@ class _FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.x16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
+              spacing: AppSpacing.x8,
+              runSpacing: AppSpacing.x4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Pill(form.name),
@@ -162,23 +162,23 @@ class _FormCard extends StatelessWidget {
                   const Pill(Strings.singleLine, tone: PillTone.neutral),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(form.feet, style: context.typography.verseSmall),
-            const Divider(height: AppSpacing.xl),
-            Text(Strings.hashw, style: context.typography.sectionTitle),
+            const SizedBox(height: AppSpacing.x8),
+            Text(form.feet, style: context.typography.verseList),
+            const Divider(height: AppSpacing.x24),
+            Text(Strings.hashw, style: context.typography.label),
             for (final options in form.hashw)
               _Variants(title: options.foot, variants: options.variants),
             for (final arud in form.aruds) ...[
-              const Divider(height: AppSpacing.xl),
+              const Divider(height: AppSpacing.x24),
               if (arud.title.isNotEmpty) ...[
-                Text(arud.title, style: context.typography.sectionTitle),
+                Text(arud.title, style: context.typography.label),
                 _Variants(variants: arud.variants),
               ],
               for (final darb in arud.durub)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(
-                    start: AppSpacing.lg,
-                    top: AppSpacing.sm,
+                    start: AppSpacing.x16,
+                    top: AppSpacing.x8,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,20 +208,20 @@ class _Variants extends StatelessWidget {
   Widget build(BuildContext context) {
     final heading = title;
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      padding: const EdgeInsets.only(top: AppSpacing.x8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (heading != null) Text(heading, style: context.typography.caption),
           for (final variant in variants)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.x4 / 2),
               child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
+                spacing: AppSpacing.x8,
+                runSpacing: AppSpacing.x4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(variant.name, style: context.typography.foot),
+                  Text(variant.name, style: context.typography.verseCell),
                   SymbolsText(variant.symbols),
                   Pill(
                     variant.changes,

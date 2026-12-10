@@ -88,14 +88,14 @@ class _HistoryRow extends StatelessWidget {
       key: ValueKey('dismiss-${entry.sadr}|${entry.ajuz}'),
       onDismissed: (_) => onDelete(),
       background: ColoredBox(
-        color: palette.errorBg,
+        color: palette.dangerTint,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(Icons.delete_outline, color: palette.errorText),
-              Icon(Icons.delete_outline, color: palette.errorText),
+              Icon(Icons.delete_outline, color: palette.danger),
+              Icon(Icons.delete_outline, color: palette.danger),
             ],
           ),
         ),
@@ -104,23 +104,23 @@ class _HistoryRow extends StatelessWidget {
         onTap: onOpen,
         onLongPress: () => _confirmDelete(context),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.buttonHeight),
+          constraints: const BoxConstraints(minHeight: AppSizes.listRow),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
+              horizontal: AppSpacing.x16,
+              vertical: AppSpacing.x8,
             ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     entry.sadr,
-                    style: context.typography.verseSmall,
+                    style: context.typography.verseList,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.x8),
                 Pill(
                   entry.headline,
                   tone: entry.fits ? PillTone.primary : PillTone.error,

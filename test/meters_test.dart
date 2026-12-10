@@ -6,6 +6,7 @@ import 'package:mizan_alarood/core/router/app_router.dart';
 import 'package:mizan_alarood/core/router/app_routes.dart';
 import 'package:mizan_alarood/core/strings.dart';
 import 'package:mizan_alarood/core/theme/app_theme.dart';
+import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/meters/meter_mapper.dart';
@@ -174,18 +175,18 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(bar.destinations, hasLength(2));
+      final bar = tester.widget<AppBottomBar>(find.byType(AppBottomBar));
+      expect(bar.items, hasLength(2));
       expect(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(AppBottomBar),
           matching: find.text(Strings.analyzerTab),
         ),
         findsOneWidget,
       );
       expect(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(AppBottomBar),
           matching: find.text(Strings.metersTab),
         ),
         findsOneWidget,
@@ -197,7 +198,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(AppBottomBar),
           matching: find.text(Strings.metersTab),
         ),
       );
@@ -215,7 +216,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(AppBottomBar),
           matching: find.text(Strings.metersTab),
         ),
       );
@@ -256,7 +257,7 @@ void main() {
       expect(find.byType(MetersScreen), findsOneWidget);
       await tester.tap(
         find.descendant(
-          of: find.byType(NavigationBar),
+          of: find.byType(AppBottomBar),
           matching: find.text(Strings.analyzerTab),
         ),
       );

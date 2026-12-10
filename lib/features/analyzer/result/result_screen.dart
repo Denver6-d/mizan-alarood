@@ -61,9 +61,9 @@ class _Message extends StatelessWidget {
         children: [
           if (busy) ...[
             const CircularProgressIndicator(),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.x16),
           ],
-          Text(text, style: context.textTheme.bodyLarge),
+          Text(text, style: context.typography.body),
         ],
       ),
     );

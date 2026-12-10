@@ -9,6 +9,7 @@ import 'package:mizan_alarood/core/router/app_routes.dart';
 import 'package:mizan_alarood/core/storage/preferences.dart';
 import 'package:mizan_alarood/core/strings.dart';
 import 'package:mizan_alarood/core/theme/app_theme.dart';
+import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
@@ -87,7 +88,7 @@ void main() {
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         await tester.pumpAndSettle();
         expect(find.byType(TashkeelToolbar), findsOneWidget);
-        expect(find.byType(NavigationBar), findsNothing);
+        expect(find.byType(AppBottomBar), findsNothing);
         final toolbar = tester.getRect(find.byType(TashkeelToolbar));
         expect(toolbar.bottom, size.height - 280);
         expect(toolbar.width, size.width);
@@ -98,7 +99,7 @@ void main() {
         tester.view.resetViewInsets();
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
-        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(AppBottomBar), findsOneWidget);
 
         // Both errors under their fields.
         await tester.enterText(find.byKey(InputScreen.sadrField), '');

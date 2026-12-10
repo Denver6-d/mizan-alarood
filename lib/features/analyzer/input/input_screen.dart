@@ -163,7 +163,7 @@ class _VerseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.x16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -176,7 +176,7 @@ class _VerseCard extends StatelessWidget {
               action: TextInputAction.next,
               onSubmitted: (_) => ajuzFocus.requestFocus(),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.x16),
             _HalfField(
               fieldKey: InputScreen.ajuzField,
               label: Strings.ajuz,
@@ -186,7 +186,7 @@ class _VerseCard extends StatelessWidget {
               action: TextInputAction.done,
               onSubmitted: (_) => onSubmit(),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.x16),
             FilledButton(
               key: InputScreen.analyzeButton,
               onPressed: onSubmit,
