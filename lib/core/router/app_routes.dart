@@ -4,6 +4,8 @@ abstract final class AppRoutes {
   static const String resultPath = '/result';
   static const String meters = '/meters';
   static const String settings = '/settings';
+  static const String privacySegment = 'privacy';
+  static const String privacy = '$settings/$privacySegment';
 
   static const String sadrParameter = 'sadr';
   static const String ajuzParameter = 'ajuz';

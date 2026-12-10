@@ -53,6 +53,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: AppRoutes.privacySegment,
+            builder: (context, state) => const PrivacyScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.resultPath,

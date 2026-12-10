@@ -241,6 +241,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(Strings.clearHistoryQuestion), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'dialog, $where');
+        await tester.tap(find.text(Strings.cancel));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(SettingsScreen.privacyTile));
+        await tester.pumpAndSettle();
+        expect(find.byType(PrivacyScreen), findsOneWidget);
+        await sweep(tester, 'privacy');
       });
     }
   }

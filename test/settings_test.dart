@@ -7,6 +7,9 @@ import 'package:mizan_alarood/core/storage/preferences.dart';
 import 'package:mizan_alarood/core/strings.dart';
 import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/core/theme/font_licenses.dart';
+import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
+import 'package:mizan_alarood/core/widgets/app_top_bar.dart';
+import 'package:mizan_alarood/core/widgets/segmented_control.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/history/history_section.dart';
@@ -127,25 +130,147 @@ void main() {
       expect(find.byKey(HistorySection.emptyState), findsOneWidget);
     });
 
-    testWidgets('is disabled when there is nothing to clear', (tester) async {
+    testWidgets('is a row in the danger color, at rest when there is nothing '
+        'to clear', (tester) async {
+      await pumpApp(tester, stored: saved);
+      await openSettings(tester);
+      Color? colorOf() =>
+          tester.widget<Text>(find.text(Strings.clearHistory)).style!.color;
+      expect(find.text(Strings.historySection), findsOneWidget);
+      expect(Strings.clearHistory, 'مسح سجل الأبيات');
+      expect(colorOf(), AppPalette.light.danger);
+      expect(
+        tester.getSize(find.byKey(SettingsScreen.clearHistoryTile)).height,
+        48,
+      );
+
+      await tester.tap(find.byKey(SettingsScreen.clearHistoryTile));
+      await tester.pumpAndSettle();
+      // The dialog: no shadow, the confirming word in the danger color.
+      final dialog = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(dialog.elevation, 0);
+      expect(
+        tester.widget<Text>(find.text(Strings.clear)).style!.color,
+        AppPalette.light.danger,
+      );
+      await tester.tap(find.text(Strings.clear));
+      await tester.pumpAndSettle();
+
+      expect(colorOf(), AppPalette.light.text3);
+      await tester.tap(find.byKey(SettingsScreen.clearHistoryTile));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.clearHistoryQuestion), findsNothing);
+    });
+  });
+
+  group('the look of the screen', () {
+    testWidgets('a bar with the way back and the title', (tester) async {
       await pumpApp(tester);
       await openSettings(tester);
-      final tile = tester.widget<ListTile>(
-        find.byKey(SettingsScreen.clearHistoryTile),
+      final bar = find.byType(AppTopBar);
+      expect(tester.getSize(bar).height, 56);
+      expect(
+        find.descendant(of: bar, matching: find.text(Strings.settings)),
+        findsOneWidget,
       );
-      expect(tile.enabled, isFalse);
+      expect(find.byKey(AppTopBar.backButton), findsOneWidget);
+      // Above the bottom bar: the settings fill the screen.
+      expect(find.byType(AppBottomBar), findsNothing);
+    });
+
+    testWidgets('the appearance is a segmented control of three', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(412, 915));
+      await pumpApp(tester);
+      await openSettings(tester);
+      expect(find.text(Strings.appearance), findsOneWidget);
+      final control = find.byType(SegmentedControl<ThemeMode>);
+      expect(tester.getSize(control), const Size(412 - 40, 40));
+      expect(
+        tester.widget<SegmentedControl<ThemeMode>>(control).segments,
+        const [
+          (ThemeMode.system, 'حسب الهاتف'),
+          (ThemeMode.light, 'فاتح'),
+          (ThemeMode.dark, 'داكن'),
+        ],
+      );
+      final track = tester.widget<Container>(
+        find.descendant(of: control, matching: find.byType(Container)).first,
+      );
+      expect(track.padding, const EdgeInsets.all(3));
+      expect(
+        (track.decoration! as BoxDecoration).color,
+        AppPalette.light.surface2,
+      );
+
+      BoxDecoration thumb(ThemeMode mode) =>
+          tester
+                  .widget<AnimatedContainer>(
+                    find.descendant(
+                      of: find.byKey(ValueKey(mode)),
+                      matching: find.byType(AnimatedContainer),
+                    ),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      // The chosen one alone is a thumb, and the thumb alone has a shadow.
+      expect(thumb(ThemeMode.system).color, AppPalette.light.surface);
+      expect(thumb(ThemeMode.system).borderRadius, BorderRadius.circular(9));
+      expect(thumb(ThemeMode.system).boxShadow, AppShadows.thumb);
+      expect(thumb(ThemeMode.light).color, isNull);
+      expect(thumb(ThemeMode.light).boxShadow, isNull);
+      // Each segment is a third of what the padding leaves.
+      expect(
+        tester.getSize(find.byKey(const ValueKey(ThemeMode.light))),
+        const Size((412 - 40 - 6) / 3, 34),
+      );
+    });
+
+    testWidgets('ends with who made it and that it works offline', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(412, 915));
+      await pumpApp(tester);
+      await openSettings(tester);
+      for (final line in [
+        'ميزان العروض · © 2026 Denver',
+        'يعمل كله على هاتفك، دون إنترنت ودون حساب.',
+      ]) {
+        final text = tester.widget<Text>(find.text(line));
+        expect(text.textAlign, TextAlign.center);
+        expect(text.style!.fontSize, 12);
+      }
+      expect(Strings.copyright, 'ميزان العروض · © 2026 Denver');
+      expect(Strings.offlineNote, 'يعمل كله على هاتفك، دون إنترنت ودون حساب.');
     });
   });
 
   group('about', () {
-    testWidgets('shows the name and the version', (tester) async {
+    testWidgets('shows the version in mono', (tester) async {
       await pumpApp(tester);
       await openSettings(tester);
-      expect(find.text(Strings.appName), findsOneWidget);
-      expect(find.text('الإصدار 1.0.0'), findsOneWidget);
+      expect(find.text(Strings.about), findsOneWidget);
+      expect(Strings.about, 'حول التطبيق');
+      final row = find.byKey(SettingsScreen.versionTile);
+      expect(
+        find.descendant(of: row, matching: find.text(Strings.version)),
+        findsOneWidget,
+      );
+      final value = tester.widget<Text>(
+        find.descendant(of: row, matching: find.text('1.0.0')),
+      );
+      expect(value.style!.fontFamily, AppFonts.mono);
     });
 
-    testWidgets('opens the licenses page, with the fonts on it', (
+    testWidgets('opens the licenses page, with the three fonts on it', (
       tester,
     ) async {
       setScreen(tester, const Size(412, 3000));
@@ -153,6 +278,7 @@ void main() {
       registerFontLicenses();
       await pumpApp(tester);
       await openSettings(tester);
+      expect(find.text('رخص الخطوط'), findsOneWidget);
       await tester.tap(find.byKey(SettingsScreen.licensesTile));
       // The licenses are read from the assets and sorted in idle time, off
       // the fake clock of the test.
@@ -167,6 +293,36 @@ void main() {
       expect(find.byType(LicensePage), findsOneWidget);
       expect(find.text('Amiri'), findsOneWidget);
       expect(find.text('IBM Plex Sans Arabic'), findsOneWidget);
+      expect(find.text('IBM Plex Mono'), findsOneWidget);
+    });
+
+    testWidgets('opens the privacy policy, a page of the app', (tester) async {
+      setScreen(tester, const Size(412, 915));
+      await pumpApp(tester);
+      await openSettings(tester);
+      await tester.tap(find.byKey(SettingsScreen.privacyTile));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PrivacyScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppTopBar),
+          matching: find.text('سياسة الخصوصية'),
+        ),
+        findsOneWidget,
+      );
+      // No data, no account, no network.
+      final page = Strings.privacyParagraphs.join(' ');
+      expect(page, contains('لا يجمع'));
+      expect(page, contains('لا يحتاج إلى حساب'));
+      expect(page, contains('دون اتصال بالإنترنت'));
+      for (final paragraph in Strings.privacyParagraphs) {
+        expect(find.text(paragraph), findsOneWidget);
+      }
+
+      await goBack(tester);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(PrivacyScreen), findsNothing);
     });
   });
 }

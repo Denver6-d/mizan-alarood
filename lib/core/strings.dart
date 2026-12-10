@@ -89,17 +89,32 @@ abstract final class Strings {
   // الإعدادات
   static const String settings = 'الإعدادات';
   static const String appearance = 'المظهر';
-  static const String themeSystem = 'النظام';
+  static const String themeSystem = 'حسب الهاتف';
   static const String themeLight = 'فاتح';
   static const String themeDark = 'داكن';
-  static const String clearHistory = 'مسح السجل';
+  static const String historySection = 'السجل';
+  static const String clearHistory = 'مسح سجل الأبيات';
   static const String clearHistoryQuestion = 'أتمسح كل ما وزنته من أبيات؟';
   static const String clear = 'مسح';
   static const String historyCleared = 'مُسح السجل';
-  static const String about = 'عن التطبيق';
+  static const String about = 'حول التطبيق';
   static const String version = 'الإصدار';
-  static const String licenses = 'تراخيص الخطوط والمكتبات';
+  static const String fontLicenses = 'رخص الخطوط';
+  static const String privacyPolicy = 'سياسة الخصوصية';
   static const String appVersion = '1.0.0';
+  static const String copyright = 'ميزان العروض · © 2026 Denver';
+  static const String offlineNote = 'يعمل كله على هاتفك، دون إنترنت ودون حساب.';
+  static const List<String> privacyParagraphs = [
+    'لا يجمع ميزان العروض أيّ بيانات عنك، ولا يرسل شيئاً ممّا تكتبه إلى أيّ '
+        'جهة.',
+    'لا يحتاج إلى حساب ولا إلى تسجيل.',
+    'يعمل كله على هاتفك دون اتصال بالإنترنت: الأبيات التي تكتبها تُوزن على '
+        'الجهاز ولا تغادره.',
+    'سجل الأبيات والأبيات المحفوظة والمظهر الذي تختاره تبقى على هاتفك وحده، '
+        'ولك أن تمسح السجل من الإعدادات متى شئت.',
+    'إذا شاركتَ نتيجة فأنت من يختار التطبيق الذي تُرسَل به، وما يُرسَل هو نصّ '
+        'النتيجة وحده.',
+  ];
 
   // البحور
   static const String metersTab = 'البحور';
