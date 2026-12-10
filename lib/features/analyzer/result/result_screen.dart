@@ -11,7 +11,6 @@ import '../../../core/widgets/page_scroll.dart';
 import '../../../core/widgets/system_inset_strip.dart';
 import '../../../core/widgets/texts.dart';
 import '../../history/history.dart';
-import '../../saved/saved_verses.dart';
 import '../input/verse_draft.dart';
 import '../verse_text.dart';
 import 'analysis_providers.dart';
@@ -27,7 +26,6 @@ class ResultScreen extends ConsumerWidget {
   final VerseText verse;
 
   static const Key shareButton = Key('share-button');
-  static const Key saveButton = Key('save-button');
 
   /// Whether [view] is a result: a verse that was weighed, sound or broken.
   static bool _isResult(AnalysisView view) =>
@@ -77,7 +75,6 @@ class ResultScreen extends ConsumerWidget {
     });
 
     final view = result.value;
-    final saved = ref.watch(savedVersesProvider).contains(verse);
     return Scaffold(
       appBar: AppTopBar(
         title: Strings.resultTitle,
@@ -89,16 +86,8 @@ class ResultScreen extends ConsumerWidget {
               label: Strings.share,
               onPressed: () => ref.read(shareTextProvider)(shareTextOf(view)),
             ),
-            AppIconButton(
-              key: saveButton,
-              icon: saved
-                  ? Icons.bookmark_added_outlined
-                  : Icons.bookmark_border_outlined,
-              label: saved ? Strings.unsave : Strings.save,
-              color: saved ? context.palette.primary : null,
-              onPressed: () =>
-                  ref.read(savedVersesProvider.notifier).toggle(verse),
-            ),
+            // The bookmark comes with the library, where kept verses are
+            // found again; savedVersesProvider already keeps them.
           ],
         ],
       ),

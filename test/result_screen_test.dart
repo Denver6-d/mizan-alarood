@@ -15,9 +15,7 @@ import 'package:mizan_alarood/features/analyzer/result/result_share.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
-import 'package:mizan_alarood/features/analyzer/verse_text.dart';
 import 'package:mizan_alarood/features/history/history.dart';
-import 'package:mizan_alarood/features/saved/saved_verses.dart';
 
 import 'helpers.dart';
 
@@ -72,7 +70,8 @@ void main() {
     await analyze(tester, qifaSadr, qifaAjuz);
 
     expect(find.byType(ResultScreen), findsOneWidget);
-    // The bar: the way back, the title, share and bookmark.
+    // The bar: the way back, the title and share. No bookmark until the
+    // library is there to find kept verses in.
     final bar = find.byType(AppTopBar);
     expect(tester.getSize(bar).height, 56);
     expect(
@@ -84,9 +83,11 @@ void main() {
       Icons.ios_share_outlined,
     );
     expect(
-      tester.widget<AppIconButton>(find.byKey(ResultScreen.saveButton)).icon,
-      Icons.bookmark_border_outlined,
+      find.descendant(of: bar, matching: find.byType(AppIconButton)),
+      findsNWidgets(2),
     );
+    expect(find.byIcon(Icons.bookmark_border_outlined), findsNothing);
+    expect(find.byIcon(Icons.bookmark_added_outlined), findsNothing);
 
     // The status line, the meter and what was found, each in its own style.
     final status = find.byType(StatusLine);
@@ -629,7 +630,6 @@ void main() {
       expect(find.byType(StatusLine), findsNothing);
       // Nothing was weighed: nothing to share, to keep or to remember.
       expect(find.byKey(ResultScreen.shareButton), findsNothing);
-      expect(find.byKey(ResultScreen.saveButton), findsNothing);
       expect(containerOf(tester).read(historyProvider), isEmpty);
 
       // The icon on its tinted square of 48, corners of 14.
@@ -835,56 +835,6 @@ void main() {
       // The symbols keep their order wherever the text is pasted.
       expect(shared.single, contains('(\u2066//0/0\u2069)'));
       expect(shared.single, contains('(\u2066///0\u2069)'));
-    });
-
-    testWidgets('the bookmark keeps the verse, and lets go of it', (
-      tester,
-    ) async {
-      setScreen(tester, const Size(412, 2000));
-      await pumpApp(tester);
-      await analyze(tester, qifaSadr, qifaAjuz);
-      const verse = VerseText(qifaSadr, qifaAjuz);
-      final button = find.byKey(ResultScreen.saveButton);
-
-      expect(containerOf(tester).read(savedVersesProvider), isEmpty);
-      await tester.tap(button);
-      await tester.pump();
-      expect(containerOf(tester).read(savedVersesProvider), [verse]);
-      expect(
-        tester.widget<AppIconButton>(button).icon,
-        Icons.bookmark_added_outlined,
-      );
-      expect(tester.widget<AppIconButton>(button).color, _light.primary);
-      expect(tester.widget<AppIconButton>(button).label, Strings.unsave);
-      final preferences = containerOf(tester).read(sharedPreferencesProvider);
-      expect(preferences.getString(PreferenceKeys.saved), contains(qifaAjuz));
-
-      await tester.tap(button);
-      await tester.pump();
-      expect(containerOf(tester).read(savedVersesProvider), isEmpty);
-      expect(
-        tester.widget<AppIconButton>(button).icon,
-        Icons.bookmark_border_outlined,
-      );
-    });
-
-    testWidgets('a kept verse is still kept the next time', (tester) async {
-      setScreen(tester, const Size(412, 2000));
-      await pumpApp(
-        tester,
-        stored: {
-          PreferenceKeys.saved:
-              '[{"sadr":"$qifaSadr","ajuz":"$qifaAjuz"},{"bad":1},7]',
-        },
-      );
-      expect(containerOf(tester).read(savedVersesProvider), [
-        const VerseText(qifaSadr, qifaAjuz),
-      ]);
-      await analyze(tester, qifaSadr, qifaAjuz);
-      expect(
-        tester.widget<AppIconButton>(find.byKey(ResultScreen.saveButton)).icon,
-        Icons.bookmark_added_outlined,
-      );
     });
   });
 

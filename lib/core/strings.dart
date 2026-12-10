@@ -21,8 +21,6 @@ abstract final class Strings {
   static const String analysisFailed = 'تعذّر وزن البيت.';
   static const String nothingToScan = 'ليس في ما كتبتَ حروف عربية تُوزن.';
   static const String share = 'مشاركة النتيجة';
-  static const String save = 'حفظ البيت';
-  static const String unsave = 'إزالة البيت من المحفوظات';
   static const String soundVerse = 'بيت سليم الوزن';
   static const String brokenVerse = 'في البيت كسر';
   static const String meterPrefix = 'البحر';
