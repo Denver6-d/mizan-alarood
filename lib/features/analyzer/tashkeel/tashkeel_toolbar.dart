@@ -1,34 +1,56 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
 import 'tashkeel_editor.dart';
 
-/// The row of diacritics shown above the keyboard while a verse is typed.
+/// The row of diacritics docked above the keyboard while a verse is typed:
+/// eight keys of equal width.
 class TashkeelToolbar extends StatelessWidget {
-  const TashkeelToolbar({super.key, required this.onMark});
+  const TashkeelToolbar({
+    super.key,
+    required this.onMark,
+    required this.active,
+  });
 
-  /// Called with the mark of the button that was tapped.
+  /// Called with the mark of the key that was tapped.
   final ValueChanged<TashkeelMark> onMark;
+
+  /// The marks the letter before the cursor carries: their keys are lit.
+  final Set<TashkeelMark> active;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     // Taps here belong to the text field: it keeps its focus and keyboard.
     return TextFieldTapRegion(
-      child: Material(
-        color: palette.surface2,
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: AppSizes.topBar,
-            child: Center(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x8),
+      child: Semantics(
+        container: true,
+        label: Strings.tashkeelToolbar,
+        child: Material(
+          color: palette.surface,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: palette.border, width: AppSizes.border),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: AppSizes.tashkeelKey,
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final mark in TashkeelMark.values)
-                      _MarkButton(mark: mark, onTap: () => onMark(mark)),
+                      Expanded(
+                        child: _MarkKey(
+                          mark: mark,
+                          active: active.contains(mark),
+                          onTap: () => onMark(mark),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -40,34 +62,37 @@ class TashkeelToolbar extends StatelessWidget {
   }
 }
 
-class _MarkButton extends StatelessWidget {
-  const _MarkButton({required this.mark, required this.onTap});
+class _MarkKey extends StatelessWidget {
+  const _MarkKey({
+    required this.mark,
+    required this.active,
+    required this.onTap,
+  });
 
   final TashkeelMark mark;
+  final bool active;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Semantics(
       button: true,
+      selected: active,
       label: mark.label,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4 / 2),
+      child: Ink(
+        color: active ? palette.primaryTint : null,
         child: InkWell(
           key: ValueKey(mark),
           onTap: onTap,
           canRequestFocus: false,
-          borderRadius: BorderRadius.circular(AppRadii.field),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: AppSizes.iconButton,
-              minHeight: AppSizes.iconButton,
-            ),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Text(mark.sample, style: context.typography.tashkeelKey),
+          child: Center(
+            child: Text(
+              mark.sample,
+              style: context.typography.tashkeelKey.colored(
+                active ? palette.primary : palette.text,
+              ),
             ),
           ),
         ),

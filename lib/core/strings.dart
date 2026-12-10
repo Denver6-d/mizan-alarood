@@ -5,12 +5,14 @@ abstract final class Strings {
 
   // الميزان
   static const String analyzerTab = 'الميزان';
+  static const String analyzerIntro =
+      'اكتب البيت مشكولاً لتعرف بحره وتقطيعه وقافيته.';
   static const String sadr = 'الصدر';
   static const String ajuz = 'العجز';
+  static const String sadrHint = 'اكتب الشطر الأول';
+  static const String ajuzHint = 'اكتب الشطر الثاني';
   static const String analyze = 'زِنِ البيت';
-  static const String trySample = 'جرّب بيتاً';
-  static const String sadrMissing = 'اكتب صدر البيت';
-  static const String ajuzMissing = 'اكتب عجز البيت';
+  static const String trySample = 'جرّب بيتاً مشهوراً';
   static const String tashkeelToolbar = 'شريط التشكيل';
 
   // النتيجة
@@ -48,6 +50,8 @@ abstract final class Strings {
 
   // آخر ما وزنت
   static const String history = 'آخر ما وزنت';
+  static const String historyEmpty =
+      'ستظهر هنا الأبيات التي تزنها، لتعود إليها بلمسة.';
   static const String delete = 'حذف';
   static const String cancel = 'إلغاء';
   static const String deleteEntryQuestion = 'أتحذف هذا البيت من السجل؟';

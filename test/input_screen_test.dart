@@ -5,7 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/strings.dart';
 import 'package:mizan_alarood/core/theme/app_theme.dart';
+import 'package:mizan_alarood/core/widgets/app_card.dart';
+import 'package:mizan_alarood/core/widgets/app_top_bar.dart';
+import 'package:mizan_alarood/core/widgets/buttons.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
+import 'package:mizan_alarood/features/analyzer/input/verse_draft.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/input/sample_verses.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_editor.dart';
 import 'package:mizan_alarood/features/analyzer/verse_text.dart';
@@ -16,6 +21,10 @@ import 'helpers.dart';
 String textOf(WidgetTester tester, Key field) =>
     tester.widget<TextField>(find.byKey(field)).controller!.text;
 
+extension<T extends Object> on T {
+  R let<R>(R Function(T value) convert) => convert(this);
+}
+
 void main() {
   testWidgets('the app is Arabic and right-to-left', (tester) async {
     await pumpApp(tester);
@@ -25,42 +34,120 @@ void main() {
     expect(find.text(Strings.analyzerTab), findsWidgets);
   });
 
-  testWidgets('the card has two labeled verse fields and the button', (
+  testWidgets('the header names the place and leads to the settings', (
     tester,
   ) async {
     await pumpApp(tester);
+    final title = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(PageHeader),
+        matching: find.text(Strings.analyzerTab),
+      ),
+    );
+    expect(title.style!.fontSize, 24);
+    expect(find.text(Strings.analyzerIntro), findsOneWidget);
+    final settings = tester.widget<AppIconButton>(
+      find.byKey(InputScreen.settingsButton),
+    );
+    expect(settings.icon, Icons.tune_outlined);
+    expect(tester.getSize(find.byKey(InputScreen.settingsButton)).width, 44);
+  });
+
+  testWidgets('one card holds the two halves, a line between them', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final card = find.byKey(InputScreen.verseCard);
+    for (final key in [InputScreen.sadrField, InputScreen.ajuzField]) {
+      expect(find.descendant(of: card, matching: find.byKey(key)), findsOne);
+    }
+    expect(
+      find.descendant(of: card, matching: find.byType(CardDivider)),
+      findsOneWidget,
+    );
     expect(find.text(Strings.sadr), findsOneWidget);
     expect(find.text(Strings.ajuz), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, Strings.analyze), findsOneWidget);
+    expect(find.text(Strings.sadrHint), findsOneWidget);
+    expect(find.text(Strings.ajuzHint), findsOneWidget);
 
     final field = tester.widget<TextField>(find.byKey(InputScreen.sadrField));
     expect(field.style!.fontFamily, AppFonts.verse);
     expect(field.style!.fontSize, 20);
-    expect(field.maxLines, greaterThan(1));
+    expect(field.style!.fontSize! * field.style!.height!, closeTo(34, 0.01));
+    expect(field.minLines, 2);
+    expect(field.decoration!.border, InputBorder.none);
+    expect(field.decoration!.hintStyle!.color, AppPalette.light.text3);
+    // Two lines of 34 at rest.
+    expect(tester.getSize(find.byKey(InputScreen.sadrField)).height, 68);
+  });
+
+  testWidgets('the label of the half being typed is in the primary color', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    Color? colorOf(Key label) =>
+        tester.widget<Text>(find.byKey(label)).style!.color;
+    expect(colorOf(InputScreen.sadrLabel), AppPalette.light.text2);
+    expect(colorOf(InputScreen.ajuzLabel), AppPalette.light.text2);
+
+    await tester.tap(find.byKey(InputScreen.ajuzField));
+    await tester.pumpAndSettle();
+    expect(colorOf(InputScreen.sadrLabel), AppPalette.light.text2);
+    expect(colorOf(InputScreen.ajuzLabel), AppPalette.light.primary);
+  });
+
+  testWidgets('the button is 52 high and the sample button is centered', (
+    tester,
+  ) async {
+    setScreen(tester, const Size(412, 915));
+    await pumpApp(tester);
+    final button = tester.getRect(find.byKey(InputScreen.analyzeButton));
+    expect(button.height, 52);
+    expect(button.left, 20);
+    expect(button.right, 412 - 20);
+    expect(
+      find.descendant(
+        of: find.byKey(InputScreen.analyzeButton),
+        matching: find.text(Strings.analyze),
+      ),
+      findsOneWidget,
+    );
+
+    final sample = find.byKey(InputScreen.sampleButton);
+    expect(tester.getCenter(sample).dx, 206);
+    expect(tester.widget<AppTextButton>(sample).icon, Icons.casino_outlined);
+    expect(
+      find.descendant(of: sample, matching: find.text(Strings.trySample)),
+      findsOneWidget,
+    );
   });
 
   group('empty fields', () {
-    testWidgets('both empty: an error under each, and no analysis', (
+    bool focused(WidgetTester tester, Key field) =>
+        tester.widget<TextField>(find.byKey(field)).focusNode!.hasFocus;
+
+    testWidgets('both empty: the first half takes the focus, no analysis', (
       tester,
     ) async {
       await pumpApp(tester);
       await tester.tap(find.byKey(InputScreen.analyzeButton));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.sadrMissing), findsOneWidget);
-      expect(find.text(Strings.ajuzMissing), findsOneWidget);
+      expect(focused(tester, InputScreen.sadrField), isTrue);
       expect(find.byType(InputScreen), findsOneWidget);
+      expect(find.byType(ResultScreen), findsNothing);
     });
 
-    testWidgets('only the second half missing', (tester) async {
+    testWidgets('only the second half missing: it takes the focus', (
+      tester,
+    ) async {
       await pumpApp(tester);
       await tester.enterText(find.byKey(InputScreen.sadrField), 'قِفَا نَبْكِ');
       await tester.tap(find.byKey(InputScreen.analyzeButton));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.sadrMissing), findsNothing);
-      expect(find.text(Strings.ajuzMissing), findsOneWidget);
-      expect(find.byType(InputScreen), findsOneWidget);
+      expect(focused(tester, InputScreen.ajuzField), isTrue);
+      expect(find.byType(ResultScreen), findsNothing);
     });
 
     testWidgets('spaces alone count as empty', (tester) async {
@@ -70,24 +157,33 @@ void main() {
       await tester.tap(find.byKey(InputScreen.analyzeButton));
       await tester.pumpAndSettle();
 
-      expect(find.text(Strings.sadrMissing), findsOneWidget);
-      expect(find.text(Strings.ajuzMissing), findsNothing);
-    });
-
-    testWidgets('an error goes away once the field is filled', (tester) async {
-      await pumpApp(tester);
-      await tester.tap(find.byKey(InputScreen.analyzeButton));
-      await tester.pumpAndSettle();
-      expect(find.text(Strings.sadrMissing), findsOneWidget);
-
-      await tester.tap(find.byKey(InputScreen.sampleButton));
-      await tester.pumpAndSettle();
-      expect(find.text(Strings.sadrMissing), findsNothing);
-      expect(find.text(Strings.ajuzMissing), findsNothing);
+      expect(focused(tester, InputScreen.sadrField), isTrue);
+      expect(find.byType(ResultScreen), findsNothing);
     });
   });
 
-  testWidgets('«جرّب بيتاً» fills both fields with a sample verse', (
+  testWidgets('a draft is put in the fields, the cursor where it asks', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    const verse = VerseText('قِفَا نَبْكِ من ذكرى', 'بِسِقْطِ اللِّوَى');
+    containerOf(tester)
+        .read(verseDraftProvider.notifier)
+        .show(VerseDraft.atWord(verse, half: 0, word: 2));
+    await tester.pumpAndSettle();
+
+    expect(textOf(tester, InputScreen.sadrField), verse.sadr);
+    expect(textOf(tester, InputScreen.ajuzField), verse.ajuz);
+    final field = tester.widget<TextField>(find.byKey(InputScreen.sadrField));
+    expect(field.focusNode!.hasFocus, isTrue);
+    // Right after the first letter of «من».
+    final cursor = field.controller!.selection.baseOffset;
+    expect(verse.sadr.substring(cursor - 1, cursor + 1), 'من');
+    expect(containerOf(tester).read(verseDraftProvider), isNull);
+    expect(find.byType(TashkeelToolbar), findsOneWidget);
+  });
+
+  testWidgets('«جرّب بيتاً مشهوراً» fills both fields with a sample verse', (
     tester,
   ) async {
     await pumpApp(
@@ -129,7 +225,7 @@ void main() {
       expect(find.byType(TashkeelToolbar), findsNothing);
     });
 
-    testWidgets('has eight labeled buttons of at least 44 by 44', (
+    testWidgets('has eight labeled keys of equal width, 48 high', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -137,15 +233,82 @@ void main() {
       await tester.tap(find.byKey(InputScreen.sadrField));
       await tester.pumpAndSettle();
 
+      expect(TashkeelMark.values, hasLength(8));
       for (final mark in TashkeelMark.values) {
         final button = find.byKey(ValueKey(mark));
         expect(button, findsOneWidget);
         final size = tester.getSize(button);
-        expect(size.width, greaterThanOrEqualTo(44), reason: mark.label);
-        expect(size.height, greaterThanOrEqualTo(44), reason: mark.label);
+        expect(size.width, 800 / 8, reason: mark.label);
+        expect(size.height, 48, reason: mark.label);
         expect(find.bySemanticsLabel(mark.label), findsOneWidget);
+        final text = tester.widget<Text>(
+          find.descendant(of: button, matching: find.byType(Text)),
+        );
+        expect(text.style!.fontFamily, AppFonts.verse);
+        expect(text.style!.fontSize, 26);
       }
+      final toolbar = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(TashkeelToolbar),
+          matching: find.byType(Material),
+        ),
+      );
+      expect(toolbar.color, AppPalette.light.surface);
       semantics.dispose();
+    });
+
+    testWidgets('lights the keys of the marks the letter carries', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byKey(InputScreen.sadrField));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(InputScreen.sadrField), 'مد');
+
+      Color? background(TashkeelMark mark) => tester
+          .widget<Ink>(
+            find.ancestor(
+              of: find.byKey(ValueKey(mark)),
+              matching: find.byType(Ink),
+            ),
+          )
+          .decoration
+          ?.let((decoration) => (decoration as BoxDecoration).color);
+      Color? foreground(TashkeelMark mark) => tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(ValueKey(mark)),
+              matching: find.byType(Text),
+            ),
+          )
+          .style!
+          .color;
+
+      for (final mark in TashkeelMark.values) {
+        expect(background(mark), isNull, reason: mark.label);
+        expect(foreground(mark), AppPalette.light.text, reason: mark.label);
+      }
+
+      await tester.tap(find.byKey(const ValueKey(TashkeelMark.shadda)));
+      await tester.pump();
+      expect(background(TashkeelMark.shadda), AppPalette.light.primaryTint);
+      expect(foreground(TashkeelMark.shadda), AppPalette.light.primary);
+      expect(background(TashkeelMark.fatha), isNull);
+
+      // A haraka beside the shadda: both keys are lit.
+      await tester.tap(find.byKey(const ValueKey(TashkeelMark.fatha)));
+      await tester.pump();
+      expect(background(TashkeelMark.shadda), AppPalette.light.primaryTint);
+      expect(background(TashkeelMark.fatha), AppPalette.light.primaryTint);
+      expect(background(TashkeelMark.damma), isNull);
+
+      // The cursor moves to a bare letter: nothing is lit.
+      final field = tester.widget<TextField>(find.byKey(InputScreen.sadrField));
+      field.controller!.selection = const TextSelection.collapsed(offset: 1);
+      await tester.pump();
+      for (final mark in TashkeelMark.values) {
+        expect(background(mark), isNull, reason: mark.label);
+      }
     });
 
     testWidgets('puts the mark on the letter before the cursor', (

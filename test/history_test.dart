@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/storage/preferences.dart';
 import 'package:mizan_alarood/core/strings.dart';
+import 'package:mizan_alarood/core/theme/app_theme.dart';
+import 'package:mizan_alarood/core/widgets/app_card.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/history/history.dart';
@@ -158,9 +160,78 @@ void main() {
   });
 
   group('«آخر ما وزنت»', () {
-    testWidgets('is absent until a verse is analyzed', (tester) async {
+    testWidgets('says what will be here until a verse is analyzed', (
+      tester,
+    ) async {
       await pumpApp(tester);
-      expect(find.text(Strings.history), findsNothing);
+      expect(find.text(Strings.history), findsOneWidget);
+      final empty = find.byKey(HistorySection.emptyState);
+      expect(empty, findsOneWidget);
+      expect(empty, findsWidgets);
+      expect(tester.widget(empty), isA<DashedCard>());
+      final text = tester.widget<Text>(find.text(Strings.historyEmpty));
+      expect(text.textAlign, TextAlign.center);
+      expect(text.style!.fontSize, 14);
+      expect(text.style!.color, AppPalette.light.text2);
+    });
+
+    testWidgets('a row is at least 48 high: the verse, then what was found', (
+      tester,
+    ) async {
+      setScreen(tester, const Size(412, 2000));
+      await pumpApp(
+        tester,
+        stored: {
+          PreferenceKeys.history: stored([
+            const HistoryEntry(
+              sadr: qifaSadr,
+              ajuz: qifaAjuz,
+              headline: 'الطويل',
+              fits: true,
+            ),
+            entry(1, headline: 'البسيط'),
+            const HistoryEntry(
+              sadr: brokenSadr,
+              ajuz: qifaAjuz,
+              headline: 'مكسور',
+              fits: false,
+            ),
+          ]),
+        },
+      );
+      expect(find.byKey(HistorySection.emptyState), findsNothing);
+      final rows = find.descendant(
+        of: find.byType(RowsCard),
+        matching: find.byType(Dismissible),
+      );
+      expect(rows, findsNWidgets(3));
+      for (final row in rows.evaluate()) {
+        expect(row.size!.height, greaterThanOrEqualTo(48));
+      }
+      expect(
+        find.descendant(
+          of: find.byType(RowsCard),
+          matching: find.byType(CardDivider),
+        ),
+        findsNWidgets(2),
+      );
+
+      final verse = tester.widget<Text>(find.text(qifaSadr));
+      expect(verse.style!.fontFamily, AppFonts.verse);
+      expect(verse.style!.fontSize, 19);
+      final meter = tester.widget<Text>(find.text('الطويل'));
+      expect(meter.style!.fontSize, 12);
+      expect(meter.style!.color, AppPalette.light.text2);
+      // In Arabic the end of the row is its left side.
+      expect(
+        tester.getCenter(find.text('الطويل')).dx,
+        lessThan(tester.getCenter(find.text(qifaSadr)).dx),
+      );
+      // Only what is broken takes a color.
+      expect(
+        tester.widget<Text>(find.text('مكسور')).style!.color,
+        AppPalette.light.danger,
+      );
     });
 
     testWidgets('an analyzed verse appears with its meter', (tester) async {

@@ -101,13 +101,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(AppBottomBar), findsOneWidget);
 
-        // Both errors under their fields.
-        await tester.enterText(find.byKey(InputScreen.sadrField), '');
-        await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
-        await tester.tap(find.byKey(InputScreen.analyzeButton));
+        // With no history: the empty state.
+        containerOf(tester).read(historyProvider.notifier).clear();
         await tester.pumpAndSettle();
-        expect(find.text(Strings.ajuzMissing), findsOneWidget);
-        await sweep(tester, 'input with errors');
+        expect(find.text(Strings.historyEmpty), findsOneWidget);
+        await sweep(tester, 'input with no history');
       });
 
       testWidgets('result of a verse that fits: $where', (tester) async {

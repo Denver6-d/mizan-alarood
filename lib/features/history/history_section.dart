@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/pill.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/texts.dart';
 import 'history.dart';
 
-/// «آخر ما وزنت»: the verses analyzed last. Shows nothing while there are
-/// none.
+/// «آخر ما وزنت»: the verses analyzed last, or a word on what will be here.
 class HistorySection extends ConsumerWidget {
   const HistorySection({super.key});
+
+  static const Key emptyState = Key('history-empty');
 
   static Key rowKey(HistoryEntry entry) =>
       ValueKey('history-${entry.sadr}|${entry.ajuz}');
@@ -19,36 +22,38 @@ class HistorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(historyProvider);
-    if (entries.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionTitle(Strings.history),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final (index, entry) in entries.indexed) ...[
-                if (index > 0) const Divider(),
-                _HistoryRow(
-                  key: HistorySection.rowKey(entry),
-                  entry: entry,
-                  onOpen: () =>
-                      context.push(AppRoutes.result(entry.sadr, entry.ajuz)),
-                  onDelete: () =>
-                      ref.read(historyProvider.notifier).remove(entry),
+    return Section(
+      title: Strings.history,
+      child: entries.isEmpty
+          ? DashedCard(
+              key: emptyState,
+              child: Text(
+                Strings.historyEmpty,
+                textAlign: TextAlign.center,
+                style: context.typography.bodySmall.colored(
+                  context.palette.text2,
                 ),
+              ),
+            )
+          : RowsCard(
+              rows: [
+                for (final entry in entries)
+                  _HistoryRow(
+                    key: HistorySection.rowKey(entry),
+                    entry: entry,
+                    onOpen: () =>
+                        context.push(AppRoutes.result(entry.sadr, entry.ajuz)),
+                    onDelete: () =>
+                        ref.read(historyProvider.notifier).remove(entry),
+                  ),
               ],
-            ],
-          ),
-        ),
-      ],
+            ),
     );
   }
 }
 
-/// One verse: its first half and what was found. Swiping it away or holding
-/// it deletes it.
+/// One verse: its first half, and what was found at the end of the row.
+/// Swiping it away or holding it deletes it.
 class _HistoryRow extends StatelessWidget {
   const _HistoryRow({
     super.key,
@@ -62,35 +67,25 @@ class _HistoryRow extends StatelessWidget {
   final VoidCallback onDelete;
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: const Text(Strings.deleteEntryQuestion),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(Strings.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(Strings.delete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDestructive(
+      context,
+      question: Strings.deleteEntryQuestion,
+      confirmLabel: Strings.delete,
     );
-    if (confirmed ?? false) onDelete();
+    if (confirmed) onDelete();
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final typography = context.typography;
     return Dismissible(
       key: ValueKey('dismiss-${entry.sadr}|${entry.ajuz}'),
       onDismissed: (_) => onDelete(),
       background: ColoredBox(
         color: palette.dangerTint,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.card),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -107,7 +102,7 @@ class _HistoryRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: AppSizes.listRow),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.x16,
+              horizontal: AppSpacing.card,
               vertical: AppSpacing.x8,
             ),
             child: Row(
@@ -115,15 +110,18 @@ class _HistoryRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     entry.sadr,
-                    style: context.typography.verseList,
+                    style: typography.verseList,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.x8),
-                Pill(
+                const SizedBox(width: AppSpacing.x12),
+                Text(
                   entry.headline,
-                  tone: entry.fits ? PillTone.primary : PillTone.error,
+                  // Only what is broken takes a color.
+                  style: typography.caption.colored(
+                    entry.fits ? palette.text2 : palette.danger,
+                  ),
                 ),
               ],
             ),

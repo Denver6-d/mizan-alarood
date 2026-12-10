@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/pill.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/page_scroll.dart';
 import '../../history/history_section.dart';
 import '../tashkeel/tashkeel_editor.dart';
 import '../tashkeel/tashkeel_toolbar.dart';
 import 'sample_verses.dart';
+import 'verse_draft.dart';
 
 /// الميزان: where a verse is typed and sent to be analyzed.
 class InputScreen extends ConsumerStatefulWidget {
@@ -17,6 +21,9 @@ class InputScreen extends ConsumerStatefulWidget {
 
   static const Key sadrField = Key('sadr-field');
   static const Key ajuzField = Key('ajuz-field');
+  static const Key sadrLabel = Key('sadr-label');
+  static const Key ajuzLabel = Key('ajuz-label');
+  static const Key verseCard = Key('verse-fields');
   static const Key analyzeButton = Key('analyze-button');
   static const Key sampleButton = Key('sample-button');
   static const Key settingsButton = Key('settings-button');
@@ -30,14 +37,13 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   final _ajuz = TextEditingController();
   final _sadrFocus = FocusNode();
   final _ajuzFocus = FocusNode();
-  String? _sadrError;
-  String? _ajuzError;
 
   @override
   void initState() {
     super.initState();
-    _sadrFocus.addListener(_onFocusChanged);
-    _ajuzFocus.addListener(_onFocusChanged);
+    for (final Listenable source in [_sadrFocus, _ajuzFocus, _sadr, _ajuz]) {
+      source.addListener(_refresh);
+    }
   }
 
   @override
@@ -49,7 +55,8 @@ class _InputScreenState extends ConsumerState<InputScreen> {
     super.dispose();
   }
 
-  void _onFocusChanged() => setState(() {});
+  /// The focus, the text or the cursor moved: the toolbar follows.
+  void _refresh() => setState(() {});
 
   /// The verse field being typed in, if any.
   TextEditingController? get _active {
@@ -71,127 +78,126 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   void _fillWithSample() {
     final samples = ref.read(sampleVersesProvider);
     final verse = samples[ref.read(randomProvider).nextInt(samples.length)];
-    setState(() {
-      _sadr.text = verse.sadr;
-      _ajuz.text = verse.ajuz;
-      _sadrError = null;
-      _ajuzError = null;
+    _sadr.text = verse.sadr;
+    _ajuz.text = verse.ajuz;
+  }
+
+  /// Puts [draft] in the fields, with the cursor where it asks.
+  void _showDraft(VerseDraft draft) {
+    _sadr.text = draft.verse.sadr;
+    _ajuz.text = draft.verse.ajuz;
+    final field = draft.half == 0 ? _sadr : _ajuz;
+    final focus = draft.half == 0 ? _sadrFocus : _ajuzFocus;
+    field.selection = TextSelection.collapsed(
+      offset: draft.cursor.clamp(0, field.text.length),
+    );
+    // The screen that asked may still be on top: the focus is taken once it
+    // has left.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) focus.requestFocus();
     });
   }
 
   void _submit() {
     final sadr = _sadr.text.trim();
     final ajuz = _ajuz.text.trim();
-    setState(() {
-      _sadrError = sadr.isEmpty ? Strings.sadrMissing : null;
-      _ajuzError = ajuz.isEmpty ? Strings.ajuzMissing : null;
-    });
-    if (sadr.isEmpty || ajuz.isEmpty) return;
+    // A half that is still to be written takes the focus.
+    if (sadr.isEmpty) return _sadrFocus.requestFocus();
+    if (ajuz.isEmpty) return _ajuzFocus.requestFocus();
     FocusScope.of(context).unfocus();
     context.push(AppRoutes.result(sadr, ajuz));
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(verseDraftProvider, (_, draft) {
+      if (draft == null) return;
+      _showDraft(draft);
+      ref.read(verseDraftProvider.notifier).clear();
+    });
+
+    final active = _active;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(Strings.analyzerTab),
-        actions: [
-          IconButton(
-            key: InputScreen.settingsButton,
-            tooltip: Strings.settings,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push(AppRoutes.settings),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ContentList(
-              children: [
-                _VerseCard(
-                  sadr: _sadr,
-                  ajuz: _ajuz,
-                  sadrFocus: _sadrFocus,
-                  ajuzFocus: _ajuzFocus,
-                  sadrError: _sadrError,
-                  ajuzError: _ajuzError,
-                  onSubmit: _submit,
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    key: InputScreen.sampleButton,
-                    onPressed: _fillWithSample,
-                    icon: const Icon(Icons.auto_awesome_outlined),
-                    label: const Text(Strings.trySample),
-                  ),
-                ),
-                const HistorySection(),
-              ],
-            ),
-          ),
-          if (_active != null) TashkeelToolbar(onMark: _applyMark),
-        ],
-      ),
-    );
-  }
-}
-
-/// The card with the two halves and the button.
-class _VerseCard extends StatelessWidget {
-  const _VerseCard({
-    required this.sadr,
-    required this.ajuz,
-    required this.sadrFocus,
-    required this.ajuzFocus,
-    required this.sadrError,
-    required this.ajuzError,
-    required this.onSubmit,
-  });
-
-  final TextEditingController sadr;
-  final TextEditingController ajuz;
-  final FocusNode sadrFocus;
-  final FocusNode ajuzFocus;
-  final String? sadrError;
-  final String? ajuzError;
-  final VoidCallback onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.x16),
+      body: SafeArea(
+        bottom: false,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _HalfField(
-              fieldKey: InputScreen.sadrField,
-              label: Strings.sadr,
-              controller: sadr,
-              focusNode: sadrFocus,
-              error: sadrError,
-              action: TextInputAction.next,
-              onSubmitted: (_) => ajuzFocus.requestFocus(),
+            Expanded(
+              child: PageScroll(
+                top: 0,
+                children: [
+                  PageHeader(
+                    title: Strings.analyzerTab,
+                    action: AppIconButton(
+                      key: InputScreen.settingsButton,
+                      icon: Icons.tune_outlined,
+                      label: Strings.settings,
+                      onPressed: () => context.push(AppRoutes.settings),
+                    ),
+                  ),
+                  Text(
+                    Strings.analyzerIntro,
+                    style: context.typography.bodySmall.colored(
+                      context.palette.text2,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.x20),
+                  AppCard(
+                    key: InputScreen.verseCard,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _HalfField(
+                          fieldKey: InputScreen.sadrField,
+                          labelKey: InputScreen.sadrLabel,
+                          label: Strings.sadr,
+                          hint: Strings.sadrHint,
+                          controller: _sadr,
+                          focusNode: _sadrFocus,
+                          action: TextInputAction.next,
+                          onSubmitted: (_) => _ajuzFocus.requestFocus(),
+                        ),
+                        const CardDivider(),
+                        _HalfField(
+                          fieldKey: InputScreen.ajuzField,
+                          labelKey: InputScreen.ajuzLabel,
+                          label: Strings.ajuz,
+                          hint: Strings.ajuzHint,
+                          controller: _ajuz,
+                          focusNode: _ajuzFocus,
+                          action: TextInputAction.done,
+                          onSubmitted: (_) => _submit(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.stack),
+                  PrimaryButton(
+                    key: InputScreen.analyzeButton,
+                    label: Strings.analyze,
+                    onPressed: _submit,
+                  ),
+                  const SizedBox(height: AppSpacing.stack),
+                  Center(
+                    child: AppTextButton(
+                      key: InputScreen.sampleButton,
+                      icon: Icons.casino_outlined,
+                      label: Strings.trySample,
+                      onPressed: _fillWithSample,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                  const HistorySection(),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.x16),
-            _HalfField(
-              fieldKey: InputScreen.ajuzField,
-              label: Strings.ajuz,
-              controller: ajuz,
-              focusNode: ajuzFocus,
-              error: ajuzError,
-              action: TextInputAction.done,
-              onSubmitted: (_) => onSubmit(),
-            ),
-            const SizedBox(height: AppSpacing.x16),
-            FilledButton(
-              key: InputScreen.analyzeButton,
-              onPressed: onSubmit,
-              child: const Text(Strings.analyze),
-            ),
+            if (active != null)
+              TashkeelToolbar(
+                onMark: _applyMark,
+                active: active.selection.isValid
+                    ? TashkeelEditor.marksAt(active.text, active.selection.end)
+                    : const {},
+              ),
           ],
         ),
       ),
@@ -199,43 +205,70 @@ class _VerseCard extends StatelessWidget {
   }
 }
 
-/// One half of the verse: a labeled field that grows with its text.
+/// One half of the verse: its name above a field with no border.
 class _HalfField extends StatelessWidget {
   const _HalfField({
     required this.fieldKey,
+    required this.labelKey,
     required this.label,
+    required this.hint,
     required this.controller,
     required this.focusNode,
-    required this.error,
     required this.action,
     required this.onSubmitted,
   });
 
   final Key fieldKey;
+  final Key labelKey;
   final String label;
+  final String hint;
   final TextEditingController controller;
   final FocusNode focusNode;
-  final String? error;
   final TextInputAction action;
   final ValueChanged<String> onSubmitted;
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      key: fieldKey,
-      controller: controller,
-      focusNode: focusNode,
-      style: context.typography.verseInput,
-      textDirection: TextDirection.rtl,
-      minLines: 1,
-      maxLines: 3,
-      keyboardType: TextInputType.text,
-      textInputAction: action,
-      onSubmitted: onSubmitted,
-      decoration: InputDecoration(
-        labelText: label,
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        errorText: error,
+    final palette = context.palette;
+    final typography = context.typography;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: focusNode.requestFocus,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              label,
+              key: labelKey,
+              style: typography.label.colored(
+                focusNode.hasFocus ? palette.primary : palette.text2,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.x4),
+            TextField(
+              key: fieldKey,
+              controller: controller,
+              focusNode: focusNode,
+              style: typography.verseInput,
+              cursorColor: palette.primary,
+              // Two lines at rest; a long half may take more.
+              minLines: 2,
+              maxLines: 4,
+              keyboardType: TextInputType.text,
+              textInputAction: action,
+              onSubmitted: onSubmitted,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                border: InputBorder.none,
+                hintText: hint,
+                hintStyle: typography.verseInput.colored(palette.text3),
+                hintMaxLines: 1,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/core/theme/font_licenses.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/history/history.dart';
+import 'package:mizan_alarood/features/history/history_section.dart';
 import 'package:mizan_alarood/features/settings/settings_screen.dart';
 import 'package:mizan_alarood/features/settings/theme_mode.dart';
 
@@ -124,7 +125,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text(Strings.history), findsNothing);
+      expect(find.byKey(HistorySection.emptyState), findsOneWidget);
     });
 
     testWidgets('is disabled when there is nothing to clear', (tester) async {

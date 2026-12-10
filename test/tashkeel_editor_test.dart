@@ -257,4 +257,55 @@ void main() {
     expect(edit.text, 'ق$fathaد$shadda$fathaم$fatha');
     expect(edit.cursor, edit.text.length);
   });
+  group('marksAt', () {
+    final fatha = TashkeelMark.fatha.char;
+    final shadda = TashkeelMark.shadda.char;
+    final kasratan = TashkeelMark.kasratan.char;
+
+    test('a bare letter carries none', () {
+      expect(TashkeelEditor.marksAt('مد', 2), isEmpty);
+      expect(TashkeelEditor.marksAt('مد', 1), isEmpty);
+    });
+
+    test('names the marks of the letter before the cursor', () {
+      final text = 'مَد$shadda$fatha';
+      expect(TashkeelEditor.marksAt(text, text.length), {
+        TashkeelMark.shadda,
+        TashkeelMark.fatha,
+      });
+      expect(TashkeelEditor.marksAt('كتابٍ'.replaceAll('ٍ', kasratan), 5), {
+        TashkeelMark.kasratan,
+      });
+    });
+
+    test('wherever the cursor stands among those marks', () {
+      final text = 'مد$shadda$fatha';
+      for (final cursor in [2, 3, 4]) {
+        expect(TashkeelEditor.marksAt(text, cursor), {
+          TashkeelMark.shadda,
+          TashkeelMark.fatha,
+        }, reason: 'cursor at $cursor');
+      }
+      // Before the letter itself: the marks are those of the one before.
+      expect(TashkeelEditor.marksAt(text, 1), isEmpty);
+    });
+
+    test('is empty with no Arabic letter before the cursor', () {
+      expect(TashkeelEditor.marksAt('', 0), isEmpty);
+      expect(TashkeelEditor.marksAt('مد', 0), isEmpty);
+      expect(TashkeelEditor.marksAt('ab', 2), isEmpty);
+      expect(TashkeelEditor.marksAt('مد ', 3), isEmpty);
+      expect(TashkeelEditor.marksAt('مد', 9), isEmpty);
+      expect(TashkeelEditor.marksAt('مد', -1), isEmpty);
+    });
+
+    test('agrees with what apply() has just written', () {
+      for (final mark in TashkeelMark.values) {
+        final edit = TashkeelEditor.apply('مد', 2, mark);
+        expect(TashkeelEditor.marksAt(edit.text, edit.cursor), {
+          mark,
+        }, reason: mark.label);
+      }
+    });
+  });
 }

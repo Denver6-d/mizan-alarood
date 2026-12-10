@@ -103,6 +103,26 @@ abstract final class TashkeelEditor {
     );
   }
 
+  /// The marks the letter before [cursor] carries in [text]: the ones a
+  /// toolbar shows as on. Empty when no Arabic letter stands there.
+  static Set<TashkeelMark> marksAt(String text, int cursor) {
+    if (cursor < 0 || cursor > text.length) return const {};
+    var start = cursor;
+    while (start > 0 && _isMark(text.codeUnitAt(start - 1))) {
+      start--;
+    }
+    if (start == 0 || !_isLetter(text.codeUnitAt(start - 1))) return const {};
+    var end = cursor;
+    while (end < text.length && _isMark(text.codeUnitAt(end))) {
+      end++;
+    }
+    final units = text.substring(start, end).codeUnits;
+    return {
+      for (final mark in TashkeelMark.values)
+        if (units.contains(mark.codeUnit)) mark,
+    };
+  }
+
   /// A letter that can carry a mark.
   static bool _isLetter(int unit) =>
       (unit >= 0x0621 && unit <= 0x063A) ||
