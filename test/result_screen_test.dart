@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/storage/preferences.dart';
@@ -288,6 +289,86 @@ void main() {
       findsNothing,
     );
     expect(find.text(Strings.brokenFoot), findsOneWidget);
+  });
+
+  testWidgets('the symbols keep their order inside the Arabic sentence', (
+    tester,
+  ) async {
+    for (final width in [412.0, 360.0]) {
+      setScreen(tester, Size(width, 2000));
+      await pumpApp(tester);
+      await analyze(tester, brokenSadr, qifaAjuz);
+      final card = find.byType(BreakCard);
+
+      // Each run is a left-to-right island in mono, its glyphs from left to
+      // right in the order they are written.
+      final expected = find.descendant(of: card, matching: find.text('//0/0'));
+      final found = find.descendant(of: card, matching: find.text('///0'));
+      for (final run in [expected, found]) {
+        expect(run, findsOneWidget);
+        expect(
+          tester.widget<MonoText>(
+            find.ancestor(of: run, matching: find.byType(MonoText)),
+          ),
+          isNotNull,
+        );
+        expect(Directionality.of(tester.element(run)), TextDirection.ltr);
+        expect(tester.widget<Text>(run).style!.fontFamily, AppFonts.mono);
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: run, matching: find.byType(RichText)),
+        );
+        final text = paragraph.text.toPlainText();
+        var previous = double.negativeInfinity;
+        for (var i = 0; i < text.length; i++) {
+          final x = paragraph
+              .getOffsetForCaret(TextPosition(offset: i), Rect.zero)
+              .dx;
+          expect(x, greaterThan(previous), reason: '"$text" at $i, $width');
+          previous = x;
+        }
+      }
+
+      // The sentence reads in its order, right to left and line by line:
+      // the foot, what it expects, what the verse has, then what is wrong.
+      final sentence = tester.renderObject<RenderParagraph>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is RichText &&
+              widget.text.toPlainText().contains('«فعولن»'),
+        ),
+      );
+      final plain = sentence.text.toPlainText();
+      Rect textRect(String part) {
+        final start = plain.indexOf(part);
+        expect(start, isNonNegative, reason: part);
+        final boxes = sentence.getBoxesForSelection(
+          TextSelection(baseOffset: start, extentOffset: start + part.length),
+        );
+        final box = boxes.first.toRect();
+        return box.shift(sentence.localToGlobal(Offset.zero));
+      }
+
+      final order = [
+        ('«فعولن»', textRect('«فعولن»')),
+        ('//0/0', tester.getRect(expected)),
+        ('البيت', textRect('البيت')),
+        ('///0', tester.getRect(found)),
+        ('ناقص', textRect('ناقص')),
+      ];
+      for (var i = 1; i < order.length; i++) {
+        final (beforeName, before) = order[i - 1];
+        final (afterName, after) = order[i];
+        final sameLine = (before.center.dy - after.center.dy).abs() < 8;
+        expect(
+          sameLine
+              ? before.left >= after.right - 0.5
+              : before.center.dy < after.center.dy,
+          isTrue,
+          reason: '$beforeName comes before $afterName at $width',
+        );
+      }
+      await goBack(tester);
+    }
   });
 
   testWidgets('tapping a foot highlights the words it spans', (tester) async {
@@ -751,6 +832,9 @@ void main() {
       await tester.pump();
       expect(shared.single, contains('في البيت كسر · أقرب بحر: الطويل'));
       expect(shared.single, contains('الصدر · كلمة «حَبِبٍ»'));
+      // The symbols keep their order wherever the text is pasted.
+      expect(shared.single, contains('(\u2066//0/0\u2069)'));
+      expect(shared.single, contains('(\u2066///0\u2069)'));
     });
 
     testWidgets('the bookmark keeps the verse, and lets go of it', (

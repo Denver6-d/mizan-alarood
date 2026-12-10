@@ -142,9 +142,11 @@ void main() {
       expect(mismatch.footName, 'فعولن');
       expect(mismatch.expectedSymbols, '//0/0');
       expect(mismatch.actualSymbols, '///0');
+      // Each run of symbols is isolated from the Arabic around it.
       expect(
         mismatch.sentence,
-        'ينتظر الوزن هنا «فعولن» (//0/0)، والذي في البيت (///0): ساكن ناقص.',
+        'ينتظر الوزن هنا «فعولن» (\u2066//0/0\u2069)، '
+        'والذي في البيت (\u2066///0\u2069): ساكن ناقص.',
       );
       expect(mismatch.sentence.replaceAll('0', ''), isNot(matches(_latin)));
     });

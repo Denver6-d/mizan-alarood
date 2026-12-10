@@ -2,6 +2,7 @@
 /// engine, only of these.
 library;
 
+import '../../../core/arabic_text.dart';
 import '../../../core/prosody_words.dart';
 import '../../../core/strings.dart';
 
@@ -151,10 +152,13 @@ class MismatchView {
   /// The heading of the explanation: الصدر · كلمة «...».
   String get title => '$halfTitle${Strings.dot}${Strings.wordLabel} «$word»';
 
-  /// The break in one sentence, for where symbols cannot be set apart.
+  /// The break in one sentence of plain text: what is read out and what is
+  /// shared. Each run of symbols is isolated, so that it keeps its order
+  /// inside the Arabic.
   String get sentence =>
-      '${Strings.expectedHere} «$footName» ($expectedSymbols)، '
-      '${Strings.foundHere} (${actualSymbols.isEmpty ? Strings.noLetters : actualSymbols}): '
+      '${Strings.expectedHere} «$footName» (${ltrIsolate(expectedSymbols)})، '
+      '${Strings.foundHere} '
+      '(${actualSymbols.isEmpty ? Strings.noLetters : ltrIsolate(actualSymbols)}): '
       '$kind.';
 }
 

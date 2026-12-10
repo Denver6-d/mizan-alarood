@@ -254,15 +254,14 @@ class BreakCard extends StatelessWidget {
     final palette = context.palette;
     final typography = context.typography;
     final body = typography.bodySmall;
+    // Each run of symbols is a left-to-right island of its own, set exactly
+    // as in the cells: the Arabic around it cannot reorder it.
     InlineSpan symbols(String value) => WidgetSpan(
       alignment: PlaceholderAlignment.middle,
       child: Padding(
         // A gap before the symbols; the comma after them stands close.
         padding: const EdgeInsetsDirectional.only(start: AppSpacing.x4),
-        child: MonoText(
-          value.isEmpty ? Strings.noLetters : value,
-          color: palette.text,
-        ),
+        child: MonoText(value.isEmpty ? Strings.noLetters : value),
       ),
     );
     return DecoratedBox(
