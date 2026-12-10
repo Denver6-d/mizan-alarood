@@ -29,9 +29,11 @@ export 'src/meter_matcher.dart'
 export 'src/meters/change.dart';
 export 'src/meters/foot.dart';
 export 'src/meters/meter.dart';
+export 'src/meters/meter_patterns.dart';
 export 'src/meters/meters.dart' show meters;
 export 'src/missing_tashkeel.dart' show missingTashkeelWords;
 export 'src/model.dart';
+export 'src/meters/pattern_index.dart' show PatternRole;
 export 'src/normalizer.dart' show normalizeArabic;
 export 'src/sample_verses.dart';
 export 'src/qafiya.dart'
