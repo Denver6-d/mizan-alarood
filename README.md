@@ -6,21 +6,30 @@ theme. It needs no account and no network.
 
 ## The app
 
-- **الميزان** - type the two halves of a verse and tap «زِنِ البيت». A
-  toolbar of diacritics sits above the keyboard while a half is being typed.
-  «جرّب بيتاً» fills in a well-known verse, and «آخر ما وزنت» keeps the last
-  twenty verses on the device.
-- **النتيجة** - the meter, its form, the عروض and the ضرب, and whether the
-  verse is مصرّع; the feet of each half with their changes (tap a foot to see
-  the words it covers); the ʿarūḍī writing; the قافية and its letters; and
-  notes on every reading the analysis had to choose. A broken verse shows the
-  nearest meter, the word where it breaks, and what is wrong there.
-- **البحور** - the sixteen meters. Each page shows the forms of the meter,
-  each عروض with its أضرب, and what every foot may become, all generated from
-  the engine's tables, with the mnemonic verse of the meter, from the poem
-  of صفي الدين الحلي.
-- **الإعدادات** - theme (system, light, dark), clearing the history, and the
-  licenses of the bundled fonts.
+- **الميزان** - type the two halves of a verse and tap «زِنِ البيت». A bar
+  of eight diacritics is docked above the keyboard while a half is being
+  typed; the keys of the marks the letter before the cursor carries are lit.
+  «جرّب بيتاً مشهوراً» fills in a well-known verse, and «آخر ما وزنت» keeps
+  the last twenty verses on the device.
+- **النتيجة** - one of three states:
+  - a verse that fits: the meter, its form, the عروض and the ضرب, and
+    whether the verse is مصرّع; the feet of each half with their changes (tap
+    a foot to see the words it covers); the ʿarūḍī writing; the قافية row by
+    row; and notes on every reading the analysis had to choose. If a few
+    words lack tashkeel, a banner names them;
+  - a broken verse: the nearest meter, which half is sound, and for each
+    broken half the word where it breaks and what the meter expects there;
+  - a verse that has to be vowelled first: when more than 40% of its words
+    lack tashkeel, or when it fits no meter and any word does. The bare words
+    are marked, and «أكمل التشكيل» goes back to the input with the cursor in
+    the first of them.
+- **البحور** - the sixteen meters, the eight most used first, with a search
+  by name or by foot. Each page shows the mnemonic verse of the meter, from
+  the poem of صفي الدين الحلي, the feet of a half, each عروض with its أضرب,
+  and what every foot of the حشو may become, all generated from the engine's
+  tables.
+- **الإعدادات** - theme (system, light, dark), clearing the history, the
+  version, the licenses of the bundled fonts and the privacy policy.
 
 ### Running it
 
@@ -30,22 +39,36 @@ flutter devices          # find the id of your phone
 flutter run -d <id>
 ```
 
-Fonts are bundled, not downloaded: Amiri for verses and IBM Plex Sans Arabic
-for the interface, both under the SIL Open Font License (`assets/fonts/`).
+Fonts are bundled, not downloaded: Amiri for verses, IBM Plex Sans Arabic
+for the interface and IBM Plex Mono for the symbols, all under the SIL Open
+Font License (`assets/fonts/`).
+
+### The design
+
+Every color, text style, gap, radius and size is a token in
+`lib/core/theme/app_theme.dart`; the widgets name none of their own. A color
+means one thing: the danger color marks what is broken, the warn color a
+zihaf, an illa or missing tashkeel, and what is sound has no color. Nothing
+casts a shadow but the thumb of the segmented control. The shared pieces the
+screens are built from (cards, buttons, the top and bottom bars, the
+segmented control, the search field) are in `lib/core/widgets/`.
 
 ## Layout
 
-- `lib/core/` - the theme (`theme/app_theme.dart` holds every color, size and
-  text style), the router, the strings, and what is kept on the device.
-- `lib/features/analyzer/` - the input screen, the tashkeel toolbar, and the
+- `lib/core/` - the theme, the shared widgets, the router, the strings, and
+  what is kept on the device.
+- `lib/features/analyzer/` - the input screen, the tashkeel bar, and the
   result screen. `result/result_mapper.dart` is the one place where engine
-  results become what the screen shows.
-- `lib/features/meters/`, `lib/features/history/`, `lib/features/settings/`.
+  results become what the screen shows, and `ResultState.select` in
+  `result/result_models.dart` decides which of its states the screen is in.
+- `lib/features/meters/`, `lib/features/history/`, `lib/features/saved/`,
+  `lib/features/settings/`.
 - `packages/arood_engine/` - a pure Dart package (no Flutter dependency) that
   holds all the prosody logic. The app uses it through a path dependency.
 
-State is managed with Riverpod, navigation with go_router, and the history
-and theme mode are saved with shared_preferences.
+State is managed with Riverpod, navigation with go_router, and the history,
+the bookmarked verses and the theme mode are saved with shared_preferences.
+A result is shared as plain text through share_plus.
 
 Verses are analyzed off the UI thread, in one worker isolate that lives as
 long as the app (`lib/features/analyzer/result/analyzer_service.dart`). It
@@ -135,6 +158,21 @@ before it: the consonant is given as `rawi` and the vowel as
 the rawi is confirmed and the alternative is dropped; otherwise only the
 other verses of the poem can settle it.
 
+Beside the stages, `missingTashkeelWords(half)` names the words of a half
+that were typed without their harakat, by their index among its words:
+
+```dart
+missingTashkeelWords('قِفَا نَبْكِ من ذكرى حَبِيبٍ ومنزل'); // [2, 3, 5]
+```
+
+A letter is missing its mark when it has neither a haraka nor a sukun and
+nothing around it says how it is read. A long vowel and the letter before
+it, a hamzat al-wasl and the lam of the article are never missing, and a
+bare letter after a moving one is taken as sakin: a sukun left out is no
+fault. What is left is: the first letter of a word, a letter after a sakin
+or another bare letter, a bare letter before a sakin one, and a doubled
+letter with no vowel.
+
 ## Running the tests
 
 Engine:
@@ -154,9 +192,22 @@ flutter analyze
 flutter test
 ```
 
-The app tests cover the tashkeel rules, the mapping from engine results to
-the screens, the history, and the screens themselves, including the dark
-theme on a 360x640 and a 412x915 screen at normal and at 1.3 text size.
+The app tests cover the design tokens, the tashkeel rules, the mapping from
+engine results to the screens and the choice of the state of a result, the
+history, and the screens themselves: each in the light and in the dark theme
+on a 360x640 and a 412x915 screen at normal and at 1.3 text size, and each
+with 48 pixels kept by the system at the bottom of the screen, where nothing
+may be left under the navigation bar.
+
+`test/golden_test.dart` compares the screens, set in the bundled fonts, with
+the pictures in `test/goldens/`. They are compared pixel by pixel, so they
+depend on the platform the tests run on; leave them out with
+`flutter test --exclude-tags golden`, and make them anew after a change that
+is meant to be seen with:
+
+```sh
+flutter test --update-goldens test/golden_test.dart
+```
 
 The verse tests in `packages/arood_engine/test/verses.dart` take their
 expected symbols from the feet (تفعيلات) of each verse's meter, not from the
