@@ -39,6 +39,8 @@ class VerseWord extends StatelessWidget {
     const corner = Radius.circular(AppRadii.word);
     return AnimatedContainer(
       duration: kThemeChangeDuration,
+      // A gap on each side keeps marked words that stand together apart.
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.wordMargin),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x4),
       decoration: BoxDecoration(
         color: background,

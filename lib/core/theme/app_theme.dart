@@ -49,6 +49,9 @@ abstract final class AppSpacing {
   /// Above and below the verse in its card.
   static const double verseCard = x20;
 
+  /// Beside each word of a verse: two marked words side by side stay two.
+  static const double wordMargin = x2;
+
   /// Above and below the content of a foot cell, and beside it.
   static const double cellVertical = x12;
   static const double cellHorizontal = x4;
@@ -68,7 +71,7 @@ abstract final class AppRadii {
   static const double stateIcon = 14;
 
   /// A highlighted word of a verse.
-  static const double word = 6;
+  static const double word = 4;
 
   /// Chips and pills.
   static const double pill = 999;

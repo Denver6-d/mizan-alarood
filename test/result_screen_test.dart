@@ -675,6 +675,34 @@ void main() {
       );
       expect(wordColor(tester, 0, 4), isNull);
 
+      // «من» and «ذكرى» stand together, both marked: two chips, not one.
+      for (final index in [2, 3]) {
+        final chip = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(VerseCard.wordKey(0, index)),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        expect(chip.margin, const EdgeInsets.symmetric(horizontal: 2));
+        expect(
+          (chip.decoration! as BoxDecoration).borderRadius,
+          BorderRadius.circular(4),
+        );
+      }
+      Rect chipRect(int index) => tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(VerseCard.wordKey(0, index)),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final min = chipRect(2);
+      final dhikra = chipRect(3);
+      // On one line, «من» to the right of «ذكرى», a gap of two margins.
+      expect(min.center.dy, dhikra.center.dy);
+      expect(min.left - dhikra.right, closeTo(4, 0.01));
+
       final count = tester.widget<Text>(
         find.text('5 كلمات من 11 تحتاج إلى تشكيل.'),
       );

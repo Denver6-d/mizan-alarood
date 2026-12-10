@@ -117,6 +117,7 @@ void main() {
       expect(AppSpacing.verseCard, 20);
       expect(AppSpacing.cellVertical, 12);
       expect(AppSpacing.cellHorizontal, 4);
+      expect(AppSpacing.wordMargin, 2);
     });
 
     test('radii', () {
@@ -125,6 +126,7 @@ void main() {
       expect(AppRadii.thumb, 9);
       expect(AppRadii.pill, 999);
       expect(AppRadii.stateIcon, 14);
+      expect(AppRadii.word, 4);
     });
 
     test('heights', () {
