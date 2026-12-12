@@ -1,6 +1,9 @@
-// The real model on the device, on the 69 verses of set A: how long it takes
-// to load, to run, and to run with the guided search after it, and whether
-// it chooses what the reference chose.
+// The real model on the device, on the 69 verses of set A typed without
+// marks, on the same verses typed the casual way (a bare alif for a hamza,
+// ه for a final ة, ي for a final ى) and on a verse only the second search
+// can read: how long it takes to load, to run, and to run with the guided
+// search after it; whether it chooses what the reference chose; and what
+// the second search costs the verses that need it.
 //
 // Run on a phone, in profile mode so that the timings are those of a
 // release build:
@@ -17,17 +20,19 @@
 //
 //   adb shell setprop log.tag.flutter V
 //
-// Keep the screen on for the run (adb shell svc power stayon true): an app
-// in the background is given no time to draw.
+// Keep the screen on for the run (a long screen timeout, or adb shell svc
+// power stayon true on a charger): an app in the background is given no
+// time to draw.
 //
 // The model runs in a worker isolate, so that each verse can be given a
-// timeout and the screen can show the progress; no step waits for a frame. Each verse prints a line
-// (SHAKKALA verse n/69 ...); the figures are printed at the end and written
-// by the driver to build/set_a_timings.json.
+// timeout and the screen can show the progress; no step waits for a frame.
+// Each verse prints a line (SHAKKALA clean n/69 ...); the figures are
+// printed at the end and written by the driver to build/set_a_timings.json.
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:arood_engine/arood_engine.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -42,6 +47,14 @@ import 'set_a.dart';
 /// How long a verse may take before the test gives up on it.
 const Duration verseTimeout = Duration(seconds: 30);
 
+/// A verse whose true reading the first search cannot reach: the second
+/// one finds its meter.
+const kafkif = (
+  sadr: 'كفكف دموعك وانسحب يا عنترة',
+  ajuz: 'فدموع عبلة اصبحت مستعمرة',
+  meter: 'الكامل',
+);
+
 /// How long opening the model may take.
 const Duration loadTimeout = Duration(seconds: 120);
 
@@ -51,12 +64,14 @@ class TimedDiacritizer implements Diacritizer {
 
   final Diacritizer model;
   int lastMicroseconds = 0;
+  List<List<double>> lastRows = const [];
 
   @override
   List<List<double>> classProbabilities(String line) {
     final watch = Stopwatch()..start();
     final rows = model.classProbabilities(line);
     lastMicroseconds = watch.elapsedMicroseconds;
+    lastRows = rows;
     return rows;
   }
 }
@@ -79,11 +94,21 @@ void timingWorker((SendPort, TransferableTypedData) setup) {
     final (sadr, ajuz) = message;
     final total = Stopwatch()..start();
     final s = suggestTashkeel(model, sadr, ajuz);
+    final totalMicroseconds = total.elapsedMicroseconds;
+    // Whether the verse needed the second search: the first one alone, on
+    // the same probabilities, finds nothing. (Not timed.)
+    final first = GuidedDiacritizer.analyze(
+      sadr,
+      ajuz,
+      model.lastRows,
+      settings: const GuidedSettings(rescuePower: null),
+    );
     replies.send((
       model.lastMicroseconds,
-      total.elapsedMicroseconds,
+      totalMicroseconds,
       confidenceOf(s.state),
       s.found ? s.readings.first.meter : null,
+      first.confidence == GuidedConfidence.none,
     ));
   });
 }
@@ -116,7 +141,7 @@ void report(String line) {
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the model on set A', () async {
+  test('the model on set A, clean and casual', () async {
     // What the phone shows while the test runs. It is drawn when the phone
     // draws, and nothing waits for it: with the screen off there are no
     // frames, and the run goes on.
@@ -181,25 +206,52 @@ void main() {
 
     // The first run, on its own: the runtime prepares itself on it.
     requests.send((setA[0].sadr, setA[0].ajuz));
-    final (firstInference, _, _, _) = await next(
+    final (firstInference, _, _, _, _) = await next(
       verseTimeout,
       'the first run',
-    ) as (int, int, String, String?);
+    ) as (int, int, String, String?, bool);
 
     final modelTimes = <int>[];
     final searchTimes = <int>[];
-    final totals = <int>[];
+    // The total time of every verse, by whether it needed the second
+    // search, and the slowest of all.
+    final firstPass = <int>[];
+    final secondPass = <int>[];
+    var slowest = (label: '', total: 0, second: false);
+    Future<(String, String?)> run(
+      String label,
+      String sadr,
+      String ajuz,
+    ) async {
+      requests.send((sadr, ajuz));
+      final (model, total, confidence, meter, second) =
+          await next(verseTimeout, label) as (int, int, String, String?, bool);
+      modelTimes.add(model);
+      searchTimes.add(total - model);
+      (second ? secondPass : firstPass).add(total);
+      if (total > slowest.total) {
+        slowest = (
+          label: '$label: $sadr / $ajuz',
+          total: total,
+          second: second,
+        );
+      }
+      show(
+        '$label: model ${ms(model).round()} ms, total ${ms(total).round()} '
+        'ms${second ? ' (second search)' : ''}, $confidence ${meter ?? '-'}',
+      );
+      return (confidence, meter);
+    }
+
+    // Set A, typed without marks: against the reference.
     final mismatches = <String>[];
     var rightMeter = 0;
     for (final (n, v) in setA.indexed) {
-      requests.send((v.sadr, v.ajuz));
-      final (model, total, confidence, meter) = await next(
-        verseTimeout,
-        'verse ${n + 1}',
-      ) as (int, int, String, String?);
-      modelTimes.add(model);
-      searchTimes.add(total - model);
-      totals.add(total);
+      final (confidence, meter) = await run(
+        'clean ${n + 1}/${setA.length}',
+        v.sadr,
+        v.ajuz,
+      );
       if (meter == v.meter) rightMeter++;
       // A verse the reference found no meter for may now be read by the
       // second search, as likely.
@@ -212,12 +264,27 @@ void main() {
           '${v.confidence} ${v.spikeMeter}',
         );
       }
-      show(
-        'verse ${n + 1}/${setA.length}: model ${ms(model).round()} ms, '
-        'total ${ms(total).round()} ms, $confidence ${meter ?? '-'}'
-        '${agrees ? '' : ' (reference: ${v.confidence} ${v.spikeMeter})'}',
-      );
     }
+
+    // Set A, typed the casual way: against the true meters.
+    var casualRight = 0;
+    var casualNone = 0;
+    for (final (n, v) in setA.indexed) {
+      final (confidence, meter) = await run(
+        'casual ${n + 1}/${setA.length}',
+        v.casualSadr,
+        v.casualAjuz,
+      );
+      if (meter == v.meter) casualRight++;
+      if (confidence == 'none') casualNone++;
+    }
+
+    // The verse only the second search reads.
+    final (kafkifConfidence, kafkifMeter) = await run(
+      'kafkif',
+      kafkif.sadr,
+      kafkif.ajuz,
+    );
     requests.send(null);
 
     // The same through the analyzer's worker, as the app runs it: the first
@@ -248,7 +315,13 @@ void main() {
       'firstInferenceMs': ms(firstInference),
       'model': stats(modelTimes),
       'search': stats(searchTimes),
-      'total': stats(totals),
+      'totalFirstPass': {'verses': firstPass.length, ...stats(firstPass)},
+      'totalSecondPass': {'verses': secondPass.length, ...stats(secondPass)},
+      'slowest': {
+        'verse': slowest.label,
+        'ms': ms(slowest.total),
+        'secondPass': slowest.second,
+      },
       'workerFirstSuggestionMs': ms(workerFirst),
       'workerSuggestion': stats(workerTimes),
       'rssBeforeMb': rssBefore / (1 << 20),
@@ -256,6 +329,9 @@ void main() {
       'maxRssMb': ProcessInfo.maxRss / (1 << 20),
       'rightMeter': rightMeter,
       'mismatchesWithReference': mismatches,
+      'casualRightMeter': casualRight,
+      'casualNone': casualNone,
+      'kafkif': '$kafkifConfidence $kafkifMeter',
     };
     binding.reportData = results;
     for (final MapEntry(:key, :value) in results.entries) {
@@ -266,5 +342,9 @@ void main() {
     // The device gives what the reference gave, but for a close call that
     // the rounding of another processor may tip.
     expect(mismatches.length, lessThanOrEqualTo(2), reason: '$mismatches');
+    // 58 of the 69 on the machine the rules were measured on.
+    expect(casualRight, greaterThanOrEqualTo(56));
+    expect((kafkifConfidence, kafkifMeter), ('likely', kafkif.meter));
+    expect(secondPass, isNotEmpty);
   }, timeout: const Timeout(Duration(minutes: 15)));
 }

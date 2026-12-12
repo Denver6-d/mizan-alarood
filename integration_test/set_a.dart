@@ -2,10 +2,14 @@
 // Do not edit by hand.
 
 /// A verse of set A, typed without its marks, and what the reference
-/// (the spike) chose for it: its confidence and its first meter.
+/// (the spike) chose for it: its confidence and its first meter. And
+/// the same verse typed the casual way: a bare alif for a hamza or a
+/// madda, ه for a final ة, ي for a final ى.
 typedef SetAVerse = ({
   String sadr,
   String ajuz,
+  String casualSadr,
+  String casualAjuz,
   String meter,
   String confidence,
   String? spikeMeter,
@@ -15,6 +19,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ومن يجعل المعروف من دون عرضه',
     ajuz: 'يفره ومن لا يتق الشتم يشتم',
+    casualSadr: 'ومن يجعل المعروف من دون عرضه',
+    casualAjuz: 'يفره ومن لا يتق الشتم يشتم',
     meter: 'الطويل',
     confidence: 'certain',
     spikeMeter: 'الطويل',
@@ -22,6 +28,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ستبدي لك الأيام ما كنت جاهلا',
     ajuz: 'ويأتيك بالأخبار من لم تزود',
+    casualSadr: 'ستبدي لك الايام ما كنت جاهلا',
+    casualAjuz: 'وياتيك بالاخبار من لم تزود',
     meter: 'الطويل',
     confidence: 'certain',
     spikeMeter: 'الطويل',
@@ -29,6 +37,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أولئك آبائي فجئني بمثلهم',
     ajuz: 'إذا جمعتنا يا جرير المجامع',
+    casualSadr: 'اولئك ابائي فجئني بمثلهم',
+    casualAjuz: 'اذا جمعتنا يا جرير المجامع',
     meter: 'الطويل',
     confidence: 'certain',
     spikeMeter: 'الطويل',
@@ -36,6 +46,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'لا تعذليه فإن العذل يولعه',
     ajuz: 'قد قلت حقا ولكن ليس يسمعه',
+    casualSadr: 'لا تعذليه فان العذل يولعه',
+    casualAjuz: 'قد قلت حقا ولكن ليس يسمعه',
     meter: 'البسيط',
     confidence: 'certain',
     spikeMeter: 'البسيط',
@@ -43,6 +55,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'بانت سعاد فقلبي اليوم متبول',
     ajuz: 'متيم إثرها لم يفد مكبول',
+    casualSadr: 'بانت سعاد فقلبي اليوم متبول',
+    casualAjuz: 'متيم اثرها لم يفد مكبول',
     meter: 'البسيط',
     confidence: 'certain',
     spikeMeter: 'البسيط',
@@ -50,6 +64,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'من يسأل الناس يحرموه',
     ajuz: 'وسائل الله لا يخيب',
+    casualSadr: 'من يسال الناس يحرموه',
+    casualAjuz: 'وسائل الله لا يخيب',
     meter: 'البسيط',
     confidence: 'certain',
     spikeMeter: 'البسيط',
@@ -57,6 +73,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'وإذا أتتك مذمتي من ناقص',
     ajuz: 'فهي الشهادة لي بأني كامل',
+    casualSadr: 'واذا اتتك مذمتي من ناقص',
+    casualAjuz: 'فهي الشهاده لي باني كامل',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -64,6 +82,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ولقد ذكرتك والرماح نواهل',
     ajuz: 'مني وبيض الهند تقطر من دمي',
+    casualSadr: 'ولقد ذكرتك والرماح نواهل',
+    casualAjuz: 'مني وبيض الهند تقطر من دمي',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -71,6 +91,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'وإذا افتقرت إلى الذخائر لم تجد',
     ajuz: 'ذخرا يكون كصالح الأعمال',
+    casualSadr: 'واذا افتقرت الي الذخائر لم تجد',
+    casualAjuz: 'ذخرا يكون كصالح الاعمال',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -78,6 +100,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أنا صخرة الوادي إذا ما زوحمت',
     ajuz: 'وإذا نطقت فإنني الجوزاء',
+    casualSadr: 'انا صخره الوادي اذا ما زوحمت',
+    casualAjuz: 'واذا نطقت فانني الجوزاء',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -85,6 +109,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أبنيتي لا تجزعي',
     ajuz: 'كل الأنام إلى ذهاب',
+    casualSadr: 'ابنيتي لا تجزعي',
+    casualAjuz: 'كل الانام الي ذهاب',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -92,6 +118,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'إذا غامرت في شرف مروم',
     ajuz: 'فلا تقنع بما دون النجوم',
+    casualSadr: 'اذا غامرت في شرف مروم',
+    casualAjuz: 'فلا تقنع بما دون النجوم',
     meter: 'الوافر',
     confidence: 'certain',
     spikeMeter: 'الوافر',
@@ -99,6 +127,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أبا هند فلا تعجل علينا',
     ajuz: 'وأنظرنا نخبرك اليقينا',
+    casualSadr: 'ابا هند فلا تعجل علينا',
+    casualAjuz: 'وانظرنا نخبرك اليقينا',
     meter: 'الوافر',
     confidence: 'certain',
     spikeMeter: 'الوافر',
@@ -106,6 +136,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ربابة ربة البيت',
     ajuz: 'تصب الخل في الزيت',
+    casualSadr: 'ربابه ربه البيت',
+    casualAjuz: 'تصب الخل في الزيت',
     meter: 'الوافر',
     confidence: 'likely',
     spikeMeter: 'الوافر',
@@ -113,6 +145,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ذل من يغبط الذليل بعيش',
     ajuz: 'رب عيش أخف منه الحمام',
+    casualSadr: 'ذل من يغبط الذليل بعيش',
+    casualAjuz: 'رب عيش اخف منه الحمام',
     meter: 'الخفيف',
     confidence: 'certain',
     spikeMeter: 'الخفيف',
@@ -120,6 +154,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أيها المنكح الثريا سهيلا',
     ajuz: 'عمرك الله كيف يلتقيان',
+    casualSadr: 'ايها المنكح الثريا سهيلا',
+    casualAjuz: 'عمرك الله كيف يلتقيان',
     meter: 'الخفيف',
     confidence: 'certain',
     spikeMeter: 'الخفيف',
@@ -127,6 +163,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'جادك الغيث إذا الغيث همى',
     ajuz: 'يا زمان الوصل بالأندلس',
+    casualSadr: 'جادك الغيث اذا الغيث همي',
+    casualAjuz: 'يا زمان الوصل بالاندلس',
     meter: 'الرمل',
     confidence: 'certain',
     spikeMeter: 'الرمل',
@@ -134,6 +172,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'اعتزل ذكر الأغاني والغزل',
     ajuz: 'وقل الفصل وجانب من هزل',
+    casualSadr: 'اعتزل ذكر الاغاني والغزل',
+    casualAjuz: 'وقل الفصل وجانب من هزل',
     meter: 'الرمل',
     confidence: 'certain',
     spikeMeter: 'الرمل',
@@ -141,6 +181,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ليت هندا أنجزتنا ما تعد',
     ajuz: 'وشفت أنفسنا مما تجد',
+    casualSadr: 'ليت هندا انجزتنا ما تعد',
+    casualAjuz: 'وشفت انفسنا مما تجد',
     meter: 'الرمل',
     confidence: 'likely',
     spikeMeter: 'الرمل',
@@ -148,6 +190,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'طلع البدر علينا',
     ajuz: 'من ثنيات الوداع',
+    casualSadr: 'طلع البدر علينا',
+    casualAjuz: 'من ثنيات الوداع',
     meter: 'الرمل',
     confidence: 'certain',
     spikeMeter: 'الرمل',
@@ -155,6 +199,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'القلب منها مستريح سالم',
     ajuz: 'والقلب مني جاهد مجهود',
+    casualSadr: 'القلب منها مستريح سالم',
+    casualAjuz: 'والقلب مني جاهد مجهود',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'الرجز',
@@ -162,6 +208,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أنا النبي لا كذب',
     ajuz: 'أنا ابن عبد المطلب',
+    casualSadr: 'انا النبي لا كذب',
+    casualAjuz: 'انا ابن عبد المطلب',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'الرجز',
@@ -169,6 +217,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'الحمد لله الوهوب المجزل',
     ajuz: '',
+    casualSadr: 'الحمد لله الوهوب المجزل',
+    casualAjuz: '',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'الرجز',
@@ -176,6 +226,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أعطى فلم يبخل ولم يبخل',
     ajuz: '',
+    casualSadr: 'اعطي فلم يبخل ولم يبخل',
+    casualAjuz: '',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'السريع',
@@ -183,6 +235,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'يا ليتني فيها جذع',
     ajuz: '',
+    casualSadr: 'يا ليتني فيها جذع',
+    casualAjuz: '',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'الرجز',
@@ -190,6 +244,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أحار بن عمرو كأني خمر',
     ajuz: 'ويعدو على المرء ما يأتمر',
+    casualSadr: 'احار بن عمرو كاني خمر',
+    casualAjuz: 'ويعدو علي المرء ما ياتمر',
     meter: 'المتقارب',
     confidence: 'certain',
     spikeMeter: 'المتقارب',
@@ -197,6 +253,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أعيني جودا ولا تجمدا',
     ajuz: 'ألا تبكيان لصخر الندى',
+    casualSadr: 'اعيني جودا ولا تجمدا',
+    casualAjuz: 'الا تبكيان لصخر الندي',
     meter: 'المتقارب',
     confidence: 'certain',
     spikeMeter: 'المتقارب',
@@ -204,6 +262,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'قالت ولم تقصد لقيل الخنا',
     ajuz: 'مهلا لقد أبلغت أسماعي',
+    casualSadr: 'قالت ولم تقصد لقيل الخنا',
+    casualAjuz: 'مهلا لقد ابلغت اسماعي',
     meter: 'السريع',
     confidence: 'likely',
     spikeMeter: 'السريع',
@@ -211,6 +271,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'يا عجبا للناس لو فكروا',
     ajuz: 'وحاسبوا أنفسهم أبصروا',
+    casualSadr: 'يا عجبا للناس لو فكروا',
+    casualAjuz: 'وحاسبوا انفسهم ابصروا',
     meter: 'السريع',
     confidence: 'certain',
     spikeMeter: 'السريع',
@@ -218,6 +280,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'يا حسرة ما أكاد أحملها',
     ajuz: 'آخرها مزعج وأولها',
+    casualSadr: 'يا حسره ما اكاد احملها',
+    casualAjuz: 'اخرها مزعج واولها',
     meter: 'المنسرح',
     confidence: 'certain',
     spikeMeter: 'المنسرح',
@@ -225,6 +289,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'من لم يمت عبطة يمت هرما',
     ajuz: 'للموت كأس والمرء ذائقها',
+    casualSadr: 'من لم يمت عبطه يمت هرما',
+    casualAjuz: 'للموت كاس والمرء ذائقها',
     meter: 'المنسرح',
     confidence: 'certain',
     spikeMeter: 'المنسرح',
@@ -232,6 +298,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'يا ليل الصب متى غده',
     ajuz: 'أقيام الساعة موعده',
+    casualSadr: 'يا ليل الصب متي غده',
+    casualAjuz: 'اقيام الساعه موعده',
     meter: 'المتدارك',
     confidence: 'certain',
     spikeMeter: 'المتدارك',
@@ -239,6 +307,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'جاءنا عامر سالما صالحا',
     ajuz: 'بعد ما كان ما كان من عامر',
+    casualSadr: 'جاءنا عامر سالما صالحا',
+    casualAjuz: 'بعد ما كان ما كان من عامر',
     meter: 'المتدارك',
     confidence: 'certain',
     spikeMeter: 'المتدارك',
@@ -246,6 +316,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'صفحنا عن بني ذهل',
     ajuz: 'وقلنا القوم إخوان',
+    casualSadr: 'صفحنا عن بني ذهل',
+    casualAjuz: 'وقلنا القوم اخوان',
     meter: 'الهزج',
     confidence: 'likely',
     spikeMeter: 'الهزج',
@@ -253,6 +325,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'فلما صرح الشر',
     ajuz: 'فأمسى وهو عريان',
+    casualSadr: 'فلما صرح الشر',
+    casualAjuz: 'فامسي وهو عريان',
     meter: 'الهزج',
     confidence: 'likely',
     spikeMeter: 'الهزج',
@@ -260,6 +334,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'يا لبكر أنشروا لي كليبا',
     ajuz: 'يا لبكر أين أين الفرار',
+    casualSadr: 'يا لبكر انشروا لي كليبا',
+    casualAjuz: 'يا لبكر اين اين الفرار',
     meter: 'المديد',
     confidence: 'certain',
     spikeMeter: 'المديد',
@@ -267,6 +343,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'للفتى عقل يعيش به',
     ajuz: 'حيث تهدي ساقه قدمه',
+    casualSadr: 'للفتي عقل يعيش به',
+    casualAjuz: 'حيث تهدي ساقه قدمه',
     meter: 'المديد',
     confidence: 'certain',
     spikeMeter: 'المتدارك',
@@ -274,6 +352,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'البطن منها خميص',
     ajuz: 'والوجه مثل الهلال',
+    casualSadr: 'البطن منها خميص',
+    casualAjuz: 'والوجه مثل الهلال',
     meter: 'المجتث',
     confidence: 'certain',
     spikeMeter: 'المجتث',
@@ -281,6 +361,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ولو علقت بسلمى',
     ajuz: 'علمت أن ستموت',
+    casualSadr: 'ولو علقت بسلمي',
+    casualAjuz: 'علمت ان ستموت',
     meter: 'المجتث',
     confidence: 'likely',
     spikeMeter: 'المضارع',
@@ -288,6 +370,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'حامل الهوى تعب',
     ajuz: 'يستخفه الطرب',
+    casualSadr: 'حامل الهوي تعب',
+    casualAjuz: 'يستخفه الطرب',
     meter: 'المقتضب',
     confidence: 'likely',
     spikeMeter: 'المقتضب',
@@ -295,6 +379,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أقبلت فلاح لها',
     ajuz: 'عارضان كالبرد',
+    casualSadr: 'اقبلت فلاح لها',
+    casualAjuz: 'عارضان كالبرد',
     meter: 'المقتضب',
     confidence: 'likely',
     spikeMeter: 'المقتضب',
@@ -302,6 +388,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'دعاني إلى سعادا',
     ajuz: 'دواعي هوى سعادا',
+    casualSadr: 'دعاني الي سعادا',
+    casualAjuz: 'دواعي هوي سعادا',
     meter: 'المضارع',
     confidence: 'certain',
     spikeMeter: 'المضارع',
@@ -309,6 +397,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'وإن تدن منه شبرا',
     ajuz: 'يقربك منه باعا',
+    casualSadr: 'وان تدن منه شبرا',
+    casualAjuz: 'يقربك منه باعا',
     meter: 'المضارع',
     confidence: 'likely',
     spikeMeter: 'المجتث',
@@ -316,6 +406,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'قفا نبك من ذكرى حبيب ومنزل',
     ajuz: 'بسقط اللوى بين الدخول فحومل',
+    casualSadr: 'قفا نبك من ذكري حبيب ومنزل',
+    casualAjuz: 'بسقط اللوي بين الدخول فحومل',
     meter: 'الطويل',
     confidence: 'certain',
     spikeMeter: 'الطويل',
@@ -323,6 +415,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'الخيل والليل والبيداء تعرفني',
     ajuz: 'والسيف والرمح والقرطاس والقلم',
+    casualSadr: 'الخيل والليل والبيداء تعرفني',
+    casualAjuz: 'والسيف والرمح والقرطاس والقلم',
     meter: 'البسيط',
     confidence: 'certain',
     spikeMeter: 'البسيط',
@@ -330,6 +424,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'هل غادر الشعراء من متردم',
     ajuz: 'أم هل عرفت الدار بعد توهم',
+    casualSadr: 'هل غادر الشعراء من متردم',
+    casualAjuz: 'ام هل عرفت الدار بعد توهم',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -337,6 +433,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'ألا هبي بصحنك فاصبحينا',
     ajuz: 'ولا تبقي خمور الأندرينا',
+    casualSadr: 'الا هبي بصحنك فاصبحينا',
+    casualAjuz: 'ولا تبقي خمور الاندرينا',
     meter: 'الوافر',
     confidence: 'certain',
     spikeMeter: 'الوافر',
@@ -344,6 +442,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'غير مجد في ملتي واعتقادي',
     ajuz: 'نوح باك ولا ترنم شاد',
+    casualSadr: 'غير مجد في ملتي واعتقادي',
+    casualAjuz: 'نوح باك ولا ترنم شاد',
     meter: 'الخفيف',
     confidence: 'certain',
     spikeMeter: 'الخفيف',
@@ -351,6 +451,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'إن تقوى ربنا خير نفل',
     ajuz: 'وبإذن الله ريثي وعجل',
+    casualSadr: 'ان تقوي ربنا خير نفل',
+    casualAjuz: 'وباذن الله ريثي وعجل',
     meter: 'الرمل',
     confidence: 'certain',
     spikeMeter: 'المديد',
@@ -358,6 +460,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'دار لسلمى إذ سليمى جارة',
     ajuz: 'قفر ترى آياتها مثل الزبر',
+    casualSadr: 'دار لسلمي اذ سليمي جاره',
+    casualAjuz: 'قفر تري اياتها مثل الزبر',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'الرجز',
@@ -365,6 +469,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'فأما تميم تميم بن مر',
     ajuz: 'فألفاهم القوم روبى نياما',
+    casualSadr: 'فاما تميم تميم بن مر',
+    casualAjuz: 'فالفاهم القوم روبي نياما',
     meter: 'المتقارب',
     confidence: 'certain',
     spikeMeter: 'المتقارب',
@@ -372,6 +478,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'أنا الذي نظر الأعمى إلى أدبي',
     ajuz: 'وأسمعت كلماتي من به صمم',
+    casualSadr: 'انا الذي نظر الاعمي الي ادبي',
+    casualAjuz: 'واسمعت كلماتي من به صمم',
     meter: 'البسيط',
     confidence: 'certain',
     spikeMeter: 'البسيط',
@@ -379,6 +487,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'على قدر أهل العزم تأتي العزائم',
     ajuz: 'وتأتي على قدر الكرام المكارم',
+    casualSadr: 'علي قدر اهل العزم تاتي العزائم',
+    casualAjuz: 'وتاتي علي قدر الكرام المكارم',
     meter: 'الطويل',
     confidence: 'certain',
     spikeMeter: 'الطويل',
@@ -386,6 +496,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'طويل له دون البحور فضائل',
     ajuz: 'فعولن مفاعيل فعولن مفاعل',
+    casualSadr: 'طويل له دون البحور فضائل',
+    casualAjuz: 'فعولن مفاعيل فعولن مفاعل',
     meter: 'الطويل',
     confidence: 'certain',
     spikeMeter: 'الطويل',
@@ -393,6 +505,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'لمديد الشعر عندي صفات',
     ajuz: 'فاعلاتن فاعلن فاعلات',
+    casualSadr: 'لمديد الشعر عندي صفات',
+    casualAjuz: 'فاعلاتن فاعلن فاعلات',
     meter: 'المديد',
     confidence: 'certain',
     spikeMeter: 'المديد',
@@ -400,6 +514,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'إن البسيط لديه يبسط الأمل',
     ajuz: 'مستفعلن فاعلن مستفعلن فعل',
+    casualSadr: 'ان البسيط لديه يبسط الامل',
+    casualAjuz: 'مستفعلن فاعلن مستفعلن فعل',
     meter: 'البسيط',
     confidence: 'certain',
     spikeMeter: 'البسيط',
@@ -407,6 +523,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'بحور الشعر وافرها جميل',
     ajuz: 'مفاعلتن مفاعلتن فعول',
+    casualSadr: 'بحور الشعر وافرها جميل',
+    casualAjuz: 'مفاعلتن مفاعلتن فعول',
     meter: 'الوافر',
     confidence: 'none',
     spikeMeter: null,
@@ -414,6 +532,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'كمل الجمال من البحور الكامل',
     ajuz: 'متفاعلن متفاعلن متفاعل',
+    casualSadr: 'كمل الجمال من البحور الكامل',
+    casualAjuz: 'متفاعلن متفاعلن متفاعل',
     meter: 'الكامل',
     confidence: 'certain',
     spikeMeter: 'الكامل',
@@ -421,6 +541,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'على الأهزاج تسهيل',
     ajuz: 'مفاعيلن مفاعيل',
+    casualSadr: 'علي الاهزاج تسهيل',
+    casualAjuz: 'مفاعيلن مفاعيل',
     meter: 'الهزج',
     confidence: 'likely',
     spikeMeter: 'الهزج',
@@ -428,6 +550,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'في أبحر الأرجاز بحر يسهل',
     ajuz: 'مستفعلن مستفعلن مستفعل',
+    casualSadr: 'في ابحر الارجاز بحر يسهل',
+    casualAjuz: 'مستفعلن مستفعلن مستفعل',
     meter: 'الرجز',
     confidence: 'likely',
     spikeMeter: 'الرجز',
@@ -435,6 +559,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'رمل الأبحر ترويه الثقات',
     ajuz: 'فاعلاتن فاعلاتن فاعلات',
+    casualSadr: 'رمل الابحر ترويه الثقات',
+    casualAjuz: 'فاعلاتن فاعلاتن فاعلات',
     meter: 'الرمل',
     confidence: 'certain',
     spikeMeter: 'الرمل',
@@ -442,6 +568,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'بحر سريع ما له ساحل',
     ajuz: 'مستفعلن مستفعلن فاعل',
+    casualSadr: 'بحر سريع ما له ساحل',
+    casualAjuz: 'مستفعلن مستفعلن فاعل',
     meter: 'السريع',
     confidence: 'certain',
     spikeMeter: 'السريع',
@@ -449,6 +577,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'منسرح فيه يضرب المثل',
     ajuz: 'مستفعلن فاعلات مفتعل',
+    casualSadr: 'منسرح فيه يضرب المثل',
+    casualAjuz: 'مستفعلن فاعلات مفتعل',
     meter: 'المنسرح',
     confidence: 'certain',
     spikeMeter: 'المنسرح',
@@ -456,6 +586,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'يا خفيفا خفت به الحركات',
     ajuz: 'فاعلاتن مستفعلن فاعلات',
+    casualSadr: 'يا خفيفا خفت به الحركات',
+    casualAjuz: 'فاعلاتن مستفعلن فاعلات',
     meter: 'الخفيف',
     confidence: 'certain',
     spikeMeter: 'الخفيف',
@@ -463,6 +595,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'تعد المضارعات',
     ajuz: 'مفاعيل فاعلات',
+    casualSadr: 'تعد المضارعات',
+    casualAjuz: 'مفاعيل فاعلات',
     meter: 'المضارع',
     confidence: 'certain',
     spikeMeter: 'المضارع',
@@ -470,6 +604,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'اقتضب كما سألوا',
     ajuz: 'فاعلات مفتعل',
+    casualSadr: 'اقتضب كما سالوا',
+    casualAjuz: 'فاعلات مفتعل',
     meter: 'المقتضب',
     confidence: 'likely',
     spikeMeter: 'المقتضب',
@@ -477,6 +613,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'إن جثت الحركات',
     ajuz: 'مستفعلن فاعلات',
+    casualSadr: 'ان جثت الحركات',
+    casualAjuz: 'مستفعلن فاعلات',
     meter: 'المجتث',
     confidence: 'certain',
     spikeMeter: 'المجتث',
@@ -484,6 +622,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'عن المتقارب قال الخليل',
     ajuz: 'فعولن فعولن فعولن فعول',
+    casualSadr: 'عن المتقارب قال الخليل',
+    casualAjuz: 'فعولن فعولن فعولن فعول',
     meter: 'المتقارب',
     confidence: 'certain',
     spikeMeter: 'المتقارب',
@@ -491,6 +631,8 @@ const List<SetAVerse> setA = [
   (
     sadr: 'حركات المحدث تنتقل',
     ajuz: 'فعلن فعلن فعلن فعل',
+    casualSadr: 'حركات المحدث تنتقل',
+    casualAjuz: 'فعلن فعلن فعلن فعل',
     meter: 'المتدارك',
     confidence: 'certain',
     spikeMeter: 'المتدارك',
