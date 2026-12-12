@@ -206,7 +206,14 @@ void main() {
         for (final c in TashkeelClass.values)
           c == TashkeelClass.shaddaFatha ? 1.0 : 0.0,
       ];
-      final r = GuidedDiacritizer.analyze(v.sadr, v.ajuz, probs);
+      // A wider second pass than the standard one, so that there are
+      // readings to look at: with that ya the verse is far from any meter.
+      final r = GuidedDiacritizer.analyze(
+        v.sadr,
+        v.ajuz,
+        probs,
+        settings: const GuidedSettings(rescueCap: 6000),
+      );
       expect(r.meters, isNotEmpty);
       for (final m in r.meters) {
         expect(baseOf(m.sadr), startsWith('علي '));

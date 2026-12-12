@@ -33,7 +33,7 @@ class GuidedSettings {
     this.finalYaCost = 1,
     this.rescuePower = 0.5,
     this.rescueGroups = 6,
-    this.rescueCap = 6000,
+    this.rescueCap = 2000,
   });
 
   /// The settings the search was tuned with.
@@ -99,7 +99,9 @@ class GuidedSettings {
   final int rescueGroups;
 
   /// The most readings of each half the second pass enumerates: what
-  /// bounds its time.
+  /// bounds its time. As many as the first pass: with three times as many
+  /// it found more meters, but too many of the new ones were wrong, and a
+  /// wrong meter misleads where none sends the user to mark the verse.
   final int rescueCap;
 
   /// A word-final ya the user did not mark may be a long vowel or stand for

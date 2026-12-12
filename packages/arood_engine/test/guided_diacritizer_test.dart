@@ -362,7 +362,7 @@ void main() {
         expect(r.readingsTried, 25);
       });
 
-      test('at its standard 2,000 per half, and 6,000 in the second pass', () {
+      test('at its standard 2,000 per half, in each of the two passes', () {
         const standard = GuidedSettings.standard;
         final first = GuidedDiacritizer.analyze(
           half,
@@ -378,7 +378,7 @@ void main() {
         expect(r.confidence, GuidedConfidence.none);
         expect(r.secondPass, isTrue);
         expect(r.readingsTried, 2 * standard.cap + 2 * standard.rescueCap);
-        expect(standard.rescueCap, 6000);
+        expect(standard.rescueCap, 2000);
       });
     });
 
