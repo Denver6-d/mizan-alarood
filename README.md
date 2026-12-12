@@ -43,6 +43,18 @@ Fonts are bundled, not downloaded: Amiri for verses, IBM Plex Sans Arabic
 for the interface and IBM Plex Mono for the symbols, all under the SIL Open
 Font License (`assets/fonts/`).
 
+### Diacritization model
+
+A verse typed without its marks is given to **Shakkala** (v3, by Ahmad
+Barqawi; <https://github.com/Barqawiz/Shakkala>, MIT, "Copyright (c) 2017
+Shakkala Project"), the base model of the suggestion, run on the device with
+ONNX Runtime (MIT, Microsoft) through the `fonnx` package. The model is
+bundled as `assets/models/shakkala_v3.onnx`, the ONNX export of
+[TigreGotico/shakkala-diacritizer](https://huggingface.co/TigreGotico/shakkala-diacritizer).
+Its license and that of ONNX Runtime are shown on the licenses page.
+`tool/shakkala/` has the scripts that made the vocabulary constants and the
+reference outputs the app is tested against.
+
 ### The design
 
 Every color, text style, gap, radius and size is a token in
