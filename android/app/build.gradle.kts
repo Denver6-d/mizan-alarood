@@ -26,9 +26,22 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The name under the icon; the development builds have their own.
+        manifestPlaceholders["appLabel"] = "ميزان العروض"
     }
 
     buildTypes {
+        // Debug and profile builds are another app on the device, so that
+        // running or testing one never replaces the release build, nor its
+        // data.
+        debug {
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appLabel"] = "ميزان (تطوير)"
+        }
+        maybeCreate("profile").apply {
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appLabel"] = "ميزان (تطوير)"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

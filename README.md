@@ -67,6 +67,11 @@ its top for the phone settings it needs):
       --driver=test_driver/integration_test.dart \
       --target=integration_test/set_a_test.dart
 
+On Android, debug and profile builds are an app of their own,
+`com.zulfiqarhashim.mizanalarood.dev`, named «ميزان (تطوير)»: running or
+testing one installs beside the release build
+(`com.zulfiqarhashim.mizanalarood`) and never replaces it or its data.
+
 LiteRT needs Android 7.0 (API 24) and iOS 15.0 or newer; `flutter_litert`
 downloads its iOS frameworks during the build.
 
