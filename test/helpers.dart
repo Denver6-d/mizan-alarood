@@ -227,6 +227,9 @@ void setScreen(WidgetTester tester, Size size) {
 Future<void> analyze(WidgetTester tester, String sadr, String ajuz) async {
   await tester.enterText(find.byKey(InputScreen.sadrField), sadr);
   await tester.enterText(find.byKey(InputScreen.ajuzField), ajuz);
+  // A focused field scrolls its caret into view, with a short animation:
+  // the button is tapped once the page is still.
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
   await tester.tap(find.byKey(InputScreen.analyzeButton));
   await tester.pumpAndSettle();
@@ -238,5 +241,14 @@ Future<void> goBack(WidgetTester tester) async {
   await tester.tap(
     arrow.evaluate().isEmpty ? find.byType(BackButton) : arrow.last,
   );
+  await tester.pumpAndSettle();
+}
+
+/// Puts the keyboard up, [height] points high, until the end of the test.
+Future<void> openKeyboard(WidgetTester tester, {double height = 280}) async {
+  tester.view.viewInsets = FakeViewPadding(
+    bottom: height * tester.view.devicePixelRatio,
+  );
+  addTearDown(tester.view.resetViewInsets);
   await tester.pumpAndSettle();
 }

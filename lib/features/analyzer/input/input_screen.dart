@@ -33,7 +33,8 @@ class InputScreen extends ConsumerStatefulWidget {
   ConsumerState<InputScreen> createState() => _InputScreenState();
 }
 
-class _InputScreenState extends ConsumerState<InputScreen> {
+class _InputScreenState extends ConsumerState<InputScreen>
+    with WidgetsBindingObserver {
   final _sadr = TextEditingController();
   final _ajuz = TextEditingController();
   final _sadrFocus = FocusNode();
@@ -43,16 +44,40 @@ class _InputScreenState extends ConsumerState<InputScreen> {
   /// The caption that names it stays until either half is typed in.
   ({int half, String sadr, String ajuz})? _missing;
 
+  /// Whether the keyboard is up. A field keeps the focus when Android's back
+  /// button closes the keyboard; the toolbar goes with the keyboard all the
+  /// same, and comes back with it.
+  bool _keyboardOpen = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     for (final Listenable source in [_sadrFocus, _ajuzFocus, _sadr, _ajuz]) {
       source.addListener(_refresh);
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboardOpen = _keyboardIsOpen();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final open = _keyboardIsOpen();
+    if (open != _keyboardOpen) setState(() => _keyboardOpen = open);
+  }
+
+  /// The keyboard's inset, read from the window: the scaffold of the shell
+  /// takes it away from the MediaQuery this screen sees.
+  bool _keyboardIsOpen() => View.of(context).viewInsets.bottom > 0;
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sadr.dispose();
     _ajuz.dispose();
     _sadrFocus.dispose();
@@ -232,7 +257,7 @@ class _InputScreenState extends ConsumerState<InputScreen> {
                 ],
               ),
             ),
-            if (active != null)
+            if (active != null && _keyboardOpen)
               TashkeelToolbar(
                 onMark: _applyMark,
                 active: active.selection.isValid

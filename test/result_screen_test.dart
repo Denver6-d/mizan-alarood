@@ -765,7 +765,8 @@ void main() {
       expect(field.focusNode!.hasFocus, isTrue);
       final cursor = field.controller!.selection.baseOffset;
       expect(sadr.substring(cursor - 1, cursor + 1), 'من');
-      // Ready to be vowelled.
+      // Ready to be vowelled, once the keyboard is up.
+      await openKeyboard(tester);
       expect(find.byType(TashkeelToolbar), findsOneWidget);
     });
 
