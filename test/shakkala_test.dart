@@ -1,6 +1,6 @@
-// The input and output of the Shakkala model, against what the float32
-// reference (the spike, ONNX Runtime from Python) gave for five verses of
-// set A: test/fixtures/shakkala_reference.json, written by
+// The input and output of the Shakkala model, against what the original
+// float32 Keras model gave for five verses of set A:
+// test/fixtures/shakkala_reference.json, written by
 // tool/shakkala/export_reference.py. The app runs the float16 TFLite
 // conversion of the same model, with LiteRT.
 import 'dart:convert';
