@@ -4,7 +4,9 @@
 // these tests and the sixteen mnemonics) with the probabilities a diacritizer
 // gave the marks of their letters once the marks were taken away, and what
 // the reference implementation of the search chose from those same
-// probabilities. The port must choose the same.
+// probabilities. The port must choose the same when it is run as the
+// reference was (GuidedSettings.reference); the readings of ambiguous
+// spelling that the standard settings add must change none of its decisions.
 import 'dart:convert';
 import 'dart:io';
 
@@ -55,7 +57,14 @@ void main() {
   final results = <GuidedResult>[];
   setUpAll(() {
     for (final v in verses) {
-      results.add(GuidedDiacritizer.analyze(v.sadr, v.ajuz, v.probs));
+      results.add(
+        GuidedDiacritizer.analyze(
+          v.sadr,
+          v.ajuz,
+          v.probs,
+          settings: GuidedSettings.reference,
+        ),
+      );
     }
   });
 
@@ -129,6 +138,40 @@ void main() {
     expect(right, 63);
     final spikeRight = verses.where((v) => v.spikeMeter == v.meter).length;
     expect(spikeRight, 63);
+  });
+
+  group('with the readings of ambiguous spelling (the standard settings)', () {
+    final standard = <GuidedResult>[];
+    setUpAll(() {
+      for (final v in verses) {
+        standard.add(GuidedDiacritizer.analyze(v.sadr, v.ajuz, v.probs));
+      }
+    });
+
+    test('no decision of set A changes: the same meters, in the same '
+        'order, as sure', () {
+      for (final (n, v) in verses.indexed) {
+        final r = standard[n];
+        expect(r.confidence.name, v.spikeConfidence, reason: v.source);
+        expect(
+          [for (final m in r.shortlist) m.meter.name],
+          v.spikeTop2,
+          reason: v.source,
+        );
+      }
+    });
+
+    test('the readings found scan in the meter they are given', () {
+      for (final r in standard) {
+        for (final m in r.meters) {
+          expect(
+            analyzeVerse(m.sadr, m.ajuz).candidates.map((c) => c.meter),
+            contains(same(m.meter)),
+            reason: '$m',
+          );
+        }
+      }
+    });
   });
 
   test('the readings found scan in the meter they are given', () {

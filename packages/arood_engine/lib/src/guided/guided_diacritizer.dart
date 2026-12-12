@@ -28,10 +28,21 @@ class GuidedSettings {
     this.alpha = 0.25,
     this.beta = 0,
     this.certainMargin = 6,
+    this.bareAlifCost = 0.5,
+    this.articleAlifCost = -1,
+    this.finalYaCost = 1,
   });
 
   /// The settings the search was tuned with.
   static const GuidedSettings standard = GuidedSettings();
+
+  /// [standard] without the readings of ambiguous spelling: the search as
+  /// its reference implementation ran it.
+  static const GuidedSettings reference = GuidedSettings(
+    bareAlifCost: null,
+    articleAlifCost: null,
+    finalYaCost: null,
+  );
 
   /// How many [TashkeelGroup]s each letter keeps, the most probable first.
   final int groupsPerLetter;
@@ -58,6 +69,25 @@ class GuidedSettings {
   /// The least margin between the best meter and the next for the answer
   /// to be [GuidedConfidence.certain].
   final double certainMargin;
+
+  /// A word-initial alif typed bare may stand for a hamza (اصبح for أصبح):
+  /// unless the word is known to begin with a hamzat al-wasl, both readings
+  /// are tried and the meter decides. The hamza reading costs at most this
+  /// against the most probable one (in nats). Null: only what the
+  /// probabilities allow.
+  final double? bareAlifCost;
+
+  /// The same for the alif that follows the article (الانام for الأنام),
+  /// where the other reading is a long vowel; the lam is then sakin.
+  /// Negative: the hamza is the first reading, and the other costs that
+  /// much, for no noun begins with a long alif.
+  final double? articleAlifCost;
+
+  /// A word-final ya the user did not mark may be a long vowel or stand for
+  /// an alif maqsura (علي for على), whatever the probabilities say: the
+  /// sakin reading costs at most this. Null: only what the probabilities
+  /// allow.
+  final double? finalYaCost;
 }
 
 /// How sure an answer is.
@@ -277,22 +307,98 @@ abstract final class GuidedDiacritizer {
 
 /// A mark a letter keeps, and what it costs against the best one.
 class _Option {
-  const _Option(this.cost, this.cls);
+  const _Option(this.cost, this.cls, [this.letter, this.bareBefore = false]);
 
   final double cost;
   final TashkeelClass cls;
+
+  /// The letter the reading is written with, when it is not the one typed:
+  /// أ or إ for a bare alif read as a hamza.
+  final String? letter;
+
+  /// The letter before this one is written with no mark: the lam of the
+  /// article before a hamza.
+  final bool bareBefore;
 }
 
 const _noMark = [_Option(0, TashkeelClass.none)];
 const double _eps = 1e-12;
+const int _alif = 0x0627;
+const int _ya = 0x064A;
+
+/// The pronouns a noun or a preposition may end in.
+const String _suffix = '(?:ي|ك|ه|ها|هم|هما|هن|كم|كما|كن|نا)';
+
+/// Words that begin with a hamzat al-wasl, as far as their letters tell:
+/// the nouns ابن، اسم، امرؤ، اثنان and theirs, the verbs of استفعل with
+/// their masdar (but أستاذ), and the masdars انفعال and افتعال.
+final RegExp _waslWord = RegExp(
+  '^ا(?:بن(?:ة|ت)?$_suffix?|بن(?:ان|ين|تان|تين)|سم$_suffix?|سم(?:ان|ين)'
+  '|مر[ؤأئ]$_suffix?|مر[أا]ة|مر[أا]ت$_suffix|ثن(?:ا|ي|ان|ين|تا|تي|تان|تين)'
+  r'|ست[^ا].+|ن[^ا][^ا]ا.|[^ا]ت[^ا]ا.)$',
+);
+
+/// Words written with ال that are not, or may not be, the article with a
+/// noun: إلا، إلى and its pronouns، إله، ألم، ألف، ألقى، ألفى، ألوان ...
+final RegExp _notArticle = RegExp(
+  '^ال(?:.|ي$_suffix|ه(?:ي|نا|ة)|ف(?:ا|ي|ى|يت)|ق(?:ى|ي|ت|يت|اب)'
+  '|وان|حان|حاظ|فاظ|طاف|سن|سنة|يس|ست|سنا)\$',
+);
+
+/// What the alif at [j] of [word] (bare letters) may be besides what it is
+/// written as.
+enum AlifRole {
+  /// Nothing else.
+  none,
+
+  /// The first letter of a word that is not known to begin with a hamzat
+  /// al-wasl: a hamza, perhaps.
+  initial,
+
+  /// The first letter after the article, of a noun that is not known to
+  /// begin with a hamzat al-wasl: a hamza, most likely.
+  afterArticle,
+}
+
+final RegExp _articleThenAlif = RegExp('(?:[وف]?[بك]?ال|[وف]?لل)ا');
+
+AlifRole alifRole(String word, int j) {
+  // An alif that ends its word is a long vowel.
+  if (word.length - j < 2) return AlifRole.none;
+  if (j == 0) return startsWithWasl(word) ? AlifRole.none : AlifRole.initial;
+  final article = _articleThenAlif.matchAsPrefix(word);
+  if (article != null && article.end - 1 == j) {
+    // الِاسْم، الِابْن، الِانْتِظَار: the lam takes a kasra there.
+    return _waslWord.hasMatch(word.substring(j))
+        ? AlifRole.none
+        : AlifRole.afterArticle;
+  }
+  return AlifRole.none;
+}
+
+/// Whether [word] (bare letters, the first an alif) is known to begin with
+/// a hamzat al-wasl: the article, or one of the wasl nouns and verbs that
+/// their letters give away. Any other word may begin with a hamzat al-qat'
+/// typed without its hamza.
+bool startsWithWasl(String word) {
+  if (word.length >= 2 && word.codeUnitAt(1) == 0x0644) {
+    return !_notArticle.hasMatch(word);
+  }
+  return _waslWord.hasMatch(word);
+}
 
 /// The readings of one half, most probable first.
 class _Half {
   _Half(this.base, List<List<double>> rows, GuidedSettings settings) {
     for (var i = 0; i < base.length; i++) {
-      final options = _options(base.codeUnitAt(i), rows[i], settings);
+      final options = _spelling(
+        i,
+        rows,
+        _options(base.codeUnitAt(i), rows[i], settings),
+        settings,
+      );
       choices.add(options);
-      best.add(options.first.cls);
+      best.add(options.first);
       if (options.length > 1) open.add(i);
     }
     _heap.add(_State(0, Uint8List(open.length), -1));
@@ -300,10 +406,16 @@ class _Half {
 
   final String base;
   final List<List<_Option>> choices = [];
-  final List<TashkeelClass> best = [];
+  final List<_Option> best = [];
 
   /// The characters that have more than one option.
   final List<int> open = [];
+
+  /// The word-final ya's that are written as an alif maqsura when they are
+  /// read sakin after a fatha against the probabilities (علي for على، الي
+  /// for إلى): a long vowel, that gives way before a sakin letter, where a
+  /// sakin ya would not.
+  final Set<int> _maqsura = {};
 
   /// The log-probability of the most probable reading.
   double baseLogP = 0;
@@ -348,6 +460,113 @@ class _Half {
     ];
   }
 
+  /// [options], with the readings an ambiguous spelling of the character at
+  /// [i] allows. Only where the probabilities leave room for a letter with
+  /// no mark: a mark the user typed makes its row certain, and is kept.
+  List<_Option> _spelling(
+    int i,
+    List<List<double>> rows,
+    List<_Option> options,
+    GuidedSettings settings,
+  ) {
+    final unit = base.codeUnitAt(i);
+    if (unit != _alif && unit != _ya) return options;
+    final p = rows[i];
+    if (_sakinMass(p) <= 0) return options;
+    final start = i == 0 ? 0 : base.lastIndexOf(' ', i) + 1;
+    final space = base.indexOf(' ', i);
+    final end = space < 0 ? base.length : space;
+    if (end - start < 2) return options;
+
+    if (unit == _alif) {
+      final role = alifRole(base.substring(start, end), i - start);
+      final cost = switch (role) {
+        AlifRole.none => null,
+        AlifRole.initial => settings.bareAlifCost,
+        AlifRole.afterArticle => settings.articleAlifCost,
+      };
+      if (cost == null) return options;
+      // After the article the lam is sakin, whatever it was given; not if
+      // the user marked it.
+      final lam = role == AlifRole.afterArticle;
+      if (lam && _sakinMass(rows[i - 1]) <= 0) return options;
+      // The vowel of the hamza: the likeliest of the three.
+      var vowel = TashkeelClass.fatha;
+      for (final c in [TashkeelClass.kasra, TashkeelClass.damma]) {
+        if (p[c.index] > p[vowel.index]) vowel = c;
+      }
+      final hamza = vowel == TashkeelClass.kasra
+          ? ch.alifHamzaBelow
+          : ch.alifHamzaAbove;
+      return _within(
+        options,
+        (o) => o.cls.group == TashkeelGroup.moving,
+        cost,
+        _Option(0, vowel, hamza, lam),
+      );
+    }
+
+    final yaCost = settings.finalYaCost;
+    if (yaCost == null || unit != _ya || i != end - 1) return options;
+    // Where the probabilities themselves say sakin, the ya stays a ya
+    // (يَدَيْ); where the sakin reading is the other one, it is that of an
+    // alif maqsura.
+    if (end - start >= 3 && options.first.cls.group != TashkeelGroup.sakin) {
+      _maqsura.add(i);
+    }
+    return _within(
+      options,
+      (o) => o.cls.group == TashkeelGroup.sakin,
+      yaCost,
+      const _Option(0, TashkeelClass.none),
+      keep: true,
+    );
+  }
+
+  static double _sakinMass(List<double> p) =>
+      p[TashkeelClass.none.index] + p[TashkeelClass.sukun.index];
+
+  /// [options] with the reading [wanted] at no more than [cost]: in place
+  /// of the option [isIt] finds, at its cost if that is less, or added. With
+  /// [keep], an option that is already there is only made cheaper. In order
+  /// of cost; equal costs keep their order.
+  ///
+  /// A negative [cost] makes [wanted] the first reading, and every other
+  /// one cost that much more.
+  static List<_Option> _within(
+    List<_Option> options,
+    bool Function(_Option) isIt,
+    double cost,
+    _Option wanted, {
+    bool keep = false,
+  }) {
+    final at = options.indexWhere(isIt);
+    final old = at >= 0 ? options[at] : null;
+    if (old != null && keep && old.cost <= cost) return options;
+    final shown = old != null && keep ? old : wanted;
+    final rest = [
+      for (var n = 0; n < options.length; n++)
+        if (n != at) options[n],
+    ];
+    _Option priced(_Option o, double cost) =>
+        _Option(cost, o.cls, o.letter, o.bareBefore);
+    if (cost < 0) {
+      return [priced(shown, 0), for (final o in rest) priced(o, o.cost - cost)];
+    }
+    final added = priced(
+      shown,
+      old != null && old.cost < cost ? old.cost : cost,
+    );
+    // The first option stays first: it is the reading the probabilities
+    // chose.
+    var n = at == 0 ? 0 : 1;
+    while (n > 0 && n < rest.length && rest[n].cost <= added.cost) {
+      n++;
+    }
+    rest.insert(n > rest.length ? rest.length : n, added);
+    return rest;
+  }
+
   /// The next most probable reading, or null when there is none.
   ///
   /// Every combination of options comes out once, in order of its total
@@ -356,9 +575,9 @@ class _Half {
   _Reading? next() {
     if (_heap.isEmpty) return null;
     final s = _heap.removeFirst();
-    final classes = List<TashkeelClass>.of(best);
+    final classes = List<_Option>.of(best);
     for (var n = 0; n < open.length; n++) {
-      classes[open[n]] = choices[open[n]][s.state[n]].cls;
+      classes[open[n]] = choices[open[n]][s.state[n]];
     }
     if (s.last >= 0 && s.state[s.last] + 1 < choices[open[s.last]].length) {
       final options = choices[open[s.last]];
@@ -375,11 +594,25 @@ class _Half {
     return _Reading(baseLogP - s.cost, _write(classes));
   }
 
-  String _write(List<TashkeelClass> classes) {
+  String _write(List<_Option> picked) {
     final text = StringBuffer();
     for (var i = 0; i < base.length; i++) {
-      text.writeCharCode(base.codeUnitAt(i));
-      text.write(classes[i].marks);
+      final bare = i + 1 < base.length && picked[i + 1].bareBefore;
+      if (picked[i].letter == null &&
+          picked[i].cls.group == TashkeelGroup.sakin &&
+          _maqsura.contains(i) &&
+          (picked[i - 1].cls == TashkeelClass.fatha ||
+              picked[i - 1].cls == TashkeelClass.shaddaFatha)) {
+        text.write(ch.alifMaqsura);
+        continue;
+      }
+      final letter = picked[i].letter;
+      if (letter == null) {
+        text.writeCharCode(base.codeUnitAt(i));
+      } else {
+        text.write(letter);
+      }
+      if (!bare) text.write(picked[i].cls.marks);
     }
     return text.toString();
   }
