@@ -18,6 +18,8 @@ import 'package:mizan_alarood/core/widgets/page_scroll.dart';
 import 'package:mizan_alarood/core/widgets/system_inset_strip.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
+import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
@@ -50,6 +52,7 @@ Future<void> start(
   WidgetTester tester, {
   Map<String, Object> stored = const {},
   ThemeMode mode = ThemeMode.light,
+  Analyzer? analyzer,
 }) async {
   setScreen(tester, _size);
   tester.view.padding = const FakeViewPadding(bottom: _inset);
@@ -59,6 +62,7 @@ Future<void> start(
   await pumpApp(
     tester,
     stored: {PreferenceKeys.themeMode: mode.name, ...stored},
+    analyzer: analyzer,
   );
 }
 
@@ -266,6 +270,52 @@ void main() {
       expect(find.byType(PrivacyScreen), findsOneWidget);
       await expectFullScreen(tester);
     });
+  });
+
+  group('a suggested tashkeel', () {
+    for (final (name, n) in [('certain', 0), ('likely', 13)]) {
+      Future<void> open(WidgetTester tester) async {
+        await start(
+          tester,
+          analyzer: InPlaceAnalyzer(diacritizer: FixtureDiacritizer()),
+        );
+        final verse = FixtureDiacritizer.verse(n);
+        await analyze(tester, verse.sadr, verse.ajuz);
+        expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+      }
+
+      testWidgets('$name: its two actions stand above the inset', (
+        tester,
+      ) async {
+        await open(tester);
+        expectStrip(tester, AppPalette.light);
+        final actions = tester.getRect(
+          find.byKey(SuggestedTashkeelView.actions),
+        );
+        expect(actions.bottom, _limit);
+        final mine = tester.getRect(
+          find.byKey(SuggestedTashkeelView.markMyselfButton),
+        );
+        final adopt = tester.getRect(
+          find.byKey(SuggestedTashkeelView.adoptButton),
+        );
+        expect(mine.bottom, lessThanOrEqualTo(_limit));
+        expect(adopt.bottom, lessThan(mine.top + 0.01));
+        expect(_size.height - mine.bottom, AppSpacing.stack + _inset);
+      });
+
+      testWidgets('$name: its content ends above its actions', (tester) async {
+        await open(tester);
+        final actions = tester.getRect(
+          find.byKey(SuggestedTashkeelView.actions),
+        );
+        await expectContentAboveInset(
+          tester,
+          padding: AppSpacing.section,
+          viewBottom: actions.top,
+        );
+      });
+    }
   });
 
   group('a verse without its tashkeel', () {

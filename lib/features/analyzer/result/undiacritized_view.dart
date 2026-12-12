@@ -14,9 +14,13 @@ class UndiacritizedView extends StatelessWidget {
     super.key,
     required this.view,
     required this.onComplete,
+    this.noMeterFound = false,
   });
 
   final AnalysisView view;
+
+  /// The guided search ran and found no reading that scans: it is said.
+  final bool noMeterFound;
 
   /// Back to the input, to finish the tashkeel.
   final VoidCallback onComplete;
@@ -24,6 +28,7 @@ class UndiacritizedView extends StatelessWidget {
   static const Key completeButton = Key('complete-tashkeel');
   static const Key whyButton = Key('why-tashkeel');
   static const Key actions = Key('undiacritized-actions');
+  static const Key noMeterLine = Key('no-meter-without-tashkeel');
 
   void _explain(BuildContext context) {
     showModalBottomSheet<void>(
@@ -76,6 +81,14 @@ class UndiacritizedView extends StatelessWidget {
                   Strings.missingExplanation,
                   style: typography.bodySmall.colored(palette.text2),
                 ),
+                if (noMeterFound) ...[
+                  const SizedBox(height: AppSpacing.x8),
+                  Text(
+                    Strings.noMeterWithoutTashkeel,
+                    key: noMeterLine,
+                    style: typography.bodySmall.colored(palette.text2),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.section),
                 VerseCard.missing(halves: view.halves),
                 const SizedBox(height: AppSpacing.titleGap),
@@ -87,40 +100,17 @@ class UndiacritizedView extends StatelessWidget {
             ),
           ),
         ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppSizes.maxContentWidth,
-            ),
-            child: Padding(
-              key: actions,
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.stack,
-                AppSpacing.page,
-                AppSpacing.stack + MediaQuery.paddingOf(context).bottom,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PrimaryButton(
-                    key: completeButton,
-                    label: Strings.completeTashkeel,
-                    onPressed: onComplete,
-                  ),
-                  const SizedBox(height: AppSpacing.x4),
-                  Center(
-                    child: AppTextButton(
-                      key: whyButton,
-                      label: Strings.whyTashkeel,
-                      onPressed: () => _explain(context),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        BottomActions(
+          actionsKey: actions,
+          primary: PrimaryButton(
+            key: completeButton,
+            label: Strings.completeTashkeel,
+            onPressed: onComplete,
+          ),
+          secondary: AppTextButton(
+            key: whyButton,
+            label: Strings.whyTashkeel,
+            onPressed: () => _explain(context),
           ),
         ),
       ],

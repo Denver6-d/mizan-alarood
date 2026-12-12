@@ -14,6 +14,9 @@ import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
+import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
+import 'package:mizan_alarood/core/widgets/segmented_control.dart';
+import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
@@ -61,11 +64,11 @@ void main() {
             'text x$scale';
         final dark = mode == ThemeMode.dark;
 
-        Future<void> start(WidgetTester tester) async {
+        Future<void> start(WidgetTester tester, {Analyzer? analyzer}) async {
           setScreen(tester, size);
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await pumpApp(tester, stored: _storedFor(mode));
+          await pumpApp(tester, stored: _storedFor(mode), analyzer: analyzer);
           final context = tester.element(find.byType(InputScreen));
           expect(
             Theme.of(context).brightness,
@@ -214,6 +217,70 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text(Strings.whyTashkeelAnswer.last), findsOneWidget);
           expect(tester.takeException(), isNull, reason: 'sheet, $where');
+        });
+
+        testWidgets('a suggested tashkeel: $where', (tester) async {
+          await start(
+            tester,
+            analyzer: InPlaceAnalyzer(diacritizer: FixtureDiacritizer()),
+          );
+          Future<void> actionsOnScreen() async {
+            for (final key in [
+              SuggestedTashkeelView.adoptButton,
+              SuggestedTashkeelView.markMyselfButton,
+            ]) {
+              final rect = tester.getRect(find.byKey(key));
+              expect(
+                rect.bottom,
+                lessThanOrEqualTo(size.height),
+                reason: where,
+              );
+              expect(rect.top, greaterThan(0), reason: where);
+            }
+          }
+
+          // Certain.
+          final certain = FixtureDiacritizer.verse(0);
+          await analyze(tester, certain.sadr, certain.ajuz);
+          expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'certain, $where');
+          await actionsOnScreen();
+          await sweep(tester, 'certain suggestion');
+          await goBack(tester);
+
+          // Likely, each of its two readings.
+          final likely = FixtureDiacritizer.verse(13);
+          await analyze(tester, likely.sadr, likely.ajuz);
+          expect(
+            find.byKey(SuggestedTashkeelView.readingSwitch),
+            findsOneWidget,
+          );
+          await actionsOnScreen();
+          await sweep(tester, 'likely suggestion');
+          final control = tester.widget<SegmentedControl<int>>(
+            find.byKey(SuggestedTashkeelView.readingSwitch),
+          );
+          await tester.ensureVisible(
+            find.byKey(SuggestedTashkeelView.readingSwitch),
+          );
+          await tester.tap(find.text(control.segments[1].$2).last);
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<SegmentedControl<int>>(
+                  find.byKey(SuggestedTashkeelView.readingSwitch),
+                )
+                .selected,
+            1,
+          );
+          await sweep(tester, 'likely suggestion, second reading');
+          await goBack(tester);
+
+          // None.
+          final none = FixtureDiacritizer.verse(56);
+          await analyze(tester, none.sadr, none.ajuz);
+          expect(find.byKey(UndiacritizedView.noMeterLine), findsOneWidget);
+          await sweep(tester, 'no suggestion');
         });
 
         testWidgets('meters: $where', (tester) async {

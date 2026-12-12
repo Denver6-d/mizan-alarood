@@ -22,7 +22,10 @@ import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
+import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
+import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
+import 'package:mizan_alarood/core/widgets/segmented_control.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
 import 'package:mizan_alarood/features/settings/settings_screen.dart';
@@ -86,6 +89,7 @@ Future<void> _start(
   WidgetTester tester,
   ThemeMode mode, {
   bool withHistory = false,
+  Analyzer? analyzer,
 }) async {
   tester.view.devicePixelRatio = _pixelRatio;
   tester.view.physicalSize = _screen * _pixelRatio;
@@ -95,6 +99,7 @@ Future<void> _start(
   addTearDown(() => debugDisableShadows = true);
   await pumpApp(
     tester,
+    analyzer: analyzer,
     stored: {
       PreferenceKeys.themeMode: mode.name,
       if (withHistory)
@@ -166,6 +171,44 @@ void main() {
         await analyze(tester, 'قِفَا نَبْكِ من ذكرى حَبِيبٍ ومنزل', qifaAjuz);
         expect(find.byType(UndiacritizedView), findsOneWidget);
         await _expectGolden(tester, 'undiacritized_$theme');
+      });
+
+      Future<void> suggest(WidgetTester tester, int n) async {
+        await _start(
+          tester,
+          mode,
+          analyzer: InPlaceAnalyzer(diacritizer: FixtureDiacritizer()),
+        );
+        final verse = FixtureDiacritizer.verse(n);
+        await analyze(tester, verse.sadr, verse.ajuz);
+      }
+
+      testWidgets('suggestion, certain', (tester) async {
+        await suggest(tester, 0);
+        expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+        await _expectGolden(tester, 'suggestion_certain_$theme');
+      });
+
+      testWidgets('suggestion, likely, first reading', (tester) async {
+        await suggest(tester, 13);
+        expect(find.byKey(SuggestedTashkeelView.readingSwitch), findsOneWidget);
+        await _expectGolden(tester, 'suggestion_likely_1_$theme');
+      });
+
+      testWidgets('suggestion, likely, second reading', (tester) async {
+        await suggest(tester, 13);
+        final control = tester.widget<SegmentedControl<int>>(
+          find.byKey(SuggestedTashkeelView.readingSwitch),
+        );
+        await tester.tap(find.text(control.segments[1].$2));
+        await tester.pumpAndSettle();
+        await _expectGolden(tester, 'suggestion_likely_2_$theme');
+      });
+
+      testWidgets('suggestion, none', (tester) async {
+        await suggest(tester, 56);
+        expect(find.byKey(UndiacritizedView.noMeterLine), findsOneWidget);
+        await _expectGolden(tester, 'suggestion_none_$theme');
       });
 
       testWidgets('meters', (tester) async {

@@ -103,6 +103,7 @@ class _InputScreenState extends ConsumerState<InputScreen> {
     field.selection = TextSelection.collapsed(
       offset: draft.cursor.clamp(0, field.text.length),
     );
+    if (!draft.focus) return;
     // The screen that asked may still be on top: the focus is taken once it
     // has left.
     WidgetsBinding.instance.addPostFrameCallback((_) {

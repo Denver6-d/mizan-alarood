@@ -680,3 +680,48 @@ class _NotesCardState extends State<NotesCard> {
     );
   }
 }
+
+/// The actions at the bottom of a full-screen state: a primary button and,
+/// under it, a text button. They stay in view while the content above them
+/// scrolls.
+class BottomActions extends StatelessWidget {
+  const BottomActions({
+    super.key,
+    this.actionsKey,
+    required this.primary,
+    required this.secondary,
+  });
+
+  /// Given to the padded box that holds the two.
+  final Key? actionsKey;
+  final Widget primary;
+  final Widget secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+        child: Padding(
+          key: actionsKey,
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.stack,
+            AppSpacing.page,
+            AppSpacing.stack + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              primary,
+              const SizedBox(height: AppSpacing.x4),
+              Center(child: secondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

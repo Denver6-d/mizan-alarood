@@ -4,7 +4,6 @@
 // tool/shakkala/export_reference.py.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:arood_engine/arood_engine.dart';
 import 'package:flutter/foundation.dart';

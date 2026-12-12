@@ -12,11 +12,13 @@ import '../../../core/widgets/system_inset_strip.dart';
 import '../../../core/widgets/texts.dart';
 import '../../history/history.dart';
 import '../input/verse_draft.dart';
+import '../suggest/suggestion.dart';
 import '../verse_text.dart';
 import 'analysis_providers.dart';
 import 'result_models.dart';
 import 'result_share.dart';
 import 'result_widgets.dart';
+import 'suggestion_view.dart';
 import 'undiacritized_view.dart';
 
 /// النتيجة: what was found about one verse.
@@ -55,6 +57,22 @@ class ResultScreen extends ConsumerWidget {
     }
   }
 
+  /// The suggested reading goes to the input, and is analyzed in place of
+  /// this verse. It reaches the history only then, as any analyzed verse.
+  void _adopt(BuildContext context, WidgetRef ref, SuggestedReading reading) {
+    ref
+        .read(verseDraftProvider.notifier)
+        .show(
+          VerseDraft(
+            verse: VerseText(reading.sadr, reading.ajuz),
+            half: 0,
+            cursor: reading.sadr.length,
+            focus: false,
+          ),
+        );
+    context.pushReplacement(AppRoutes.result(reading.sadr, reading.ajuz));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(analysisProvider(verse));
@@ -75,9 +93,14 @@ class ResultScreen extends ConsumerWidget {
     });
 
     final view = result.value;
+    // A verse typed without its marks: a diacritization is suggested.
+    final suggestion = view?.state == ResultState.undiacritized
+        ? ref.watch(suggestionProvider(VerseText(view!.sadr, view.ajuz)))
+        : null;
+    final suggests = suggestion?.value?.found ?? false;
     return Scaffold(
       appBar: AppTopBar(
-        title: Strings.resultTitle,
+        title: suggests ? Strings.suggestionTitle : Strings.resultTitle,
         actions: [
           if (view != null && _isResult(view)) ...[
             AppIconButton(
@@ -94,10 +117,24 @@ class ResultScreen extends ConsumerWidget {
       bottomNavigationBar: const SystemInsetStrip(),
       body: result.when(
         data: (view) => switch (view.state) {
-          ResultState.undiacritized => UndiacritizedView(
-            view: view,
-            onComplete: () => _completeTashkeel(context, ref, view),
-          ),
+          ResultState.undiacritized => switch (suggestion!) {
+            AsyncData(value: final s) when s.found => SuggestedTashkeelView(
+              suggestion: s,
+              onAdopt: (reading) => _adopt(context, ref, reading),
+              onMarkMyself: () => _completeTashkeel(context, ref, view),
+            ),
+            AsyncData(value: final s) => UndiacritizedView(
+              view: view,
+              onComplete: () => _completeTashkeel(context, ref, view),
+              noMeterFound: s.state == SuggestionState.none,
+            ),
+            // No model, or it failed: the verse has to be marked by hand.
+            AsyncError() => UndiacritizedView(
+              view: view,
+              onComplete: () => _completeTashkeel(context, ref, view),
+            ),
+            _ => const _Message(Strings.suggesting, busy: true),
+          },
           ResultState.empty => const _Message(Strings.nothingToScan),
           ResultState.valid || ResultState.broken => ResultView(view: view),
         },

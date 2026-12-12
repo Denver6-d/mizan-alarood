@@ -65,6 +65,19 @@ abstract final class Strings {
   static const String missingBannerMany = 'كلمات ينقصها التشكيل';
   static const String missingBannerTail = 'قد لا تكون النتيجة دقيقة.';
 
+  // اقتراح تشكيل
+  static const String suggesting = 'نقترح تشكيلاً…';
+  static const String suggestionTitle = 'اقتراح تشكيل';
+  static const String suggestionCertain = 'اقترحنا تشكيلاً يستقيم به الوزن';
+  static const String suggestionLikely = 'الوزن مرجَّح لا مؤكَّد';
+  static const String mostLikely = 'الأرجح';
+  static const String suggestionCaption =
+      'راجع التشكيل المقترح، فقد تخطئ بعض الحركات.';
+  static const String adoptSuggestion = 'اعتمد هذا التشكيل';
+  static const String markMyself = 'سأشكّل بنفسي';
+  static const String noMeterWithoutTashkeel =
+      'لم نجد وزناً يستقيم به البيت دون تشكيل.';
+
   // القافية
   static const String qafiya = 'القافية';
   static const String rawi = 'الرويّ';
