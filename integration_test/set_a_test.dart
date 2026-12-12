@@ -20,6 +20,10 @@
 //
 //   adb shell setprop log.tag.flutter V
 //
+// The profile build is another app than the release one
+// (com.zulfiqarhashim.mizanalarood.dev, «ميزان (تطوير)»): the run installs
+// beside the release build and leaves it and its data alone.
+//
 // Keep the screen on for the run (a long screen timeout, or adb shell svc
 // power stayon true on a charger): an app in the background is given no
 // time to draw.
@@ -47,8 +51,8 @@ import 'set_a.dart';
 /// How long a verse may take before the test gives up on it.
 const Duration verseTimeout = Duration(seconds: 30);
 
-/// A verse whose true reading the first search cannot reach: the second
-/// one finds its meter.
+/// A verse typed with a bare alif for a hamza (اصبحت), whose meter was once
+/// out of reach.
 const kafkif = (
   sadr: 'كفكف دموعك وانسحب يا عنترة',
   ajuz: 'فدموع عبلة اصبحت مستعمرة',
@@ -253,11 +257,13 @@ void main() {
         v.ajuz,
       );
       if (meter == v.meter) rightMeter++;
-      // A verse the reference found no meter for may now be read by the
-      // second search, as likely.
+      // A verse the reference found no meter for may be read now; and a
+      // likely answer may have become certain, its first meter the same.
       final agrees = v.confidence == 'none'
-          ? confidence == 'none' || confidence == 'likely'
-          : confidence == v.confidence && meter == v.spikeMeter;
+          ? meter == null || meter == v.meter
+          : meter == v.spikeMeter &&
+                (confidence == v.confidence ||
+                    (v.confidence == 'likely' && confidence == 'certain'));
       if (!agrees) {
         mismatches.add(
           '${n + 1}: $confidence $meter, reference '
@@ -279,7 +285,7 @@ void main() {
       if (confidence == 'none') casualNone++;
     }
 
-    // The verse only the second search reads.
+    // A verse that was once out of reach.
     final (kafkifConfidence, kafkifMeter) = await run(
       'kafkif',
       kafkif.sadr,
@@ -316,7 +322,10 @@ void main() {
       'model': stats(modelTimes),
       'search': stats(searchTimes),
       'totalFirstPass': {'verses': firstPass.length, ...stats(firstPass)},
-      'totalSecondPass': {'verses': secondPass.length, ...stats(secondPass)},
+      'totalSecondPass': {
+        'verses': secondPass.length,
+        if (secondPass.isNotEmpty) ...stats(secondPass),
+      },
       'slowest': {
         'verse': slowest.label,
         'ms': ms(slowest.total),
@@ -344,7 +353,7 @@ void main() {
     expect(mismatches.length, lessThanOrEqualTo(2), reason: '$mismatches');
     // 58 of the 69 on the machine the rules were measured on.
     expect(casualRight, greaterThanOrEqualTo(56));
-    expect((kafkifConfidence, kafkifMeter), ('likely', kafkif.meter));
-    expect(secondPass, isNotEmpty);
+    expect(kafkifMeter, kafkif.meter);
+    expect(kafkifConfidence, isNot('none'));
   }, timeout: const Timeout(Duration(minutes: 15)));
 }
