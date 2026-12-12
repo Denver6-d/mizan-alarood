@@ -47,24 +47,28 @@ Font License (`assets/fonts/`).
 
 A verse typed without its marks is given to **Shakkala** (v3, by Ahmad
 Barqawi; <https://github.com/Barqawiz/Shakkala>, MIT, "Copyright (c) 2017
-Shakkala Project"), the base model of the suggestion, run on the device with
-ONNX Runtime (MIT, Microsoft) through the `fonnx` package. The model is
-bundled as `assets/models/shakkala_v3.onnx`, the ONNX export of
-[TigreGotico/shakkala-diacritizer](https://huggingface.co/TigreGotico/shakkala-diacritizer).
-Its license and that of ONNX Runtime are shown on the licenses page.
-`tool/shakkala/` has the scripts that made the vocabulary constants and the
-reference outputs the app is tested against.
+Shakkala Project"), the base model of the suggestion. Its original Keras
+file (`shakkala/model/second_model6.h5`) is converted to TensorFlow Lite with
+builtin ops only and float16 weights (`tool/shakkala/convert_tflite.py`) and
+bundled as `assets/models/shakkala_v3_f16.tflite`. It runs on the device
+with **LiteRT** (TensorFlow Lite, Apache 2.0, Google) through the
+`flutter_litert` package. The licenses of Shakkala and of LiteRT, with the
+third-party notices of the code compiled into LiteRT, are shown on the
+licenses page. `tool/shakkala/` has the scripts that made the model file,
+the vocabulary constants and the reference outputs the app is tested
+against.
 
 The model is loaded the first time a suggestion is needed, in the analyzer's
 worker isolate, never at start. `integration_test/set_a_test.dart` runs it on
-a phone on the 69 verses of set A and reports its timings:
+a phone on the 69 verses of set A and reports its timings (see the comment at
+its top for the phone settings it needs):
 
-    flutter drive --profile -d <device>       --driver=test_driver/integration_test.dart       --target=integration_test/set_a_test.dart
+    flutter drive --profile -d <device> \
+      --driver=test_driver/integration_test.dart \
+      --target=integration_test/set_a_test.dart
 
-ONNX Runtime needs iOS 15.1 or newer. Until Flutter gives native assets the
-app's deployment target, an iOS release also needs the Run Script phase that
-`fonnx` describes (after *Thin Binary*, setting `MinimumOSVersion` of
-`onnxruntime.framework`).
+LiteRT needs Android 7.0 (API 24) and iOS 15.0 or newer; `flutter_litert`
+downloads its iOS frameworks during the build.
 
 ### The design
 

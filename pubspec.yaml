@@ -23,9 +23,7 @@ dependencies:
   go_router: ^18.2.0
   shared_preferences: ^2.5.6
   share_plus: ^13.3.1
-  fonnx: ^1.4.0
-  ffi: ^2.2.0
-
+  flutter_litert: ^4.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -43,11 +41,13 @@ flutter:
     - assets/fonts/amiri/OFL.txt
     - assets/fonts/ibm_plex_sans_arabic/OFL.txt
     - assets/fonts/ibm_plex_mono/OFL.txt
-    # The diacritization model (Shakkala v3, MIT) and the licenses of the
-    # model and of its runtime.
-    - assets/models/shakkala_v3.onnx
+    # The diacritization model (Shakkala v3, MIT; TFLite, float16) and the
+    # licenses of the model and of its runtime (LiteRT, Apache 2.0, with the
+    # notices of the code compiled into it).
+    - assets/models/shakkala_v3_f16.tflite
     - assets/models/LICENSE-shakkala.txt
-    - assets/models/LICENSE-onnxruntime.txt
+    - assets/models/LICENSE-litert.txt
+    - assets/models/NOTICE-litert.txt
 
   fonts:
     # Verses.

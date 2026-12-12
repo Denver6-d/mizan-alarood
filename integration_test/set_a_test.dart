@@ -146,7 +146,7 @@ void main() {
 
     final rssBefore = ProcessInfo.currentRss;
 
-    // First load: the asset, then the session (in the worker).
+    // First load: the asset, then the interpreter (in the worker).
     final load = Stopwatch()..start();
     final bytes = await loadModelBytes();
     final assetMicroseconds = load.elapsedMicroseconds;
@@ -176,7 +176,7 @@ void main() {
     show(
       'model loaded in ${ms(firstLoad).round()} ms '
       '(asset ${ms(assetMicroseconds).round()} ms, '
-      'session ${ms(sessionMicroseconds).round()} ms)',
+      'interpreter ${ms(sessionMicroseconds).round()} ms)',
     );
 
     // The first run, on its own: the runtime prepares itself on it.

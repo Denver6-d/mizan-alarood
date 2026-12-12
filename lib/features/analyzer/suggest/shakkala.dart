@@ -25,7 +25,7 @@ abstract final class Shakkala {
   static const int outputClasses = 28;
 
   /// The asset the model is bundled as.
-  static const String asset = 'assets/models/shakkala_v3.onnx';
+  static const String asset = 'assets/models/shakkala_v3_f16.tflite';
 
   /// The input ids of [line], one per UTF-16 code unit; a character the
   /// model does not know is [shakkalaUnknown]. Padding is left to the

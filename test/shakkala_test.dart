@@ -1,7 +1,8 @@
-// The input and output of the Shakkala model, against what the reference
-// implementation (the spike, ONNX Runtime from Python) gave for five verses
-// of set A: test/fixtures/shakkala_reference.json, written by
-// tool/shakkala/export_reference.py.
+// The input and output of the Shakkala model, against what the float32
+// reference (the spike, ONNX Runtime from Python) gave for five verses of
+// set A: test/fixtures/shakkala_reference.json, written by
+// tool/shakkala/export_reference.py. The app runs the float16 TFLite
+// conversion of the same model, with LiteRT.
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +13,7 @@ import 'package:mizan_alarood/features/analyzer/suggest/model_licenses.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala_model.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala_vocabulary.dart';
+import 'package:mizan_alarood/features/analyzer/suggest/suggestion.dart';
 
 class Reference {
   Reference(Map<String, Object?> json)
@@ -49,6 +51,22 @@ List<List<double>> fixtureRows(int n) {
       [for (final p in row as List) (p as num).toDouble()],
   ];
 }
+
+Map _verse(int n) =>
+    ((jsonDecode(
+              File('packages/arood_engine/test/fixtures/guided_set_a.json')
+                  .readAsStringSync(),
+            ) as Map)['verses']
+            as List)[n]
+        as Map;
+
+/// What the reference chose for verse [n] of the engine fixture.
+Map<String, Object?> fixtureSpike(int n) =>
+    (_verse(n)['spike'] as Map).cast<String, Object?>();
+
+/// The halves of verse [n] of the engine fixture, without their marks.
+({String sadr, String ajuz}) fixtureHalves(int n) =>
+    (sadr: _verse(n)['sadr'] as String, ajuz: _verse(n)['ajuz'] as String);
 
 void expectRowsClose(
   List<List<double>> actual,
@@ -148,19 +166,27 @@ void main() {
     final entries = await tester.runAsync(
       () => LicenseRegistry.licenses.toList(),
     );
-    String textOf(String name) => entries!
-        .firstWhere((e) => e.packages.contains(name))
-        .paragraphs
-        .map((p) => p.text)
-        .join(' ');
-    expect(modelLicenseAssets.keys, ['Shakkala', 'ONNX Runtime']);
-    expect(textOf('Shakkala'), contains('Copyright (c) 2017 Shakkala Project'));
-    expect(textOf('Shakkala'), contains('The MIT License'));
-    expect(textOf('ONNX Runtime'), contains('Microsoft Corporation'));
-    expect(File('assets/models/shakkala_v3.onnx').lengthSync(), 10171485);
+    List<String> textsOf(String name) => [
+      for (final e in entries!.where((e) => e.packages.contains(name)))
+        e.paragraphs.map((p) => p.text).join(' '),
+    ];
+    expect(modelLicenseAssets.map((e) => e.$1), [
+      'Shakkala',
+      'LiteRT',
+      'LiteRT',
+    ]);
+    final shakkala = textsOf('Shakkala').single;
+    expect(shakkala, contains('Copyright (c) 2017 Shakkala Project'));
+    expect(shakkala, contains('The MIT License'));
+    final litert = textsOf('LiteRT');
+    expect(litert, hasLength(2));
+    expect(litert[0], contains('Apache License'));
+    // The notices of the third-party code compiled into LiteRT.
+    expect(litert[1].length, greaterThan(100000));
+    expect(File(Shakkala.asset).lengthSync(), 5441184);
   });
 
-  group('the model, run here with ONNX Runtime through FFI', () {
+  group('the model, float16, run here with LiteRT through FFI', () {
     late ShakkalaModel model;
     setUpAll(() {
       model = ShakkalaModel.fromBytes(
@@ -169,18 +195,42 @@ void main() {
     });
     tearDownAll(() => model.close());
 
-    test('gives what the reference gave, within 1e-4', () {
+    // Float16 weights: the outputs move by at most 1e-3 on the 330 verses
+    // the conversion was evaluated on.
+    test('gives what the float32 reference gave, within 2e-3', () {
       for (final r in references) {
-        expectRowsClose(model.run(r.line), r.raw, 1e-4, reason: r.line);
+        expectRowsClose(model.run(r.line), r.raw, 2e-3, reason: r.line);
       }
     });
 
-    test('and, folded, the rows of the engine fixture', () {
+    test('and, folded, the rows of the engine fixture, within 2e-3', () {
       for (final r in references) {
         expectRowsClose(
           model.classProbabilities(r.line),
           fixtureRows(r.fixtureIndex),
-          1e-4,
+          2e-3,
+          reason: r.line,
+        );
+      }
+    });
+
+    test('and the guided search decides as it did on the float32 rows', () {
+      for (final r in references) {
+        final spike = fixtureSpike(r.fixtureIndex);
+        final halves = fixtureHalves(r.fixtureIndex);
+        final s = suggestTashkeel(model, halves.sadr, halves.ajuz);
+        expect(
+          switch (s.state) {
+            SuggestionState.certain => 'certain',
+            SuggestionState.likely => 'likely',
+            _ => 'none',
+          },
+          spike['confidence'],
+          reason: r.line,
+        );
+        expect(
+          [for (final reading in s.readings) reading.meter],
+          (spike['top2']! as List).cast<String>(),
           reason: r.line,
         );
       }
