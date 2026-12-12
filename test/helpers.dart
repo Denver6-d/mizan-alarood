@@ -252,3 +252,11 @@ Future<void> openKeyboard(WidgetTester tester, {double height = 280}) async {
   addTearDown(tester.view.resetViewInsets);
   await tester.pumpAndSettle();
 }
+
+/// A verse typed without marks that has no meter, however it is read: too
+/// short for any.
+const VerseText noMeterVerse = VerseText('من', 'لا');
+
+/// The verse of the engine's fixture that only the wider second search
+/// finds a meter for.
+const int secondPassVerse = 56;

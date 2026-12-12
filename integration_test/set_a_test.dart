@@ -201,7 +201,11 @@ void main() {
       searchTimes.add(total - model);
       totals.add(total);
       if (meter == v.meter) rightMeter++;
-      final agrees = confidence == v.confidence && meter == v.spikeMeter;
+      // A verse the reference found no meter for may now be read by the
+      // second search, as likely.
+      final agrees = v.confidence == 'none'
+          ? confidence == 'none' || confidence == 'likely'
+          : confidence == v.confidence && meter == v.spikeMeter;
       if (!agrees) {
         mismatches.add(
           '${n + 1}: $confidence $meter, reference '

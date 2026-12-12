@@ -206,7 +206,12 @@ void main() {
       });
 
       testWidgets('suggestion, none', (tester) async {
-        await suggest(tester, 56);
+        await _start(
+          tester,
+          mode,
+          analyzer: InPlaceAnalyzer(diacritizer: FixtureDiacritizer()),
+        );
+        await analyze(tester, noMeterVerse.sadr, noMeterVerse.ajuz);
         expect(find.byKey(UndiacritizedView.noMeterLine), findsOneWidget);
         await _expectGolden(tester, 'suggestion_none_$theme');
       });

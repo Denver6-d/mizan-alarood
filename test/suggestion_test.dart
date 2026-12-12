@@ -93,10 +93,18 @@ void main() {
     });
 
     test('nothing that scans: none, and no reading', () {
-      final verse = FixtureDiacritizer.verse(56);
+      const verse = noMeterVerse;
       final s = suggestTashkeel(FixtureDiacritizer(), verse.sadr, verse.ajuz);
       expect(s.state, SuggestionState.none);
       expect(s.found, isFalse);
+    });
+
+    test('a verse only the wider second search can read: its meter, as '
+        'likely, with one reading', () {
+      final verse = FixtureDiacritizer.verse(secondPassVerse);
+      final s = suggestTashkeel(FixtureDiacritizer(), verse.sadr, verse.ajuz);
+      expect(s.state, SuggestionState.likely);
+      expect(s.readings.single.meter, 'الوافر');
     });
 
     group('the marks the user typed are authoritative', () {

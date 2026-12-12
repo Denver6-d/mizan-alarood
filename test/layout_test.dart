@@ -277,7 +277,7 @@ void main() {
           await goBack(tester);
 
           // None.
-          final none = FixtureDiacritizer.verse(56);
+          const none = noMeterVerse;
           await analyze(tester, none.sadr, none.ajuz);
           expect(find.byKey(UndiacritizedView.noMeterLine), findsOneWidget);
           await sweep(tester, 'no suggestion');

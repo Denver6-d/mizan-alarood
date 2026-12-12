@@ -217,10 +217,36 @@ void main() {
     expect(find.text('البحر ${top2[1]}'), findsOneWidget);
   });
 
+  testWidgets('likely, one meter (the second search): never shown as '
+      'certain, and no switch', (tester) async {
+    await start(tester);
+    final verse = FixtureDiacritizer.verse(secondPassVerse);
+    // The first search finds nothing for it.
+    expect(spikeOf(secondPassVerse)['confidence'], 'none');
+    await analyze(tester, verse.sadr, verse.ajuz);
+
+    expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+    final status = find.byKey(SuggestedTashkeelView.status);
+    final label = tester.widget<Text>(
+      find.descendant(of: status, matching: find.byType(Text)),
+    );
+    expect(label.data, Strings.suggestionLikely);
+    expect(label.style!.color, _light.warn);
+    expect(find.text('${Strings.mostLikely}: الوافر'), findsOneWidget);
+    expect(find.textContaining(Strings.alsoPossible), findsNothing);
+    expect(find.byKey(SuggestedTashkeelView.readingSwitch), findsNothing);
+    expect(find.text(Strings.suggestionCertain), findsNothing);
+
+    // Adopted, it is analyzed like any verse.
+    await tester.tap(find.byKey(SuggestedTashkeelView.adoptButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultView), findsOneWidget);
+    expect(find.text('البحر الوافر'), findsOneWidget);
+  });
+
   testWidgets('none: the verse to be marked by hand, and why', (tester) async {
     await start(tester);
-    final verse = FixtureDiacritizer.verse(56);
-    expect(spikeOf(56)['confidence'], 'none');
+    const verse = noMeterVerse;
     await analyze(tester, verse.sadr, verse.ajuz);
 
     expect(find.byType(SuggestedTashkeelView), findsNothing);

@@ -48,9 +48,10 @@ class _SuggestedTashkeelViewState extends State<SuggestedTashkeelView> {
     final palette = context.palette;
     final typography = context.typography;
     final readings = widget.suggestion.readings;
-    final likely =
-        widget.suggestion.state == SuggestionState.likely &&
-        readings.length > 1;
+    // Likely with one reading only: what the wider second search found for
+    // a verse the first one could not read. Never shown as certain.
+    final likely = widget.suggestion.state == SuggestionState.likely;
+    final two = likely && readings.length > 1;
     final reading = readings[_shown.clamp(0, readings.length - 1)];
     return Column(
       children: [
@@ -69,10 +70,10 @@ class _SuggestedTashkeelViewState extends State<SuggestedTashkeelView> {
                       ? '${Strings.mostLikely}: ${readings[0].meter}'
                       : '${Strings.meterPrefix} ${readings[0].meter}',
                   lines: [
-                    if (likely) '${Strings.alsoPossible}: ${readings[1].meter}',
+                    if (two) '${Strings.alsoPossible}: ${readings[1].meter}',
                   ],
                 ),
-                if (likely) ...[
+                if (two) ...[
                   const SizedBox(height: AppSpacing.stack),
                   SegmentedControl<int>(
                     key: SuggestedTashkeelView.readingSwitch,

@@ -12,7 +12,8 @@ enum SuggestionState {
   /// One meter only, or far ahead of the next: one reading.
   certain,
 
-  /// Two close meters: the best reading of each.
+  /// Two close meters: the best reading of each. Or one meter, found by
+  /// the wider second search only: one reading, and not a sure one.
   likely,
 
   /// The search ran and no reading within reach scans.
@@ -60,7 +61,7 @@ class SuggestionView {
 
   final SuggestionState state;
 
-  /// One reading when [SuggestionState.certain], two when
+  /// One reading when [SuggestionState.certain], two (or one) when
   /// [SuggestionState.likely], none otherwise.
   final List<SuggestedReading> readings;
 
