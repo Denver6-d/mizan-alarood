@@ -34,6 +34,7 @@ class SuggestedTashkeelView extends StatefulWidget {
   static const Key adoptButton = Key('adopt-suggestion');
   static const Key markMyselfButton = Key('mark-myself');
   static const Key actions = Key('suggestion-actions');
+  static const Key caption = Key('suggestion-caption');
 
   @override
   State<SuggestedTashkeelView> createState() => _SuggestedTashkeelViewState();
@@ -89,7 +90,10 @@ class _SuggestedTashkeelViewState extends State<SuggestedTashkeelView> {
                 SuggestedVerseCard(reading: reading),
                 const SizedBox(height: AppSpacing.titleGap),
                 Text(
-                  Strings.suggestionCaption,
+                  widget.suggestion.widerSearch
+                      ? Strings.suggestionCaptionWider
+                      : Strings.suggestionCaption,
+                  key: SuggestedTashkeelView.caption,
                   style: typography.caption.colored(palette.text2),
                 ),
               ],
@@ -144,9 +148,13 @@ class _Status extends StatelessWidget {
   }
 }
 
-/// The suggested verse, each half on its own line, centered. The letters
-/// whose marks the suggestion added have the primary tint behind them; the
-/// marks the user typed are drawn as they are.
+/// The suggested verse, each half on its own line, centered.
+///
+/// A word the suggestion gave marks to stands on the primary tint, whole:
+/// it says which marks came from the app. A letter the suggestion wrote
+/// differently from what was typed (a hamza on a bare alif, an alif maqsura
+/// for a ya) has a thin line under it. A word the user marked in full is
+/// drawn as it is.
 class SuggestedVerseCard extends StatelessWidget {
   const SuggestedVerseCard({super.key, required this.reading});
 
@@ -157,9 +165,15 @@ class SuggestedVerseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final halves = [
-      (reading.sadr, reading.addedSadr),
-      if (reading.ajuz.isNotEmpty) (reading.ajuz, reading.addedAjuz),
+      (reading.sadr, reading.addedSadr, reading.rewrittenSadr),
+      if (reading.ajuz.isNotEmpty)
+        (reading.ajuz, reading.addedAjuz, reading.rewrittenAjuz),
     ];
+    final rewritten = TextStyle(
+      decoration: TextDecoration.underline,
+      decorationColor: context.palette.primary,
+      decorationThickness: 1,
+    );
     return AppCard(
       padding: const EdgeInsets.symmetric(
         vertical: AppSpacing.verseCard,
@@ -167,34 +181,22 @@ class SuggestedVerseCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          for (final (h, (text, added)) in halves.indexed)
+          for (final (h, (text, added, changed)) in halves.indexed)
             Wrap(
               alignment: WrapAlignment.center,
               children: [
-                for (final (w, word) in _words(text, added).indexed)
-                  Padding(
+                for (final (w, word) in _words(text, added, changed).indexed)
+                  VerseWord(
                     key: wordKey(h, w),
-                    // As far apart as the words of the other verse cards.
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.wordMargin + AppSpacing.x4,
-                    ),
-                    child: Text.rich(
-                      TextSpan(
-                        style: context.typography.verseCard,
-                        children: [
-                          for (final run in word)
-                            TextSpan(
-                              text: run.text,
-                              style: run.added
-                                  ? TextStyle(
-                                      backgroundColor:
-                                          context.palette.primaryTint,
-                                    )
-                                  : null,
-                            ),
-                        ],
-                      ),
-                    ),
+                    word: word.runs.map((r) => r.text).join(),
+                    highlighted: word.added,
+                    spans: [
+                      for (final run in word.runs)
+                        TextSpan(
+                          text: run.text,
+                          style: run.rewritten ? rewritten : null,
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -203,30 +205,37 @@ class SuggestedVerseCard extends StatelessWidget {
     );
   }
 
-  /// The words of [text], each cut into runs of letters (with their marks)
-  /// whose marks were all added, or none of them: one tint behind each run
-  /// leaves no seam between its letters.
-  static List<List<({String text, bool added})>> _words(
-    String text,
-    List<bool> added,
-  ) {
+  /// The words of [text]: whether the suggestion gave each any mark, and
+  /// its letters (with their marks) in runs of rewritten letters and of
+  /// letters kept as typed.
+  static List<({bool added, List<({String text, bool rewritten})> runs})>
+  _words(String text, List<bool> added, List<bool> rewritten) {
     final (:base, :classes) = TashkeelClass.split(text);
-    final words = <List<({String text, bool added})>>[[]];
+    final words =
+        <({bool added, List<({String text, bool rewritten})> runs})>[];
+    var runs = <({String text, bool rewritten})>[];
+    var any = false;
+    void close() {
+      if (runs.isNotEmpty) words.add((added: any, runs: runs));
+      runs = [];
+      any = false;
+    }
+
     for (var i = 0; i < base.length; i++) {
       if (base[i] == ' ') {
-        if (words.last.isNotEmpty) words.add([]);
+        close();
         continue;
       }
       final letter = base[i] + classes[i].marks;
-      final isAdded = i < added.length && added[i];
-      final word = words.last;
-      if (word.isNotEmpty && word.last.added == isAdded) {
-        word.last = (text: word.last.text + letter, added: isAdded);
+      final changed = i < rewritten.length && rewritten[i];
+      if (i < added.length && added[i]) any = true;
+      if (runs.isNotEmpty && runs.last.rewritten == changed) {
+        runs.last = (text: runs.last.text + letter, rewritten: changed);
       } else {
-        word.add((text: letter, added: isAdded));
+        runs.add((text: letter, rewritten: changed));
       }
     }
-    if (words.last.isEmpty) words.removeLast();
+    close();
     return words;
   }
 }

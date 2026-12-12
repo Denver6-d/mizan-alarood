@@ -35,6 +35,8 @@ SuggestionView reportBytes(String sadr, String ajuz, Uint8List? modelBytes) =>
         ajuz: ajuz,
         addedSadr: const [],
         addedAjuz: const [],
+        rewrittenSadr: const [],
+        rewrittenAjuz: const [],
       ),
     ]);
 
@@ -61,27 +63,26 @@ void main() {
     });
 
     test('a bare alif read as a hamza: the letter is the suggestion’s, '
-        'and marked as added', () {
-      // What a diacritizer gives the verse typed with a bare alif: the true
-      // mark of every letter, and none on the alif that stands for أ.
-      const sadr = 'كَفْكِفْ دُمُوعَكَ وَانْسَحِبْ يَا عَنْتَرَهْ';
-      const ajuz = 'فَدُمُوعُ عَبْلَةَ اصْبَحَتْ مُسْتَعْمَرَهْ';
-      final typedSadr = TashkeelClass.split(sadr).base;
-      final typedAjuz = TashkeelClass.split(ajuz).base;
-      final s = suggestTashkeel(_MarksOf('$sadr $ajuz'), typedSadr, typedAjuz);
+        'marked as added and as rewritten', () {
+      final s = suggestTashkeel(
+        MarksDiacritizer(bareAlifMarks.sadr, bareAlifMarks.ajuz),
+        bareAlifVerse.sadr,
+        bareAlifVerse.ajuz,
+      );
       expect(s.state, SuggestionState.certain);
+      expect(s.widerSearch, isFalse);
       final reading = s.readings.single;
       expect(reading.meter, 'الكامل');
       expect(reading.ajuz, contains('أَصْبَحَتْ'));
-      final at = typedAjuz.indexOf('اصبحت');
+      final at = bareAlifVerse.ajuz.indexOf('اصبحت');
       expect(TashkeelClass.split(reading.ajuz).base[at], 'أ');
       expect(reading.addedAjuz[at], isTrue);
-      // Nothing else of what was typed is changed.
-      expect(TashkeelClass.split(reading.sadr).base, typedSadr);
-      expect(
-        TashkeelClass.split(reading.ajuz).base,
-        typedAjuz.replaceFirst('اصبحت', 'أصبحت'),
-      );
+      // That letter is the only one written differently.
+      expect(reading.rewrittenAjuz, [
+        for (var i = 0; i < bareAlifVerse.ajuz.length; i++) i == at,
+      ]);
+      expect(reading.rewrittenSadr, everyElement(isFalse));
+      expect(TashkeelClass.split(reading.sadr).base, bareAlifVerse.sadr);
     });
 
     test('when likely, the best reading of each of the two meters', () {
@@ -97,14 +98,6 @@ void main() {
       final s = suggestTashkeel(FixtureDiacritizer(), verse.sadr, verse.ajuz);
       expect(s.state, SuggestionState.none);
       expect(s.found, isFalse);
-    });
-
-    test('a verse only the wider second search can read: its meter, as '
-        'likely, with one reading', () {
-      final verse = FixtureDiacritizer.verse(secondPassVerse);
-      final s = suggestTashkeel(FixtureDiacritizer(), verse.sadr, verse.ajuz);
-      expect(s.state, SuggestionState.likely);
-      expect(s.readings.single.meter, 'الوافر');
     });
 
     group('the marks the user typed are authoritative', () {
@@ -256,22 +249,6 @@ void main() {
       expect(find.byKey(InputScreen.sadrField), findsNothing);
     });
   });
-}
-
-/// A diacritizer that is all but sure of the marks of one marked line.
-class _MarksOf implements Diacritizer {
-  _MarksOf(String marked) : _classes = TashkeelClass.split(marked).classes;
-
-  final List<TashkeelClass> _classes;
-
-  @override
-  List<List<double>> classProbabilities(String line) => [
-    for (final cls in _classes)
-      [
-        for (final c in TashkeelClass.values)
-          c == cls ? 0.9999 : 0.0001 / (TashkeelClass.values.length - 1),
-      ],
-  ];
 }
 
 int _argmax(List<double> row) {

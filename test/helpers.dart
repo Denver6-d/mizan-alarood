@@ -257,6 +257,31 @@ Future<void> openKeyboard(WidgetTester tester, {double height = 280}) async {
 /// short for any.
 const VerseText noMeterVerse = VerseText('من', 'لا');
 
-/// The verse of the engine's fixture that only the wider second search
-/// finds a meter for.
-const int secondPassVerse = 56;
+/// A diacritizer that is all but sure of the marks of one marked verse: the
+/// rows of its line, whatever it is asked.
+class MarksDiacritizer implements Diacritizer {
+  MarksDiacritizer(String sadr, String ajuz)
+    : _classes = TashkeelClass.split('$sadr $ajuz').classes;
+
+  final List<TashkeelClass> _classes;
+
+  @override
+  List<List<double>> classProbabilities(String line) => [
+    for (final cls in _classes)
+      [
+        for (final c in TashkeelClass.values)
+          c == cls ? 0.9999 : 0.0001 / (TashkeelClass.values.length - 1),
+      ],
+  ];
+}
+
+/// A verse typed with a bare alif that stands for a hamza (اصبحت), with
+/// its true marks; the alif itself is given none, as a diacritizer does.
+const VerseText bareAlifVerse = VerseText(
+  'كفكف دموعك وانسحب يا عنتره',
+  'فدموع عبلة اصبحت مستعمره',
+);
+const VerseText bareAlifMarks = VerseText(
+  'كَفْكِفْ دُمُوعَكَ وَانْسَحِبْ يَا عَنْتَرَهْ',
+  'فَدُمُوعُ عَبْلَةَ اصْبَحَتْ مُسْتَعْمَرَهْ',
+);

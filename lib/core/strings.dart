@@ -73,6 +73,8 @@ abstract final class Strings {
   static const String mostLikely = 'الأرجح';
   static const String suggestionCaption =
       'راجع التشكيل المقترح، فقد تخطئ بعض الحركات.';
+  static const String suggestionCaptionWider =
+      'وجدنا الوزن بعد بحث أوسع، والتشكيل المقترح أقل دقة، فراجعه كلمةً كلمة.';
   static const String adoptSuggestion = 'اعتمد هذا التشكيل';
   static const String markMyself = 'سأشكّل بنفسي';
   static const String noMeterWithoutTashkeel =

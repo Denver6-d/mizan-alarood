@@ -214,16 +214,16 @@ void main() {
       }
     });
 
-    test('and the guided search decides as it did on the float32 rows, the '
-        'second search where the first found nothing', () {
+    test('and the guided search decides as it did on the float32 rows, or '
+        'better where it found nothing', () {
       for (final r in references) {
         final spike = fixtureSpike(r.fixtureIndex);
         final halves = fixtureHalves(r.fixtureIndex);
         final s = suggestTashkeel(model, halves.sadr, halves.ajuz);
         if (spike['confidence'] == 'none') {
-          // What the first search could not read, the second finds: the
-          // true meter, as likely.
-          expect(s.state, SuggestionState.likely, reason: r.line);
+          // What the reference could not read is read now that every
+          // letter of a reading is decided: the true meter.
+          expect(s.found, isTrue, reason: r.line);
           expect(
             s.readings.single.meter,
             _verse(r.fixtureIndex)['meter'],

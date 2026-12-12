@@ -48,30 +48,40 @@ class HeldSuggestions extends InPlaceAnalyzer {
 String fieldText(WidgetTester tester, Key key) =>
     tester.widget<TextField>(find.byKey(key)).controller!.text;
 
-/// The letters of the shown verse, with whether each is shaded.
-List<({String text, bool shaded})> lettersOf(WidgetTester tester) {
-  final letters = <({String text, bool shaded})>[];
-  for (final text in tester.widgetList<RichText>(
+/// The words of the shown verse: whether each stands on the tint, and the
+/// letters of it that are underlined.
+List<({String text, bool tinted, List<String> underlined})> wordsOf(
+  WidgetTester tester,
+) => [
+  for (final word in tester.widgetList<VerseWord>(
     find.descendant(
       of: find.byType(SuggestedVerseCard),
-      matching: find.byType(RichText),
+      matching: find.byType(VerseWord),
     ),
-  )) {
-    text.text.visitChildren((span) {
-      if (span is TextSpan && span.text != null && span.text!.isNotEmpty) {
-        // A span is a run of letters, each with its marks.
-        final (:base, :classes) = TashkeelClass.split(span.text!);
-        for (var i = 0; i < base.length; i++) {
-          letters.add((
-            text: base[i] + classes[i].marks,
-            shaded: span.style?.backgroundColor == _light.primaryTint,
-          ));
-        }
-      }
-      return true;
-    });
+  ))
+    (
+      text: word.word,
+      tinted: word.highlighted,
+      underlined: [
+        for (final span in word.spans!.cast<TextSpan>())
+          if (span.style?.decoration == TextDecoration.underline) span.text!,
+      ],
+    ),
+];
+
+/// An analyzer whose suggestion took the wider second search.
+class WiderSearchAnalyzer extends InPlaceAnalyzer {
+  WiderSearchAnalyzer() : super(diacritizer: FixtureDiacritizer());
+
+  @override
+  Future<SuggestionView> suggest(String sadr, String ajuz) async {
+    final s = await super.suggest(sadr, ajuz);
+    return SuggestionView(
+      SuggestionState.likely,
+      s.readings.take(1).toList(),
+      widerSearch: true,
+    );
   }
-  return letters;
 }
 
 Future<void> start(WidgetTester tester, {InPlaceAnalyzer? analyzer}) async {
@@ -83,9 +93,8 @@ Future<void> start(WidgetTester tester, {InPlaceAnalyzer? analyzer}) async {
 }
 
 void main() {
-  testWidgets('certain: one reading, its meter, the marks it added shaded', (
-    tester,
-  ) async {
+  testWidgets('certain: one reading, its meter, every word it marked on the '
+      'tint', (tester) async {
     await start(tester);
     final verse = FixtureDiacritizer.verse(0);
     await analyze(tester, verse.sadr, verse.ajuz);
@@ -124,15 +133,35 @@ void main() {
     expect(find.text('اعتمد هذا التشكيل'), findsOneWidget);
     expect(find.text('سأشكّل بنفسي'), findsOneWidget);
 
-    // Nothing was typed with its marks: every letter that has some now is
-    // shaded, and none other.
-    final letters = lettersOf(tester);
-    expect(letters, isNotEmpty);
-    for (final letter in letters) {
-      final marked =
-          TashkeelClass.split(letter.text).classes.single != TashkeelClass.none;
-      expect(letter.shaded, marked, reason: letter.text);
+    // Nothing was typed with its marks: every word stands on the tint,
+    // one block a word, its corners rounded, all of one height.
+    final words = wordsOf(tester);
+    expect(words, isNotEmpty);
+    expect(words.map((w) => w.tinted), everyElement(isTrue));
+    expect(words.expand((w) => w.underlined), isEmpty);
+    // What is shown is the reading, word for word.
+    expect(
+      TashkeelClass.split(words.map((w) => w.text).join(' ')).base,
+      '${verse.sadr} ${verse.ajuz}',
+    );
+    final boxes = find.descendant(
+      of: find.byType(SuggestedVerseCard),
+      matching: find.byType(AnimatedContainer),
+    );
+    expect(boxes, findsNWidgets(words.length));
+    for (final box in tester.widgetList<AnimatedContainer>(boxes)) {
+      final decoration = box.decoration! as BoxDecoration;
+      expect(decoration.color, _light.primaryTint);
+      expect(
+        decoration.borderRadius,
+        const BorderRadius.all(Radius.circular(AppRadii.word)),
+      );
     }
+    final heights = {
+      for (final box in tester.renderObjectList<RenderBox>(boxes))
+        box.size.height,
+    };
+    expect(heights, hasLength(1));
     // The verse in the card is in Amiri, as in the other verse cards.
     final card = tester.widget<RichText>(
       find
@@ -148,9 +177,8 @@ void main() {
     expect(verseStyle.fontSize, 21);
   });
 
-  testWidgets('the marks the user typed are kept, and not shaded', (
-    tester,
-  ) async {
+  testWidgets('a word the user marked in full is not tinted; the others '
+      'are', (tester) async {
     await start(tester);
     final verse = FixtureDiacritizer.verse(0);
     // The first word typed with its marks.
@@ -159,10 +187,41 @@ void main() {
     expect(TashkeelClass.split(typed).base, verse.sadr);
     await analyze(tester, typed, verse.ajuz);
 
-    final letters = lettersOf(tester);
-    expect(letters.take(3).map((l) => l.text).join(), first);
-    expect(letters.take(3).map((l) => l.shaded), everyElement(isFalse));
-    expect(letters.skip(3).any((l) => l.shaded), isTrue);
+    final words = wordsOf(tester);
+    expect(words.first.text, first);
+    expect(words.first.tinted, isFalse);
+    expect(words.skip(1).map((w) => w.tinted), everyElement(isTrue));
+    final box = tester.widget<AnimatedContainer>(
+      find.descendant(
+        of: find.byKey(SuggestedVerseCard.wordKey(0, 0)),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    expect((box.decoration! as BoxDecoration).color, isNull);
+  });
+
+  testWidgets('a letter the suggestion wrote differently has a thin line '
+      'under it, in the primary colour', (tester) async {
+    await start(
+      tester,
+      analyzer: InPlaceAnalyzer(
+        diacritizer: MarksDiacritizer(bareAlifMarks.sadr, bareAlifMarks.ajuz),
+      ),
+    );
+    await analyze(tester, bareAlifVerse.sadr, bareAlifVerse.ajuz);
+    expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+
+    final words = wordsOf(tester);
+    final rewritten = words.where((w) => w.underlined.isNotEmpty).toList();
+    expect(rewritten.single.text, 'أَصْبَحَتْ');
+    expect(rewritten.single.underlined, ['أَ']);
+    expect(rewritten.single.tinted, isTrue);
+    final word = tester.widget<VerseWord>(
+      find.widgetWithText(VerseWord, 'أَصْبَحَتْ', skipOffstage: false),
+    );
+    final style = word.spans!.cast<TextSpan>().first.style!;
+    expect(style.decorationColor, _light.primary);
+    expect(style.backgroundColor, isNull);
   });
 
   testWidgets('likely: the two meters, a switch between their readings', (
@@ -189,7 +248,7 @@ void main() {
     );
     expect(control.segments, [(0, top2[0]), (1, top2[1])]);
     expect(control.selected, 0);
-    String shown() => lettersOf(tester).map((l) => l.text).join();
+    String shown() => wordsOf(tester).map((w) => w.text).join(' ');
     final firstReading = shown();
 
     await tester.tap(find.text(top2[1]));
@@ -217,12 +276,10 @@ void main() {
     expect(find.text('البحر ${top2[1]}'), findsOneWidget);
   });
 
-  testWidgets('likely, one meter (the second search): never shown as '
-      'certain, and no switch', (tester) async {
-    await start(tester);
-    final verse = FixtureDiacritizer.verse(secondPassVerse);
-    // The first search finds nothing for it.
-    expect(spikeOf(secondPassVerse)['confidence'], 'none');
+  testWidgets('likely, one meter (the wider second search): never shown as '
+      'certain, no switch, and its own caption', (tester) async {
+    await start(tester, analyzer: WiderSearchAnalyzer());
+    final verse = FixtureDiacritizer.verse(0);
     await analyze(tester, verse.sadr, verse.ajuz);
 
     expect(find.byType(SuggestedTashkeelView), findsOneWidget);
@@ -232,16 +289,25 @@ void main() {
     );
     expect(label.data, Strings.suggestionLikely);
     expect(label.style!.color, _light.warn);
-    expect(find.text('${Strings.mostLikely}: الوافر'), findsOneWidget);
+    expect(find.text('${Strings.mostLikely}: الطويل'), findsOneWidget);
     expect(find.textContaining(Strings.alsoPossible), findsNothing);
     expect(find.byKey(SuggestedTashkeelView.readingSwitch), findsNothing);
     expect(find.text(Strings.suggestionCertain), findsNothing);
+    final caption = tester.widget<Text>(
+      find.byKey(SuggestedTashkeelView.caption),
+    );
+    expect(
+      caption.data,
+      'وجدنا الوزن بعد بحث أوسع، والتشكيل المقترح أقل دقة، فراجعه كلمةً كلمة.',
+    );
+    expect(caption.style!.color, _light.text2);
+    expect(find.text(Strings.suggestionCaption), findsNothing);
 
     // Adopted, it is analyzed like any verse.
     await tester.tap(find.byKey(SuggestedTashkeelView.adoptButton));
     await tester.pumpAndSettle();
     expect(find.byType(ResultView), findsOneWidget);
-    expect(find.text('البحر الوافر'), findsOneWidget);
+    expect(find.text('البحر الطويل'), findsOneWidget);
   });
 
   testWidgets('none: the verse to be marked by hand, and why', (tester) async {
@@ -320,6 +386,8 @@ void main() {
     expect(find.byType(ResultView), findsOneWidget);
     expect(find.text('البحر الطويل'), findsOneWidget);
     expect(find.byType(StatusLine), findsOneWidget);
+    // What was adopted is complete: no word of it lacks its tashkeel.
+    expect(find.byType(MissingBanner), findsNothing);
     final history = containerOf(tester).read(historyProvider);
     expect(history.map((e) => (e.sadr, e.ajuz)), [(halves.$1, halves.$2)]);
 

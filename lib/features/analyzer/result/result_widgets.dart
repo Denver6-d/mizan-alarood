@@ -15,9 +15,14 @@ class VerseWord extends StatelessWidget {
     this.highlighted = false,
     this.broken = false,
     this.missing = false,
+    this.spans,
   });
 
   final String word;
+
+  /// The word cut into spans, when some of its letters are drawn their own
+  /// way; together they spell [word].
+  final List<InlineSpan>? spans;
 
   /// The foot that was tapped covers this word.
   final bool highlighted;
@@ -60,10 +65,14 @@ class VerseWord extends StatelessWidget {
               ),
             )
           : null,
-      child: Text(
-        word,
-        style: context.typography.verseCard.colored(foreground),
-      ),
+      child: spans == null
+          ? Text(word, style: context.typography.verseCard.colored(foreground))
+          : Text.rich(
+              TextSpan(
+                style: context.typography.verseCard.colored(foreground),
+                children: spans,
+              ),
+            ),
     );
   }
 }

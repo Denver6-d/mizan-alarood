@@ -33,6 +33,8 @@ class SuggestedReading {
     required this.ajuz,
     required this.addedSadr,
     required this.addedAjuz,
+    required this.rewrittenSadr,
+    required this.rewrittenAjuz,
   });
 
   /// The name of the meter and of its form: الطويل، تام.
@@ -48,18 +50,29 @@ class SuggestedReading {
   /// none there), or wrote it with another letter than the one typed.
   final List<bool> addedSadr;
   final List<bool> addedAjuz;
+
+  /// For each character of each half: whether the suggestion wrote it with
+  /// another letter than the one typed (a hamza on an alif typed bare, an
+  /// alif maqsura for a ya).
+  final List<bool> rewrittenSadr;
+  final List<bool> rewrittenAjuz;
 }
 
 /// What the screen shows for a suggestion.
 class SuggestionView {
-  const SuggestionView(this.state, this.readings);
+  const SuggestionView(this.state, this.readings, {this.widerSearch = false});
 
   /// The search did not run.
   const SuggestionView.unavailable()
     : state = SuggestionState.unavailable,
-      readings = const [];
+      readings = const [],
+      widerSearch = false;
 
   final SuggestionState state;
+
+  /// Whether it took the second, wider search to find a meter: the marks
+  /// suggested are then less sure.
+  final bool widerSearch;
 
   /// One reading when [SuggestionState.certain], two (or one) when
   /// [SuggestionState.likely], none otherwise.
@@ -117,8 +130,10 @@ SuggestionView suggestTashkeel(
         ajuz: m.ajuz,
         addedSadr: _added(s, m.sadr),
         addedAjuz: _added(a, m.ajuz),
+        rewrittenSadr: _rewritten(s.base, m.sadr),
+        rewrittenAjuz: _rewritten(a.base, m.ajuz),
       ),
-  ]);
+  ], widerSearch: result.secondPass);
 }
 
 /// A row that is sure of [cls].
@@ -140,5 +155,14 @@ List<bool> _added(
           mine.base[i] != user.base[i] ||
           (mine.classes[i] != TashkeelClass.none &&
               user.classes[i] == TashkeelClass.none),
+  ];
+}
+
+/// Where [suggested] is written with another letter than the one typed.
+List<bool> _rewritten(String typed, String suggested) {
+  final mine = TashkeelClass.split(suggested).base;
+  return [
+    for (var i = 0; i < mine.length; i++)
+      i < typed.length && mine[i] != typed[i],
   ];
 }
