@@ -207,8 +207,13 @@ void main() {
           c == TashkeelClass.shaddaFatha ? 1.0 : 0.0,
       ];
       final r = GuidedDiacritizer.analyze(v.sadr, v.ajuz, probs);
+      expect(r.meters, isNotEmpty);
       for (final m in r.meters) {
-        expect(m.sadr, startsWith('عَلَيَّ'));
+        expect(baseOf(m.sadr), startsWith('علي '));
+        expect(
+          TashkeelClass.split(m.sadr).classes[2],
+          TashkeelClass.shaddaFatha,
+        );
       }
     });
 

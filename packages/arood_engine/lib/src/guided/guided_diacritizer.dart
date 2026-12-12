@@ -31,17 +31,21 @@ class GuidedSettings {
     this.bareAlifCost = 0.5,
     this.articleAlifCost = -1,
     this.finalYaCost = 1,
+    this.rescuePower = 0.5,
+    this.rescueGroups = 6,
+    this.rescueCap = 6000,
   });
 
   /// The settings the search was tuned with.
   static const GuidedSettings standard = GuidedSettings();
 
-  /// [standard] without the readings of ambiguous spelling: the search as
-  /// its reference implementation ran it.
+  /// [standard] without the readings of ambiguous spelling and without
+  /// the second pass: the search as its reference implementation ran it.
   static const GuidedSettings reference = GuidedSettings(
     bareAlifCost: null,
     articleAlifCost: null,
     finalYaCost: null,
+    rescuePower: null,
   );
 
   /// How many [TashkeelGroup]s each letter keeps, the most probable first.
@@ -82,6 +86,21 @@ class GuidedSettings {
   /// Negative: the hamza is the first reading, and the other costs that
   /// much, for no noun begins with a long alif.
   final double? articleAlifCost;
+
+  /// When no reading within reach scans, the search is run once more, wider:
+  /// on flattened probabilities (each raised to this power, and the rows
+  /// made to sum to 1 again), with [rescueGroups] groups a letter, so that a
+  /// mark the diacritizer was sure against can still be read, and
+  /// [rescueCap] readings a half. What that pass finds is never more than
+  /// [GuidedConfidence.likely]. Null: there is no second pass.
+  final double? rescuePower;
+
+  /// How many [TashkeelGroup]s each letter keeps in the second pass.
+  final int rescueGroups;
+
+  /// The most readings of each half the second pass enumerates: what
+  /// bounds its time.
+  final int rescueCap;
 
   /// A word-final ya the user did not mark may be a long vowel or stand for
   /// an alif maqsura (علي for على), whatever the probabilities say: the
@@ -183,7 +202,14 @@ class GuidedResult {
     required this.confidence,
     required this.margin,
     required this.readingsTried,
+    this.secondPass = false,
   }) : meters = List.unmodifiable(meters);
+
+  /// Whether the first pass found no reading that scans, and this is what
+  /// the second, wider one made of the verse (see
+  /// [GuidedSettings.rescuePower]). Its answer is never
+  /// [GuidedConfidence.certain].
+  final bool secondPass;
 
   /// The meters the verse scans in, best first, each once.
   final List<GuidedMeter> meters;
@@ -204,7 +230,8 @@ class GuidedResult {
   GuidedMeter? get best => meters.isEmpty ? null : meters.first;
 
   /// What to show: the best meter when [GuidedConfidence.certain], the best
-  /// two when [GuidedConfidence.likely], nothing otherwise.
+  /// two when [GuidedConfidence.likely] (one, if the verse scans in one
+  /// only and the answer is the second pass's), nothing otherwise.
   List<GuidedMeter> get shortlist => switch (confidence) {
     GuidedConfidence.certain => meters.take(1).toList(),
     GuidedConfidence.likely => meters.take(2).toList(),
@@ -215,6 +242,7 @@ class GuidedResult {
   bool operator ==(Object other) {
     if (other is! GuidedResult ||
         other.confidence != confidence ||
+        other.secondPass != secondPass ||
         other.margin != margin ||
         other.readingsTried != readingsTried ||
         other.meters.length != meters.length) {
@@ -227,8 +255,13 @@ class GuidedResult {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(confidence, margin, readingsTried, Object.hashAll(meters));
+  int get hashCode => Object.hash(
+    confidence,
+    margin,
+    readingsTried,
+    secondPass,
+    Object.hashAll(meters),
+  );
 
   @override
   String toString() =>
@@ -251,6 +284,10 @@ abstract final class GuidedDiacritizer {
   /// each half are enumerated from the most probable down, and the most
   /// probable pairs the engine finds a meter for are ranked by their
   /// log-probability, the cost of the match and the prior of the meter.
+  ///
+  /// When nothing within reach scans, a second, wider pass is made (see
+  /// [GuidedSettings.rescuePower]); it never changes what the first pass
+  /// decided, and its answer is never [GuidedConfidence.certain].
   static GuidedResult analyze(
     String sadrBase,
     String ajuzBase,
@@ -291,15 +328,56 @@ abstract final class GuidedDiacritizer {
       }
     }
 
-    final search = _Search(settings);
-    final sadr = _Half(sadrBase, probs.sublist(0, sadrBase.length), settings);
-    if (single) return search.single(sadr);
-    final ajuz = _Half(
-      ajuzBase,
-      probs.sublist(sadrBase.length + 1, expected),
-      settings,
+    GuidedResult run(List<List<double>> probs, GuidedSettings settings) {
+      final search = _Search(settings);
+      final sadr = _Half(sadrBase, probs.sublist(0, sadrBase.length), settings);
+      if (single) return search.single(sadr);
+      final ajuz = _Half(
+        ajuzBase,
+        probs.sublist(sadrBase.length + 1, expected),
+        settings,
+      );
+      return search.pair(sadr, ajuz);
+    }
+
+    final first = run(probs, settings);
+    final power = settings.rescuePower;
+    if (first.confidence != GuidedConfidence.none || power == null) {
+      return first;
+    }
+    final flat = [
+      for (final row in probs)
+        () {
+          final raised = [for (final p in row) math.pow(p, power).toDouble()];
+          final sum = raised.fold(0.0, (a, b) => a + b);
+          return sum > 0 ? [for (final p in raised) p / sum] : row;
+        }(),
+    ];
+    final second = run(
+      flat,
+      GuidedSettings(
+        groupsPerLetter: settings.rescueGroups,
+        threshold: settings.threshold,
+        cap: settings.rescueCap,
+        candidates: settings.candidates,
+        batch: settings.batch,
+        alpha: settings.alpha,
+        beta: settings.beta,
+        certainMargin: settings.certainMargin,
+        bareAlifCost: settings.bareAlifCost,
+        articleAlifCost: settings.articleAlifCost,
+        finalYaCost: settings.finalYaCost,
+      ),
     );
-    return search.pair(sadr, ajuz);
+    return GuidedResult._(
+      meters: second.meters,
+      confidence: second.meters.isEmpty
+          ? GuidedConfidence.none
+          : GuidedConfidence.likely,
+      margin: second.margin,
+      readingsTried: first.readingsTried + second.readingsTried,
+      secondPass: true,
+    );
   }
 }
 

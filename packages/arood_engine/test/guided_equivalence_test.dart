@@ -151,7 +151,10 @@ void main() {
     test('no decision of set A changes: the same meters, in the same '
         'order, as sure', () {
       for (final (n, v) in verses.indexed) {
+        // What the first pass leaves with no meter is the second pass's.
+        if (v.spikeConfidence == 'none') continue;
         final r = standard[n];
+        expect(r.secondPass, isFalse, reason: v.source);
         expect(r.confidence.name, v.spikeConfidence, reason: v.source);
         expect(
           [for (final m in r.shortlist) m.meter.name],
@@ -159,6 +162,21 @@ void main() {
           reason: v.source,
         );
       }
+    });
+
+    test('the one verse the first pass finds no meter for is found its '
+        'own by the second, as likely', () {
+      final none = [
+        for (final (n, v) in verses.indexed)
+          if (v.spikeConfidence == 'none') n,
+      ];
+      expect(none, hasLength(1));
+      final v = verses[none.single];
+      final r = standard[none.single];
+      expect(results[none.single].confidence, GuidedConfidence.none);
+      expect(r.secondPass, isTrue);
+      expect(r.confidence, GuidedConfidence.likely);
+      expect(r.best!.meter.name, v.meter);
     });
 
     test('the readings found scan in the meter they are given', () {

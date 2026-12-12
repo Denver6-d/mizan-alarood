@@ -210,14 +210,108 @@ void main() {
 
     test('nothing that can scan: none', () {
       final probs = [for (var i = 0; i < 'من لا'.length; i++) uniform];
-      final r = GuidedDiacritizer.analyze('من', 'لا', probs);
+      final r = GuidedDiacritizer.analyze(
+        'من',
+        'لا',
+        probs,
+        settings: GuidedSettings.reference,
+      );
       expect(r.confidence, GuidedConfidence.none);
       expect(r.meters, isEmpty);
       expect(r.best, isNull);
       expect(r.margin, isNull);
       expect(r.shortlist, isEmpty);
+      expect(r.secondPass, isFalse);
       // Two letters a half, three groups each: every reading was tried.
       expect(r.readingsTried, 9 + 9);
+
+      // The second pass tries every group of every letter, and finds
+      // nothing either.
+      final wider = GuidedDiacritizer.analyze('من', 'لا', probs);
+      expect(wider.confidence, GuidedConfidence.none);
+      expect(wider.meters, isEmpty);
+      expect(wider.secondPass, isTrue);
+      expect(wider.readingsTried, greaterThan(9 + 9));
+    });
+
+    group('the second pass', () {
+      final kafkif = jsonDecode(
+        File('test/fixtures/guided_kafkif.json').readAsStringSync(),
+      ) as Map;
+      final sadr = kafkif['sadr'] as String;
+      final ajuz = kafkif['ajuz'] as String;
+      final probs = [
+        for (final row in kafkif['probs'] as List)
+          [for (final p in row as List) (p as num).toDouble()],
+      ];
+
+      test('finds the meter of a verse whose reading the first pass cannot '
+          'reach, as likely, never certain', () {
+        expect(sadr, 'كفكف دموعك وانسحب يا عنترة');
+        expect(ajuz, 'فدموع عبلة اصبحت مستعمرة');
+        // The diacritizer is sure of a fatha where كَفْكِفْ has a sukun:
+        // its three most probable groups do not hold the true one.
+        final first = GuidedDiacritizer.analyze(
+          sadr,
+          ajuz,
+          probs,
+          settings: GuidedSettings.reference,
+        );
+        expect(first.confidence, GuidedConfidence.none);
+
+        final r = GuidedDiacritizer.analyze(sadr, ajuz, probs);
+        expect(r.secondPass, isTrue);
+        expect(r.best!.meter.name, kafkif['meter']);
+        expect(r.best!.meter.name, 'الكامل');
+        // One meter only, and still no more than likely.
+        expect(r.meters, hasLength(1));
+        expect(r.margin, double.infinity);
+        expect(r.confidence, GuidedConfidence.likely);
+        expect(r.shortlist, [r.best]);
+        expect(r.readingsTried, greaterThan(first.readingsTried));
+        // What it suggests scans as the engine reads it.
+        expect(
+          analyzeVerse(r.best!.sadr, r.best!.ajuz).best!.meter.name,
+          'الكامل',
+        );
+      });
+
+      test('is not made for a verse the first pass decides', () {
+        final v = verseOf(qifaSadr, qifaAjuz);
+        final r = GuidedDiacritizer.analyze(v.sadr, v.ajuz, v.probs);
+        expect(r.secondPass, isFalse);
+        expect(r.confidence, GuidedConfidence.certain);
+        expect(
+          r,
+          GuidedDiacritizer.analyze(
+            v.sadr,
+            v.ajuz,
+            v.probs,
+            settings: const GuidedSettings(rescuePower: null),
+          ),
+        );
+      });
+
+      test('keeps the marks the user typed', () {
+        // The user typed كَفْكِفْ: those four rows are certain.
+        final typed = [...probs];
+        for (final (i, cls) in [
+          TashkeelClass.fatha,
+          TashkeelClass.sukun,
+          TashkeelClass.kasra,
+          TashkeelClass.sukun,
+        ].indexed) {
+          typed[i] = [
+            for (final c in TashkeelClass.values) c == cls ? 1.0 : 0.0,
+          ];
+        }
+        final r = GuidedDiacritizer.analyze(sadr, ajuz, typed);
+        expect(r.best!.meter.name, 'الكامل');
+        expect(r.best!.sadr, startsWith('كَفْكِفْ '));
+        // With that word given, the first pass is enough.
+        expect(r.secondPass, isFalse);
+        expect(r.confidence, GuidedConfidence.certain);
+      });
     });
 
     test('a single line', () {
@@ -245,7 +339,7 @@ void main() {
       final probs = [for (var i = 0; i < 81; i++) uniform];
 
       test('is respected for each half', () {
-        const settings = GuidedSettings(cap: 30);
+        const settings = GuidedSettings(cap: 30, rescuePower: null);
         final r = GuidedDiacritizer.analyze(
           half,
           half,
@@ -257,7 +351,7 @@ void main() {
       });
 
       test('of a single line too', () {
-        const settings = GuidedSettings(cap: 25);
+        const settings = GuidedSettings(cap: 25, rescuePower: null);
         final r = GuidedDiacritizer.analyze(
           half,
           '',
@@ -268,10 +362,23 @@ void main() {
         expect(r.readingsTried, 25);
       });
 
-      test('at its standard 2,000 per half', () {
+      test('at its standard 2,000 per half, and 6,000 in the second pass', () {
+        const standard = GuidedSettings.standard;
+        final first = GuidedDiacritizer.analyze(
+          half,
+          half,
+          probs,
+          settings: const GuidedSettings(rescuePower: null),
+        );
+        expect(first.confidence, GuidedConfidence.none);
+        expect(first.readingsTried, 2 * standard.cap);
+        expect(standard.cap, 2000);
+
         final r = GuidedDiacritizer.analyze(half, half, probs);
         expect(r.confidence, GuidedConfidence.none);
-        expect(r.readingsTried, 2 * GuidedSettings.standard.cap);
+        expect(r.secondPass, isTrue);
+        expect(r.readingsTried, 2 * standard.cap + 2 * standard.rescueCap);
+        expect(standard.rescueCap, 6000);
       });
     });
 
@@ -332,6 +439,8 @@ void main() {
           v['sadr'] as String,
           v['ajuz'] as String,
           probs,
+          // The first pass alone: set A then has all three cases.
+          settings: const GuidedSettings(rescuePower: null),
         );
         final margin = r.margin;
         switch (r.meters.length) {
