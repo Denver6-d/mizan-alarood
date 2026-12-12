@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:arood_engine/arood_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +14,9 @@ import 'package:mizan_alarood/features/analyzer/result/analysis_providers.dart';
 import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
+import 'package:mizan_alarood/features/analyzer/suggest/shakkala.dart';
+import 'package:mizan_alarood/features/analyzer/suggest/suggestion.dart';
+import 'package:mizan_alarood/features/analyzer/verse_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Verses the tests type in.
@@ -20,9 +27,18 @@ const qifaAjuz = 'بِسِقْطِ اللِّوَى بَيْنَ الدَّخُ�
 const brokenSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِبٍ وَمَنْزِلِ';
 
 /// An analyzer that works in place: the screens have no need for an isolate.
+///
+/// It suggests with [diacritizer] when it has one, and suggests nothing
+/// otherwise, as when the model cannot be run.
 class InPlaceAnalyzer implements Analyzer {
+  InPlaceAnalyzer({this.diacritizer});
+
+  final Diacritizer? diacritizer;
   bool started = false;
   bool disposed = false;
+
+  /// The verses a suggestion was asked for.
+  final List<VerseText> suggested = [];
 
   @override
   void start() => started = true;
@@ -32,7 +48,60 @@ class InPlaceAnalyzer implements Analyzer {
       analyzeToView(sadr, ajuz);
 
   @override
+  Future<SuggestionView> suggest(String sadr, String ajuz) async {
+    suggested.add(VerseText(sadr, ajuz));
+    final diacritizer = this.diacritizer;
+    if (diacritizer == null) return const SuggestionView.unavailable();
+    return suggestTashkeel(diacritizer, sadr, ajuz);
+  }
+
+  @override
   Future<void> dispose() async => disposed = true;
+}
+
+/// A diacritizer that gives, for the lines of set A, the probabilities the
+/// model gave them (the engine's fixture), and a flat row for anything else.
+class FixtureDiacritizer implements Diacritizer {
+  /// The lines of set A, by the index of their verse in the fixture.
+  static final List<String> lines = [
+    for (final v in _verses)
+      v['ajuz'] == '' ? v['sadr'] as String : '${v['sadr']} ${v['ajuz']}',
+  ];
+
+  static final List<Map<String, Object?>> _verses = [
+    for (final v
+        in (jsonDecode(
+              File('packages/arood_engine/test/fixtures/guided_set_a.json')
+                  .readAsStringSync(),
+            ) as Map)['verses']
+            as List)
+      v as Map<String, Object?>,
+  ];
+
+  static final Map<String, List<List<double>>> _rows = {
+    for (final (n, v) in _verses.indexed)
+      lines[n]: [
+        for (final row in v['probs']! as List)
+          [for (final p in row as List) (p as num).toDouble()],
+      ],
+  };
+
+  /// The base text of each half of verse [n] of the fixture.
+  static VerseText verse(int n) =>
+      VerseText(_verses[n]['sadr']! as String, _verses[n]['ajuz']! as String);
+
+  /// How many lines were asked for.
+  int calls = 0;
+
+  @override
+  List<List<double>> classProbabilities(String line) {
+    calls++;
+    return _rows[line] ??
+        [
+          for (var i = 0; i < line.length; i++)
+            [for (final _ in TashkeelClass.values) 1 / 15],
+        ];
+  }
 }
 
 /// Everything a view holds, as plain lists and maps, so that two views can

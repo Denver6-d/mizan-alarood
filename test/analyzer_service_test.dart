@@ -10,6 +10,7 @@ import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
+import 'package:mizan_alarood/features/analyzer/suggest/suggestion.dart';
 import 'package:mizan_alarood/features/analyzer/verse_text.dart';
 
 import 'helpers.dart';
@@ -41,6 +42,10 @@ class HeldAnalyzer implements Analyzer {
   }
 
   @override
+  Future<SuggestionView> suggest(String sadr, String ajuz) async =>
+      const SuggestionView.unavailable();
+
+  @override
   Future<void> dispose() async {}
 }
 
@@ -52,6 +57,10 @@ class FailingAnalyzer implements Analyzer {
   @override
   Future<AnalysisView> analyze(String sadr, String ajuz) =>
       Future.error(const AnalyzerException('the engine fell over'));
+
+  @override
+  Future<SuggestionView> suggest(String sadr, String ajuz) =>
+      Future.error(const AnalyzerException('the model fell over'));
 
   @override
   Future<void> dispose() async {}

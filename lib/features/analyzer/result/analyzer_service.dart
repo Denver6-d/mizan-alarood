@@ -1,11 +1,17 @@
-/// Analyzes verses in one long-lived isolate, off the UI thread.
+/// Analyzes verses in one long-lived isolate, off the UI thread, and
+/// suggests a diacritization for those typed without their marks.
 ///
-/// Pure Dart: nothing here depends on Flutter.
+/// Pure Dart: nothing here depends on Flutter. The bytes of the model come
+/// from a loader the app gives, called the first time a suggestion is asked.
 library;
 
 import 'dart:async';
 import 'dart:isolate';
+import 'dart:typed_data';
 
+import '../suggest/shakkala.dart';
+import '../suggest/suggest_worker.dart';
+import '../suggest/suggestion.dart';
 import '../verse_text.dart';
 import 'result_mapper.dart';
 import 'result_models.dart';
@@ -15,6 +21,17 @@ import 'result_models.dart';
 /// It runs in the worker, so it has to be a top-level or a static function.
 typedef AnalysisFunction = AnalysisView Function(String sadr, String ajuz);
 
+/// Suggests a diacritization of a verse. Runs in the worker, like
+/// [AnalysisFunction]; [modelBytes] is given with the first request only.
+typedef SuggestionFunction = SuggestionView Function(
+  String sadr,
+  String ajuz,
+  Uint8List? modelBytes,
+);
+
+/// Gives the bytes of the model. Runs where the app runs, not in the worker.
+typedef ModelLoader = Future<Uint8List> Function();
+
 /// What the app asks its analyses from.
 abstract interface class Analyzer {
   /// Gets ready to serve. Calling it again does nothing.
@@ -22,6 +39,10 @@ abstract interface class Analyzer {
 
   /// The analysis of a verse.
   Future<AnalysisView> analyze(String sadr, String ajuz);
+
+  /// A diacritization of a verse typed without (all) its marks, found by
+  /// the model and the guided search. The model is loaded the first time.
+  Future<SuggestionView> suggest(String sadr, String ajuz);
 
   /// Stops serving, for good.
   Future<void> dispose();
@@ -40,24 +61,39 @@ class AnalyzerException implements Exception {
 
 /// Serves analyses from one worker isolate.
 ///
-/// The worker is spawned by [start], or by the first [analyze] if that comes
+/// The worker is spawned by [start], or by the first request if that comes
 /// sooner. It warms itself by analyzing one verse, which builds the tables
 /// of the engine, and from then on answers each request in turn. A request
-/// made before the worker is ready waits in a queue. An analysis that throws
-/// fails its own request and leaves the worker serving.
+/// made before the worker is ready waits in a queue. A request that throws
+/// fails on its own and leaves the worker serving.
+///
+/// The model is not touched until the first [suggest]: then [loadModel] is
+/// called, once, and its bytes go to the worker with that request.
 class AnalyzerService implements Analyzer {
-  AnalyzerService({this.analysis = analyzeToView, VerseText? warmUpVerse})
-    : _warmUpVerse = warmUpVerse ?? ResultMapper.warmUpVerse;
+  AnalyzerService({
+    this.analysis = analyzeToView,
+    this.suggestion = suggestWithModel,
+    this.loadModel,
+    VerseText? warmUpVerse,
+  }) : _warmUpVerse = warmUpVerse ?? ResultMapper.warmUpVerse;
 
-  /// What the worker runs for each request.
+  /// What the worker runs for each analysis.
   final AnalysisFunction analysis;
+
+  /// What the worker runs for each suggestion.
+  final SuggestionFunction suggestion;
+
+  /// Where the bytes of the model come from; with none, nothing is
+  /// suggested.
+  final ModelLoader? loadModel;
+
   final VerseText _warmUpVerse;
 
   /// The requests that wait for an answer, by their id.
-  final Map<int, Completer<AnalysisView>> _pending = {};
+  final Map<int, Completer<Object?>> _pending = {};
 
   /// The requests made before the worker was ready, in order.
-  final List<_Request> _queue = [];
+  final List<_Message> _queue = [];
 
   final Completer<void> _exited = Completer<void>();
   Completer<Duration> _ready = Completer<Duration>();
@@ -67,6 +103,12 @@ class AnalyzerService implements Analyzer {
   SendPort? _worker;
   int _nextId = 0;
   bool _disposed = false;
+
+  /// The bytes of the model, once asked for.
+  Future<Uint8List>? _modelBytes;
+
+  /// Whether the worker of now has been given the model.
+  bool _modelSent = false;
 
   /// Whether the worker is warm and serving.
   bool get isReady => _worker != null;
@@ -86,7 +128,13 @@ class AnalyzerService implements Analyzer {
     replies.listen(_onMessage);
     Isolate.spawn(
       _workerMain,
-      _Setup(replies.sendPort, analysis, _warmUpVerse.sadr, _warmUpVerse.ajuz),
+      _Setup(
+        replies.sendPort,
+        analysis,
+        suggestion,
+        _warmUpVerse.sadr,
+        _warmUpVerse.ajuz,
+      ),
       onExit: replies.sendPort,
       debugName: 'analyzer',
     ).then(
@@ -109,12 +157,44 @@ class AnalyzerService implements Analyzer {
   }
 
   @override
-  Future<AnalysisView> analyze(String sadr, String ajuz) {
+  Future<AnalysisView> analyze(String sadr, String ajuz) async =>
+      (await _send((id) => _Request(id, sadr, ajuz))) as AnalysisView;
+
+  @override
+  Future<SuggestionView> suggest(String sadr, String ajuz) async {
+    if (_disposed) {
+      throw const AnalyzerException('The analyzer is closed.');
+    }
+    // Too long for the model: it is not even loaded.
+    if (suggestionLine(sadr, ajuz).length > Shakkala.maxLength) {
+      return const SuggestionView.unavailable();
+    }
+    final loader = loadModel;
+    if (loader == null) return const SuggestionView.unavailable();
+    TransferableTypedData? model;
+    if (!_modelSent) {
+      final Uint8List bytes;
+      try {
+        bytes = await (_modelBytes ??= loader());
+      } catch (_) {
+        _modelBytes = null;
+        rethrow;
+      }
+      if (!_modelSent) {
+        model = TransferableTypedData.fromList([bytes]);
+        _modelSent = true;
+      }
+    }
+    return (await _send((id) => _SuggestRequest(id, sadr, ajuz, model)))
+        as SuggestionView;
+  }
+
+  Future<Object?> _send(_Message Function(int id) make) {
     if (_disposed) {
       return Future.error(const AnalyzerException('The analyzer is closed.'));
     }
-    final request = _Request(_nextId++, sadr, ajuz);
-    final completer = Completer<AnalysisView>();
+    final request = make(_nextId++);
+    final completer = Completer<Object?>();
     _pending[request.id] = completer;
     final worker = _worker;
     if (worker == null) {
@@ -156,7 +236,7 @@ class AnalyzerService implements Analyzer {
         _queue.clear();
         _ready.complete(Duration(microseconds: message.warmUpMicroseconds));
       case _Success():
-        _pending.remove(message.id)?.complete(message.view);
+        _pending.remove(message.id)?.complete(message.value);
       case _Failure():
         _pending
             .remove(message.id)
@@ -182,12 +262,13 @@ class AnalyzerService implements Analyzer {
   }
 
   /// The worker died on its own. What it owed fails, and the next request
-  /// starts a new one.
+  /// starts a new one, which is given the model again when it needs it.
   void _workerLost(String reason) {
     _replies?.close();
     _replies = null;
     _isolate = null;
     _worker = null;
+    _modelSent = false;
     _failAll(reason);
     _ready = Completer<Duration>();
   }
@@ -211,21 +292,44 @@ class AnalyzerService implements Analyzer {
 
 /// What the worker starts with.
 class _Setup {
-  const _Setup(this.replies, this.analyze, this.warmUpSadr, this.warmUpAjuz);
+  const _Setup(
+    this.replies,
+    this.analyze,
+    this.suggest,
+    this.warmUpSadr,
+    this.warmUpAjuz,
+  );
 
   final SendPort replies;
   final AnalysisFunction analyze;
+  final SuggestionFunction suggest;
   final String warmUpSadr;
   final String warmUpAjuz;
 }
 
-/// To the worker: analyze this verse.
-class _Request {
-  const _Request(this.id, this.sadr, this.ajuz);
+/// To the worker: a request, by its id.
+sealed class _Message {
+  const _Message(this.id);
 
   final int id;
+}
+
+/// To the worker: analyze this verse.
+class _Request extends _Message {
+  const _Request(super.id, this.sadr, this.ajuz);
+
   final String sadr;
   final String ajuz;
+}
+
+/// To the worker: suggest a diacritization of this verse, with the model
+/// when it is the first such request.
+class _SuggestRequest extends _Message {
+  const _SuggestRequest(super.id, this.sadr, this.ajuz, this.model);
+
+  final String sadr;
+  final String ajuz;
+  final TransferableTypedData? model;
 }
 
 /// From the worker: warm, and listening on [port].
@@ -238,10 +342,10 @@ class _Ready {
 
 /// From the worker: the answer to request [id].
 class _Success {
-  const _Success(this.id, this.view);
+  const _Success(this.id, this.value);
 
   final int id;
-  final AnalysisView view;
+  final Object? value;
 }
 
 /// From the worker: request [id] threw.
@@ -265,10 +369,17 @@ void _workerMain(_Setup setup) {
   watch.stop();
   setup.replies.send(_Ready(requests.sendPort, watch.elapsedMicroseconds));
   requests.listen((message) {
-    if (message is! _Request) return;
+    if (message is! _Message) return;
     try {
-      final view = setup.analyze(message.sadr, message.ajuz);
-      setup.replies.send(_Success(message.id, view));
+      final Object value = switch (message) {
+        _Request() => setup.analyze(message.sadr, message.ajuz),
+        _SuggestRequest() => setup.suggest(
+          message.sadr,
+          message.ajuz,
+          message.model?.materialize().asUint8List(),
+        ),
+      };
+      setup.replies.send(_Success(message.id, value));
     } catch (error, stackTrace) {
       // Whatever went wrong belongs to this request alone.
       setup.replies.send(
