@@ -60,6 +60,30 @@ void main() {
       }
     });
 
+    test('a bare alif read as a hamza: the letter is the suggestion’s, '
+        'and marked as added', () {
+      // What a diacritizer gives the verse typed with a bare alif: the true
+      // mark of every letter, and none on the alif that stands for أ.
+      const sadr = 'كَفْكِفْ دُمُوعَكَ وَانْسَحِبْ يَا عَنْتَرَهْ';
+      const ajuz = 'فَدُمُوعُ عَبْلَةَ اصْبَحَتْ مُسْتَعْمَرَهْ';
+      final typedSadr = TashkeelClass.split(sadr).base;
+      final typedAjuz = TashkeelClass.split(ajuz).base;
+      final s = suggestTashkeel(_MarksOf('$sadr $ajuz'), typedSadr, typedAjuz);
+      expect(s.state, SuggestionState.certain);
+      final reading = s.readings.single;
+      expect(reading.meter, 'الكامل');
+      expect(reading.ajuz, contains('أَصْبَحَتْ'));
+      final at = typedAjuz.indexOf('اصبحت');
+      expect(TashkeelClass.split(reading.ajuz).base[at], 'أ');
+      expect(reading.addedAjuz[at], isTrue);
+      // Nothing else of what was typed is changed.
+      expect(TashkeelClass.split(reading.sadr).base, typedSadr);
+      expect(
+        TashkeelClass.split(reading.ajuz).base,
+        typedAjuz.replaceFirst('اصبحت', 'أصبحت'),
+      );
+    });
+
     test('when likely, the best reading of each of the two meters', () {
       final verse = FixtureDiacritizer.verse(13);
       final s = suggestTashkeel(FixtureDiacritizer(), verse.sadr, verse.ajuz);
@@ -224,6 +248,22 @@ void main() {
       expect(find.byKey(InputScreen.sadrField), findsNothing);
     });
   });
+}
+
+/// A diacritizer that is all but sure of the marks of one marked line.
+class _MarksOf implements Diacritizer {
+  _MarksOf(String marked) : _classes = TashkeelClass.split(marked).classes;
+
+  final List<TashkeelClass> _classes;
+
+  @override
+  List<List<double>> classProbabilities(String line) => [
+    for (final cls in _classes)
+      [
+        for (final c in TashkeelClass.values)
+          c == cls ? 0.9999 : 0.0001 / (TashkeelClass.values.length - 1),
+      ],
+  ];
 }
 
 int _argmax(List<double> row) {

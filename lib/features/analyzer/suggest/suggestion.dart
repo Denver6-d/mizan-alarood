@@ -44,7 +44,7 @@ class SuggestedReading {
 
   /// For each character of each half, once its marks are taken away:
   /// whether the suggestion gave it the marks it has (the user had typed
-  /// none there).
+  /// none there), or wrote it with another letter than the one typed.
   final List<bool> addedSadr;
   final List<bool> addedAjuz;
 }
@@ -114,8 +114,8 @@ SuggestionView suggestTashkeel(
         form: m.form.name,
         sadr: m.sadr,
         ajuz: m.ajuz,
-        addedSadr: _added(s.classes, m.sadr),
-        addedAjuz: _added(a.classes, m.ajuz),
+        addedSadr: _added(s, m.sadr),
+        addedAjuz: _added(a, m.ajuz),
       ),
   ]);
 }
@@ -125,12 +125,19 @@ List<double> _certain(TashkeelClass cls) => [
   for (final c in TashkeelClass.values) c == cls ? 1.0 : 0.0,
 ];
 
-/// Where [suggested] has marks on a character the user left bare.
-List<bool> _added(List<TashkeelClass> user, String suggested) {
-  final mine = TashkeelClass.split(suggested).classes;
+/// Where [suggested] has marks on a character the user left bare, or
+/// another letter than the one typed: a hamza on an alif typed bare (اصبح
+/// read as أصبح), an alif maqsura for a ya (علي read as على).
+List<bool> _added(
+  ({String base, List<TashkeelClass> classes}) user,
+  String suggested,
+) {
+  final mine = TashkeelClass.split(suggested);
   return [
-    for (var i = 0; i < mine.length; i++)
-      mine[i] != TashkeelClass.none &&
-          (i >= user.length || user[i] == TashkeelClass.none),
+    for (var i = 0; i < mine.classes.length; i++)
+      i >= user.classes.length ||
+          mine.base[i] != user.base[i] ||
+          (mine.classes[i] != TashkeelClass.none &&
+              user.classes[i] == TashkeelClass.none),
   ];
 }
