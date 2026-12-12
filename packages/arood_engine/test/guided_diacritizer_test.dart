@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:arood_engine/arood_engine.dart';
@@ -296,6 +298,65 @@ void main() {
       final v = verseOf(qifaSadr, qifaAjuz);
       final r = GuidedDiacritizer.analyze(v.sadr, v.ajuz, v.probs);
       expect(() => r.meters.clear(), throwsUnsupportedError);
+    });
+
+    test('a probability that is NaN, infinite or negative is refused', () {
+      final v = verseOf(qifaSadr, qifaAjuz);
+      for (final bad in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+        -0.1,
+      ]) {
+        final probs = [...v.probs];
+        probs[3] = [...probs[3]]..[1] = bad;
+        expect(
+          () => GuidedDiacritizer.analyze(v.sadr, v.ajuz, probs),
+          throwsArgumentError,
+          reason: '$bad',
+        );
+      }
+    });
+
+    test('the margin and the confidence, case by case, on set A', () {
+      final fixture = jsonDecode(
+        File('test/fixtures/guided_set_a.json').readAsStringSync(),
+      ) as Map;
+      final seen = <String>{};
+      for (final v in (fixture['verses'] as List).cast<Map>()) {
+        final probs = [
+          for (final row in v['probs'] as List)
+            [for (final p in row as List) (p as num).toDouble()],
+        ];
+        final r = GuidedDiacritizer.analyze(
+          v['sadr'] as String,
+          v['ajuz'] as String,
+          probs,
+        );
+        final margin = r.margin;
+        switch (r.meters.length) {
+          case 0:
+            seen.add('none');
+            expect(r.confidence, GuidedConfidence.none);
+            expect(margin, isNull);
+          case 1:
+            seen.add('one');
+            expect(r.confidence, GuidedConfidence.certain);
+            expect(margin, double.infinity);
+          default:
+            seen.add('several');
+            expect(margin!.isFinite, isTrue);
+            expect(margin, r.meters[0].score - r.meters[1].score);
+            expect(margin, greaterThanOrEqualTo(0));
+            expect(
+              r.confidence,
+              margin >= 6 ? GuidedConfidence.certain : GuidedConfidence.likely,
+            );
+        }
+        expect(margin?.isNaN ?? false, isFalse);
+      }
+      // Set A has all three cases.
+      expect(seen, {'none', 'one', 'several'});
     });
 
     test('rows that do not fit the text are refused', () {

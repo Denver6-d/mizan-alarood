@@ -160,8 +160,11 @@ class GuidedResult {
 
   final GuidedConfidence confidence;
 
-  /// The score of the best meter less that of the next one; infinite when
-  /// only one meter scans, null when none does.
+  /// The score of the best meter less that of the next one: finite and not
+  /// negative when two meters or more scan, [double.infinity] when only one
+  /// does, null when none does. Never NaN (the probabilities are checked).
+  ///
+  /// Not a JSON number when infinite: encode it with care.
   final double? margin;
 
   /// How many readings of the halves were enumerated.
@@ -243,6 +246,18 @@ abstract final class GuidedDiacritizer {
           'one probability per TashkeelClass expected '
               '(${TashkeelClass.values.length})',
         );
+      }
+      // A NaN or an infinity would make the scores, and so the margin,
+      // NaN: they are refused here, and the margin is then always a finite
+      // number, infinity or null.
+      for (final p in row) {
+        if (!p.isFinite || p < 0) {
+          throw ArgumentError.value(
+            p,
+            'probs',
+            'probabilities must be finite and not negative',
+          );
+        }
       }
     }
 
@@ -681,22 +696,29 @@ class _Search {
         ),
       );
     }
-    if (meters.isEmpty) {
-      return GuidedResult._(
-        meters: const [],
-        confidence: GuidedConfidence.none,
-        margin: null,
-        readingsTried: tried,
-      );
-    }
-    final margin = meters.length > 1
-        ? meters[0].score - meters[1].score
-        : double.infinity;
+    // Every case, each on its own:
+    //   no meter       -> none, no margin;
+    //   one meter      -> certain, an infinite margin;
+    //   two or more    -> certain when the margin reaches certainMargin,
+    //                     likely below it.
+    final (GuidedConfidence confidence, double? margin) = switch (meters) {
+      [] => (GuidedConfidence.none, null),
+      [_] => (GuidedConfidence.certain, double.infinity),
+      [final first, final second, ...] => () {
+        final margin = first.score - second.score;
+        // The scores are finite and sorted best first.
+        assert(margin.isFinite && margin >= 0, 'margin $margin');
+        return (
+          margin >= settings.certainMargin
+              ? GuidedConfidence.certain
+              : GuidedConfidence.likely,
+          margin,
+        );
+      }(),
+    };
     return GuidedResult._(
       meters: meters,
-      confidence: margin >= settings.certainMargin
-          ? GuidedConfidence.certain
-          : GuidedConfidence.likely,
+      confidence: confidence,
       margin: margin,
       readingsTried: tried,
     );
