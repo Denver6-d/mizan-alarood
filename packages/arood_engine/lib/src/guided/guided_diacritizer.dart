@@ -34,6 +34,7 @@ class GuidedSettings {
     this.rescuePower = 0.5,
     this.rescueGroups = 6,
     this.rescueCap = 2000,
+    this.decided = true,
   });
 
   /// The settings the search was tuned with.
@@ -46,6 +47,7 @@ class GuidedSettings {
     articleAlifCost: null,
     finalYaCost: null,
     rescuePower: null,
+    decided: false,
   );
 
   /// How many [TashkeelGroup]s each letter keeps, the most probable first.
@@ -74,11 +76,23 @@ class GuidedSettings {
   /// to be [GuidedConfidence.certain].
   final double certainMargin;
 
-  /// A word-initial alif typed bare may stand for a hamza (اصبح for أصبح):
-  /// unless the word is known to begin with a hamzat al-wasl, both readings
-  /// are tried and the meter decides. The hamza reading costs at most this
-  /// against the most probable one (in nats). Null: only what the
-  /// probabilities allow.
+  /// Whether every letter of a reading is decided, so that what a reading
+  /// shows is what was scanned, mark for mark.
+  ///
+  /// What cannot be read is not tried: a word does not begin with a sakin
+  /// letter, nor is a letter doubled without a vowel. What the scan takes
+  /// for granted is written: a sukun on a sakin consonant, the vowel a long
+  /// vowel gives the letter before it, a hamza on the alif that opens a
+  /// word before a moving letter. Only a long vowel, a hamzat al-wasl and
+  /// the lam of the article before a doubled letter stay bare.
+  final bool decided;
+
+  /// A word-initial alif typed bare may stand for a hamza (اصبح for أصبح).
+  /// A word known to begin with a hamzat al-wasl keeps it; a word that fits
+  /// no pattern of the wasl (see [waslOf]) is read with a hamza only; for
+  /// one that may be either, both readings are tried and the meter decides,
+  /// the hamza reading costing at most this against the most probable one
+  /// (in nats). Null: only what the probabilities allow.
   final double? bareAlifCost;
 
   /// The same for the alif that follows the article (الانام for الأنام),
@@ -131,6 +145,8 @@ class GuidedMeter {
     required this.isMusarra,
     required this.sadr,
     required this.ajuz,
+    required this.sadrSymbols,
+    required this.ajuzSymbols,
     required this.cost,
     required this.score,
     required this.logProbability,
@@ -147,6 +163,12 @@ class GuidedMeter {
   /// that takes one. [ajuz] is empty for a single line.
   final String sadr;
   final String ajuz;
+
+  /// How each half was scanned in this meter: "/" for a moving letter, "0"
+  /// for a sakin one. What the engine makes of [sadr] and [ajuz] as they
+  /// are written: nothing is scanned that is not shown.
+  final String sadrSymbols;
+  final String ajuzSymbols;
 
   /// The engine's cost of the match: what its زحافات and علل cost.
   final int cost;
@@ -172,6 +194,8 @@ class GuidedMeter {
       other.isMusarra == isMusarra &&
       other.sadr == sadr &&
       other.ajuz == ajuz &&
+      other.sadrSymbols == sadrSymbols &&
+      other.ajuzSymbols == ajuzSymbols &&
       other.cost == cost &&
       other.score == score &&
       other.logProbability == logProbability &&
@@ -403,7 +427,32 @@ class _Option {
 
 const _noMark = [_Option(0, TashkeelClass.none)];
 const double _eps = 1e-12;
+
+/// Common words that open with إِ, and with أُ, typed with a bare alif.
+const Set<String> _kasraWords = {
+  'ان', 'اني', 'انني', 'اننا', 'انك', 'انكم', 'انه', 'انها', 'انهم', 'انما', //
+  'الى', 'الي', 'اليك', 'اليه', 'اليها', 'اليهم', 'الينا', 'اليكم', 'الا',
+  'اذا', 'اذ', 'اما', 'اياك', 'اياه', 'ايمان', 'انسان', 'اله', 'الهي',
+  'اخوان', 'اخوتي', 'احسان', 'اسلام', 'اذن',
+};
+const Set<String> _dammaWords = {
+  'ام', 'امي', 'امه', 'امها', 'امك', 'امة', 'امتي', 'امم', 'اخت', 'اختي', //
+  'اخته', 'اولئك', 'اولو', 'اولي', 'اولى', 'اخرى', 'انثى', 'اريد',
+  'احب', 'احبك', 'اسد', 'افق', 'امور', 'اناس',
+};
+
+/// The words whose waw is written and not pronounced.
+final RegExp _silentWaw = RegExp(
+  r'^[أوفبكل]{0,3}(?:عمرو|أول(?:ئك(?:م|ما|ن)?|و|وا|ي|ى|ات|اء))$',
+);
+
+/// What a last-resort reading of the engine costs here: more than any
+/// match.
+const int _lastResortCost = 100;
+const int _space = 0x20;
 const int _alif = 0x0627;
+const int _alifMadda = 0x0622;
+const int _alifWasla = 0x0671;
 const int _ya = 0x064A;
 
 /// The pronouns a noun or a preposition may end in.
@@ -411,11 +460,16 @@ const String _suffix = '(?:ي|ك|ه|ها|هم|هما|هن|كم|كما|كن|نا)
 
 /// Words that begin with a hamzat al-wasl, as far as their letters tell:
 /// the nouns ابن، اسم، امرؤ، اثنان and theirs, the verbs of استفعل with
-/// their masdar (but أستاذ), and the masdars انفعال and افتعال.
+/// their masdar (but أستاذ), and the masdars انفعال and افتعال, with what
+/// follows them (انسجامها، ابتساما).
 final RegExp _waslWord = RegExp(
   '^ا(?:بن(?:ة|ت)?$_suffix?|بن(?:ان|ين|تان|تين)|سم$_suffix?|سم(?:ان|ين)'
   '|مر[ؤأئ]$_suffix?|مر[أا]ة|مر[أا]ت$_suffix|ثن(?:ا|ي|ان|ين|تا|تي|تان|تين)'
-  r'|ست[^ا].+|ن[^ا][^ا]ا.|[^ا]ت[^ا]ا.)$',
+  '|ست[^ا].+'
+  // The masdars انفعال and افتعال (its ta as it is, or د، ط), with what a
+  // noun ends in.
+  '|(?:ن[^ا][^ا]ا.|[^ا][تدط][^ا]ا.)(?:ا|ة|ات|$_suffix)?'
+  r')$',
 );
 
 /// Words written with ال that are not, or may not be, the article with a
@@ -428,12 +482,16 @@ final RegExp _notArticle = RegExp(
 /// What the alif at [j] of [word] (bare letters) may be besides what it is
 /// written as.
 enum AlifRole {
-  /// Nothing else.
+  /// Nothing else: a long vowel, or the hamzat al-wasl of a word known to
+  /// begin with one.
   none,
 
-  /// The first letter of a word that is not known to begin with a hamzat
-  /// al-wasl: a hamza, perhaps.
+  /// The first letter of a word that fits a pattern of the wasl without
+  /// being known for one: a hamzat al-wasl or a hamza, the meter decides.
   initial,
+
+  /// The first letter of a word that fits no pattern of the wasl: a hamza.
+  hamza,
 
   /// The first letter after the article, of a noun that is not known to
   /// begin with a hamzat al-wasl: a hamza, most likely.
@@ -445,7 +503,13 @@ final RegExp _articleThenAlif = RegExp('(?:[وف]?[بك]?ال|[وف]?لل)ا');
 AlifRole alifRole(String word, int j) {
   // An alif that ends its word is a long vowel.
   if (word.length - j < 2) return AlifRole.none;
-  if (j == 0) return startsWithWasl(word) ? AlifRole.none : AlifRole.initial;
+  if (j == 0) {
+    return switch (waslOf(word)) {
+      Wasl.always => AlifRole.none,
+      Wasl.maybe => AlifRole.initial,
+      Wasl.never => AlifRole.hamza,
+    };
+  }
   final article = _articleThenAlif.matchAsPrefix(word);
   if (article != null && article.end - 1 == j) {
     // الِاسْم، الِابْن، الِانْتِظَار: the lam takes a kasra there.
@@ -454,6 +518,64 @@ AlifRole alifRole(String word, int j) {
         : AlifRole.afterArticle;
   }
   return AlifRole.none;
+}
+
+/// Whether a word that opens with a bare alif begins with a hamzat al-wasl.
+enum Wasl {
+  /// It does: the article, a noun of the wasl, استفعل, a masdar.
+  always,
+
+  /// Its letters fit a verb of the wasl, and as well a word with a hamza
+  /// (انزل: اِنْزِلْ or أَنْزَلَ).
+  maybe,
+
+  /// No pattern of the wasl fits it: its alif is a hamza typed without its
+  /// hamza (اصبحت، انت، اذا).
+  never,
+}
+
+/// What a past verb ends in, then the pronoun of its object.
+const String _verbEnd =
+    '(?:ت|تا|ا|وا|ن|نا|تم|تما|تن)?(?:ني|نا|ك|ه|ها|هم|هما|هن|كم|كما|كن)?';
+
+/// The verbs of the wasl, as far as letters tell: the past and the
+/// imperative of انفعل، افتعل (its ta as it is, or د، ط after ز، ص، ض، ط),
+/// افعوعل; افعلّ and افعللّ of the roots that have them, with their masdars;
+/// and the imperative of the bare verb, اِفْعَلْ, with ي، ا، وا، ن or a
+/// pronoun after it, or short of its weak last letter (ارمِ، ادعُ).
+final RegExp _waslVerb = RegExp(
+  '^ا(?:'
+  'ن.{3}$_verbEnd'
+  '|.[تدط].{1,2}$_verbEnd'
+  r'|(.)(.)و\2.'
+  '$_verbEnd'
+  '|(?:حمر|خضر|صفر|سود|بيض|زرق|سمر|شقر|غبر|عوج|زور|حول|عور|خضل|ربد)'
+  '(?:$_verbEnd|ار|اد|اض|اق|اج|ال)'
+  '|(?:طم[أا]ن|قشعر|شم[أا]ز|ضمحل|كفهر|دلهم|شر[أا]ب)$_verbEnd'
+  '|طمئنان|قشعرار|شمئزاز|ضمحلال'
+  '|.{3}(?:ي|ا|وا|ن|ني|نا|ه|ها|هم|هن)?'
+  // The masdar of افتعل whose ta is doubled into its first letter, which
+  // is spelled as a plural أفعال is (اتصال، ادعاء; أطلال، أدوار).
+  '|[تدط][^ا]ا.(?:ا|ة|ات|$_suffix)?'
+  '|(?:رم|دع|مش|سع|بق|جر|قض|بك|غز|عف|رض|تل|دن|حك|سق|هد|بغ|نه)'
+  r')$',
+);
+
+/// Words of four letters and more that open with a hamza, though their
+/// letters fit a verb of the wasl: pronouns and particles.
+const Set<String> _hamzaWords = {
+  'انتم', 'انتن', 'انتما', 'انها', 'انهم', 'انهن', 'انكم', 'اننا', 'انني', //
+  'انما', 'ايها', 'اياك', 'اياه', 'اولئك', 'اليس', 'الست', 'اذن', 'ايضا',
+};
+
+/// Whether [word] (bare letters, the first an alif) begins with a hamzat
+/// al-wasl, as far as its letters tell.
+Wasl waslOf(String word) {
+  if (startsWithWasl(word)) return Wasl.always;
+  // Written with ال and not the article: إلا، إلى، ألقى ...
+  if (word.codeUnitAt(1) == 0x0644) return Wasl.never;
+  if (_hamzaWords.contains(word)) return Wasl.never;
+  return _waslVerb.hasMatch(word) ? Wasl.maybe : Wasl.never;
 }
 
 /// Whether [word] (bare letters, the first an alif) is known to begin with
@@ -469,12 +591,29 @@ bool startsWithWasl(String word) {
 
 /// The readings of one half, most probable first.
 class _Half {
-  _Half(this.base, List<List<double>> rows, GuidedSettings settings) {
+  _Half(this.base, List<List<double>> rows, GuidedSettings settings)
+    : _decided = settings.decided {
+    for (var i = 0, start = 0; i < base.length; i++) {
+      if (base.codeUnitAt(i) == _space) {
+        start = i + 1;
+        _wordStart.add(i);
+        continue;
+      }
+      _wordStart.add(start);
+    }
+    for (var i = base.length - 1, end = base.length; i >= 0; i--) {
+      if (base.codeUnitAt(i) == _space) end = i;
+      _wordEnd.add(end);
+    }
+    final ends = _wordEnd.reversed.toList();
+    _wordEnd
+      ..clear()
+      ..addAll(ends);
     for (var i = 0; i < base.length; i++) {
       final options = _spelling(
         i,
         rows,
-        _options(base.codeUnitAt(i), rows[i], settings),
+        _options(i, rows[i], settings),
         settings,
       );
       choices.add(options);
@@ -485,8 +624,17 @@ class _Half {
   }
 
   final String base;
+  final bool _decided;
   final List<List<_Option>> choices = [];
   final List<_Option> best = [];
+
+  /// For each character, where its word starts, and where it ends
+  /// (exclusive).
+  final List<int> _wordStart = [];
+  final List<int> _wordEnd = [];
+
+  /// The hamza a word-initial alif is written with when it is read as one.
+  final Map<int, _Option> _hamza = {};
 
   /// The characters that have more than one option.
   final List<int> open = [];
@@ -504,7 +652,8 @@ class _Half {
 
   /// The groups a character keeps: its most probable ones, each written
   /// with its most probable class.
-  List<_Option> _options(int unit, List<double> p, GuidedSettings settings) {
+  List<_Option> _options(int i, List<double> p, GuidedSettings settings) {
+    final unit = base.codeUnitAt(i);
     if (!ch.isArabicLetter(unit)) return _noMark;
     final groups = TashkeelGroup.values.length;
     final mass = List<double>.filled(groups, 0);
@@ -520,11 +669,21 @@ class _Half {
       }
     }
     // Most probable first; equal masses by the marks, the larger first.
-    final ranked = [for (var g = 0; g < groups; g++) g]
-      ..sort((a, b) {
-        final order = mass[b].compareTo(mass[a]);
-        return order != 0 ? order : rep[b].marks.compareTo(rep[a].marks);
-      });
+    int byMass(int a, int b) {
+      final order = mass[b].compareTo(mass[a]);
+      return order != 0 ? order : rep[b].marks.compareTo(rep[a].marks);
+    }
+
+    var ranked = [for (var g = 0; g < groups; g++) g]..sort(byMass);
+    if (_decided) {
+      // What cannot be read here is left out, unless nothing else has any
+      // probability: a mark the user typed is kept whatever it is.
+      final possible = [
+        for (final g in ranked)
+          if (mass[g] > 0 && _canBe(i, TashkeelGroup.values[g])) g,
+      ];
+      if (possible.isNotEmpty) ranked = possible;
+    }
     final first = ranked.first;
     final kept = [first];
     for (final g in ranked.skip(1).take(settings.groupsPerLetter - 1)) {
@@ -538,6 +697,21 @@ class _Half {
       for (final g in kept)
         _Option(math.log(best) - math.log(math.max(mass[g], _eps)), rep[g]),
     ];
+  }
+
+  /// Whether the letter at [i] can be read with a mark of [group].
+  ///
+  /// A word does not begin with a sakin or a doubled letter (an alif that
+  /// opens a word is a hamzat al-wasl or a hamza, and is seen to on its
+  /// own), and a doubled letter has a vowel.
+  bool _canBe(int i, TashkeelGroup group) {
+    if (group == TashkeelGroup.shadda) return false;
+    if (i != _wordStart[i]) return true;
+    final unit = base.codeUnitAt(i);
+    if (unit == _alif || unit == _alifMadda || unit == _alifWasla) return true;
+    // بْنُ: ابن between two names, written without its alif.
+    if (_wordEnd[i] - i == 2 && base.startsWith('بن', i)) return true;
+    return group == TashkeelGroup.moving;
   }
 
   /// [options], with the readings an ambiguous spelling of the character at
@@ -560,29 +734,45 @@ class _Half {
 
     if (unit == _alif) {
       final role = alifRole(base.substring(start, end), i - start);
-      final cost = switch (role) {
-        AlifRole.none => null,
-        AlifRole.initial => settings.bareAlifCost,
-        AlifRole.afterArticle => settings.articleAlifCost,
-      };
-      if (cost == null) return options;
-      // After the article the lam is sakin, whatever it was given; not if
-      // the user marked it.
-      final lam = role == AlifRole.afterArticle;
-      if (lam && _sakinMass(rows[i - 1]) <= 0) return options;
-      // The vowel of the hamza: the likeliest of the three.
-      var vowel = TashkeelClass.fatha;
-      for (final c in [TashkeelClass.kasra, TashkeelClass.damma]) {
-        if (p[c.index] > p[vowel.index]) vowel = c;
-      }
-      final hamza = vowel == TashkeelClass.kasra
+      // The vowel of the hamza. What the probabilities say of a bare alif
+      // is the vowel of a hamzat al-wasl, not of a hamza: a fatha, but for
+      // the common words that open with إِ or أُ. (The scan is the same.)
+      final stem = base.substring(i, end);
+      final vowel = _kasraWords.contains(stem)
+          ? TashkeelClass.kasra
+          : _dammaWords.contains(stem)
+          ? TashkeelClass.damma
+          : TashkeelClass.fatha;
+      final letter = vowel == TashkeelClass.kasra
           ? ch.alifHamzaBelow
           : ch.alifHamzaAbove;
+      // What the alif that opens a word is written as when it is read as a
+      // hamza: before a moving letter it is one whatever the word.
+      if (i == start) _hamza[i] = _Option(0, vowel, letter);
+      final lam = role == AlifRole.afterArticle;
+      final cost = switch (role) {
+        AlifRole.none => null,
+        AlifRole.initial || AlifRole.hamza => settings.bareAlifCost,
+        AlifRole.afterArticle => settings.articleAlifCost,
+      };
+      // A word known to begin with a hamzat al-wasl: its alif is bare.
+      if (_decided &&
+          i == start &&
+          settings.bareAlifCost != null &&
+          role == AlifRole.none) {
+        return _noMark;
+      }
+      if (cost == null) return options;
+      // No pattern of the wasl fits the word: a hamza, and nothing else.
+      if (role == AlifRole.hamza && _decided) return [_hamza[i]!];
+      // After the article the lam is sakin, whatever it was given; not if
+      // the user marked it.
+      if (lam && _sakinMass(rows[i - 1]) <= 0) return options;
       return _within(
         options,
         (o) => o.cls.group == TashkeelGroup.moving,
         cost,
-        _Option(0, vowel, hamza, lam),
+        _Option(0, vowel, letter, lam),
       );
     }
 
@@ -677,24 +867,138 @@ class _Half {
   String _write(List<_Option> picked) {
     final text = StringBuffer();
     for (var i = 0; i < base.length; i++) {
-      final bare = i + 1 < base.length && picked[i + 1].bareBefore;
-      if (picked[i].letter == null &&
-          picked[i].cls.group == TashkeelGroup.sakin &&
-          _maqsura.contains(i) &&
-          (picked[i - 1].cls == TashkeelClass.fatha ||
-              picked[i - 1].cls == TashkeelClass.shaddaFatha)) {
-        text.write(ch.alifMaqsura);
+      if (!ch.isArabicLetter(base.codeUnitAt(i))) {
+        text.writeCharCode(base.codeUnitAt(i));
         continue;
       }
-      final letter = picked[i].letter;
-      if (letter == null) {
-        text.writeCharCode(base.codeUnitAt(i));
-      } else {
-        text.write(letter);
-      }
-      if (!bare) text.write(picked[i].cls.marks);
+      final (letter, marks) = _written(i, picked);
+      text
+        ..write(letter)
+        ..write(marks);
     }
     return text.toString();
+  }
+
+  /// The letter at [i] and its marks, as the reading [picked] writes them.
+  (String, String) _written(int i, List<_Option> picked) {
+    final o = picked[i];
+    final start = _wordStart[i];
+    final end = _wordEnd[i];
+    final typed = o.letter ?? base[i];
+    final sakin = o.cls.group == TashkeelGroup.sakin;
+
+    // The lam of the article before an alif read as a hamza is sakin.
+    if (i + 1 < end && picked[i + 1].bareBefore) {
+      return (typed, _decided ? ch.sukun : '');
+    }
+    // A final ya read sakin after a fatha, against the probabilities: an
+    // alif maqsura.
+    if (o.letter == null &&
+        sakin &&
+        _maqsura.contains(i) &&
+        (picked[i - 1].cls == TashkeelClass.fatha ||
+            picked[i - 1].cls == TashkeelClass.shaddaFatha)) {
+      return (ch.alifMaqsura, '');
+    }
+    if (!_decided || !sakin) return (typed, o.cls.marks);
+
+    // From here on the letter is sakin, or takes its vowel from the long
+    // vowel after it: what the engine would take for granted is written.
+    String letterAt(int j) => picked[j].letter ?? base[j];
+    bool isSakin(int j) => picked[j].cls.group == TashkeelGroup.sakin;
+    bool longAlif(int j) =>
+        j < end &&
+        isSakin(j) &&
+        (letterAt(j) == ch.alif || letterAt(j) == ch.alifMaqsura);
+    // A sakin waw or ya that only lengthens: not before a long alif or a
+    // ta marbuta, where it is a consonant.
+    bool lengthens(int j) =>
+        j < end &&
+        isSakin(j) &&
+        (letterAt(j) == 'و' || letterAt(j) == 'ي') &&
+        !longAlif(j + 1) &&
+        !(j + 1 < end && letterAt(j + 1) == ch.taMarbuta);
+
+    if (typed == ch.alif || typed == ch.alifWasla) {
+      final hamza = _hamza[i];
+      if (i == start && hamza != null && end - start >= 2) {
+        // A hamzat al-wasl leans on a sakin letter (as it is written: a
+        // letter may take its vowel from the long vowel after it), a
+        // doubled one, or the bare lam of the article; before a moving
+        // letter the alif that opens a word is a hamza.
+        final next = picked[i + 1].cls.group;
+        final (nextLetter, nextMarks) = _written(i + 1, picked);
+        final leans = switch (next) {
+          TashkeelGroup.sakin =>
+            nextMarks == ch.sukun || (nextMarks.isEmpty && nextLetter == 'ل'),
+          TashkeelGroup.shadda ||
+          TashkeelGroup.shaddaMoving ||
+          TashkeelGroup.shaddaTanween => true,
+          TashkeelGroup.moving || TashkeelGroup.tanween => false,
+        };
+        if (!leans) return (hamza.letter!, hamza.cls.marks);
+      }
+      return (typed, '');
+    }
+    if (typed == ch.alifMadda || typed == ch.alifMaqsura) return (typed, '');
+    // The first letter of a word is sakin only if the user said so, or in
+    // بْن.
+    if (i == start) {
+      final bin = end - start == 2 && base.startsWith('بن', start);
+      return (typed, bin ? ch.sukun : o.cls.marks);
+    }
+    // A letter that is written and not pronounced stays bare, for the
+    // engine to know it: the waw of عمرو and of أولئك، أولو.
+    if (typed == 'و' && _silentWaw.hasMatch(base.substring(start, end))) {
+      final word = base.substring(start, end);
+      if (word.endsWith('عمرو')
+          ? i == end - 1
+          : i == start + word.indexOf('أو') + 1) {
+        return (typed, '');
+      }
+    }
+
+    final previous = picked[i - 1].cls;
+    if (longAlif(i + 1)) {
+      // قَالُوا: the waw of the plural and its silent alif.
+      final plural =
+          typed == 'و' &&
+          i + 2 == end &&
+          letterAt(i + 1) == ch.alif &&
+          (previous == TashkeelClass.damma ||
+              previous == TashkeelClass.shaddaDamma);
+      return (typed, plural ? '' : ch.fatha);
+    }
+    if (i + 1 < end && letterAt(i + 1) == ch.taMarbuta) {
+      return (typed, ch.fatha);
+    }
+    if (typed == 'و' || typed == 'ي') {
+      final own = typed == 'و'
+          ? (previous == TashkeelClass.damma ||
+                previous == TashkeelClass.shaddaDamma)
+          : (previous == TashkeelClass.kasra ||
+                previous == TashkeelClass.shaddaKasra);
+      // After its own vowel, or after a letter it gives that vowel to.
+      final gives =
+          previous.group == TashkeelGroup.sakin &&
+          i - 1 > start &&
+          ch.isArabicLetter(base.codeUnitAt(i - 1)) &&
+          !'اٱآىوي'.contains(letterAt(i - 1));
+      return (typed, own || gives ? '' : ch.sukun);
+    }
+    if (lengthens(i + 1)) {
+      return (typed, letterAt(i + 1) == 'و' ? ch.damma : ch.kasra);
+    }
+    // The lam of the article before a doubled letter is not pronounced.
+    if (typed == 'ل' && i + 1 < end) {
+      final next = picked[i + 1].cls.group;
+      if (next == TashkeelGroup.shadda ||
+          next == TashkeelGroup.shaddaMoving ||
+          next == TashkeelGroup.shaddaTanween) {
+        return (typed, '');
+      }
+    }
+    return (typed, ch.sukun);
   }
 }
 
@@ -721,8 +1025,9 @@ class _Reading {
   final double logP;
   final String text;
 
-  /// What the half fits, by pairing key; set once the engine has seen it.
-  late final Map<String, int> keys;
+  /// What the half fits, by pairing key, with the scansion that fits at
+  /// that cost; set once the engine has seen it.
+  late final Map<String, (int, String)> keys;
 }
 
 /// The readings of a half taken so far, and a look at the next one.
@@ -768,7 +1073,18 @@ enum _Role { sadr, ajuz, single }
 
 /// A match of a candidate: a form of a meter and its cost.
 class _Match {
-  const _Match(this.patterns, this.cost, this.isMusarra);
+  const _Match(
+    this.patterns,
+    this.cost,
+    this.isMusarra,
+    this.sadrSymbols,
+    this.ajuzSymbols,
+  );
+
+  /// The scansion of each half that fits (the second empty for a single
+  /// line).
+  final String sadrSymbols;
+  final String ajuzSymbols;
 
   final FormPatterns patterns;
   final int cost;
@@ -809,23 +1125,29 @@ class _Search {
   /// an عروض group (a first half) or the ضرب of one (a second half),
   /// "D:form:group:entry" for a ضرب (a second half, or a first half in
   /// تصريع), "S:form:entry" for a single line. Each with its least cost.
-  Map<String, int> halfKeys(String text, _Role role) {
+  Map<String, (int, String)> halfKeys(String text, _Role role) {
     final index = PatternIndex.instance;
     final half = _writer.convertHalf(
       text,
       position: role == _Role.ajuz ? HalfPosition.ajuz : HalfPosition.sadr,
     );
-    final keys = <String, int>{};
-    void add(String key, int cost) {
-      final old = keys[key];
-      if (old == null || cost < old) keys[key] = cost;
-    }
-
+    final keys = <String, (int, String)>{};
     if (half.units.isEmpty) return keys;
     final seen = <String>{};
     for (final reading in half.readings(max: maxReadingsTried)) {
       final symbols = reading.symbols;
       if (!seen.add(symbols)) continue;
+      // A reading that needs a last resort (a hamza the user wrote, dropped
+      // as a hamzat al-wasl) comes after every one that does not, as in the
+      // engine.
+      final resort = reading.fallbacks * _lastResortCost;
+      void add(String key, int cost) {
+        final old = keys[key];
+        if (old == null || cost + resort < old.$1) {
+          keys[key] = (cost + resort, symbols);
+        }
+      }
+
       switch (role) {
         case _Role.sadr:
           for (final p in index.arud[symbols] ?? const <HalfPattern>[]) {
@@ -853,13 +1175,22 @@ class _Search {
 
   /// The matches of a pair of halves. As in the engine, a تصريع match is
   /// dropped for a form the pair already fits regularly.
-  List<_Match> _pairMatches(Map<String, int> s, Map<String, int> a) {
+  List<_Match> _pairMatches(
+    Map<String, (int, String)> s,
+    Map<String, (int, String)> a,
+  ) {
     final regular = <_Match>[];
     final musarra = <_Match>[];
-    for (final key in s.keys) {
+    for (final MapEntry(:key, value: (cost, symbols)) in s.entries) {
       final other = a[key];
       if (other == null) continue;
-      final match = _Match(_form(key), s[key]! + other, key.startsWith('D'));
+      final match = _Match(
+        _form(key),
+        cost + other.$1,
+        key.startsWith('D'),
+        symbols,
+        other.$2,
+      );
       (match.isMusarra ? musarra : regular).add(match);
     }
     final forms = {for (final m in regular) m.patterns.formId};
@@ -881,8 +1212,8 @@ class _Search {
         if (keys.isEmpty || found.length >= settings.candidates) continue;
         found.add(
           _Candidate(reading.logP, reading.text, '', start + n, [
-            for (final MapEntry(:key, :value) in keys.entries)
-              _Match(_form(key), value, false),
+            for (final MapEntry(:key, value: (cost, symbols)) in keys.entries)
+              _Match(_form(key), cost, false, symbols, ''),
           ]),
         );
       }
@@ -1002,6 +1333,8 @@ class _Search {
           isMusarra: s.match.isMusarra,
           sadr: s.candidate.sadr,
           ajuz: s.candidate.ajuz,
+          sadrSymbols: s.match.sadrSymbols,
+          ajuzSymbols: s.match.ajuzSymbols,
           cost: s.match.cost,
           score: s.score,
           logProbability: s.candidate.logP,

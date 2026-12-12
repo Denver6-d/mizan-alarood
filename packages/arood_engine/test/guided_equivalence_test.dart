@@ -5,8 +5,9 @@
 // gave the marks of their letters once the marks were taken away, and what
 // the reference implementation of the search chose from those same
 // probabilities. The port must choose the same when it is run as the
-// reference was (GuidedSettings.reference); the readings of ambiguous
-// spelling that the standard settings add must change none of its decisions.
+// reference was (GuidedSettings.reference). The standard settings (readings
+// of ambiguous spelling, every letter decided, a second pass) decide set A
+// the same way, but for the two verses named below.
 import 'dart:convert';
 import 'dart:io';
 
@@ -148,35 +149,33 @@ void main() {
       }
     });
 
-    test('no decision of set A changes: the same meters, in the same '
-        'order, as sure', () {
+    test('set A is decided as the reference decided it, but for two '
+        'verses, both for the better', () {
+      final changed = <int, String>{};
       for (final (n, v) in verses.indexed) {
-        // What the first pass leaves with no meter is the second pass's.
-        if (v.spikeConfidence == 'none') continue;
         final r = standard[n];
         expect(r.secondPass, isFalse, reason: v.source);
-        expect(r.confidence.name, v.spikeConfidence, reason: v.source);
-        expect(
-          [for (final m in r.shortlist) m.meter.name],
-          v.spikeTop2,
-          reason: v.source,
-        );
+        final same =
+            r.confidence.name == v.spikeConfidence &&
+            [for (final m in r.shortlist) m.meter.name].join(' ') ==
+                v.spikeTop2.join(' ');
+        if (!same) {
+          changed[n] =
+              '${v.spikeConfidence} ${v.spikeTop2} -> '
+              '${r.confidence.name} '
+              '${[for (final m in r.shortlist) m.meter.name]}';
+        }
       }
-    });
-
-    test('the one verse the first pass finds no meter for is found its '
-        'own by the second, as likely', () {
-      final none = [
-        for (final (n, v) in verses.indexed)
-          if (v.spikeConfidence == 'none') n,
-      ];
-      expect(none, hasLength(1));
-      final v = verses[none.single];
-      final r = standard[none.single];
-      expect(results[none.single].confidence, GuidedConfidence.none);
-      expect(r.secondPass, isTrue);
-      expect(r.confidence, GuidedConfidence.likely);
-      expect(r.best!.meter.name, v.meter);
+      expect(changed, {
+        // The other meter was that of a reading that began a word on a
+        // sakin letter.
+        27: 'likely [السريع, الكامل] -> certain [السريع]',
+        // No reading within reach scanned; without the readings that
+        // cannot be, the true one is within reach.
+        56: 'none [] -> certain [الوافر]',
+      });
+      expect(verses[27].meter, 'السريع');
+      expect(verses[56].meter, 'الوافر');
     });
 
     test('the readings found scan in the meter they are given', () {

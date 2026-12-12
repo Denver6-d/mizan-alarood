@@ -3,7 +3,7 @@
 // maqsura.
 import 'package:arood_engine/arood_engine.dart';
 import 'package:arood_engine/src/guided/guided_diacritizer.dart'
-    show AlifRole, alifRole, startsWithWasl;
+    show AlifRole, Wasl, alifRole, startsWithWasl, waslOf;
 import 'package:test/test.dart';
 
 import 'guided_diacritizer_test.dart' show peaked;
@@ -74,9 +74,39 @@ void main() {
       }
     });
 
+    test('whether a word that opens with an alif begins with a hamzat '
+        'al-wasl', () {
+      // Known to: the article, the nouns, استفعل, the masdars and what
+      // follows them.
+      for (final word in [
+        'الكتاب', 'ابن', 'اسمها', 'استغفر', 'اجتماع', 'انتظار', 'انسجامها', //
+        'ابتساما', 'ازدحام', 'اضطراب',
+      ]) {
+        expect(waslOf(word), Wasl.always, reason: word);
+      }
+      // A verb of the wasl by its letters, or a word with a hamza: انفعل،
+      // افتعل، افعوعل، افعلّ، افعللّ and the imperative of the bare verb.
+      for (final word in [
+        'انطلق', 'انطلقوا', 'اجتمع', 'ارتحلوا', 'ازدهر', 'اصطبر', 'اخشوشن', //
+        'احمرت', 'اطمان', 'اكتب', 'اكتبوا', 'اذهبي', 'ارم', 'اصبح', 'انزلت',
+        'اتصال',
+      ]) {
+        expect(waslOf(word), Wasl.maybe, reason: word);
+      }
+      // No pattern of the wasl: a hamza typed without its hamza.
+      for (final word in [
+        'اصبحت', 'اكرمت', 'اقبلت', 'انت', 'انتم', 'ان', 'اذا', 'الى', 'الا', //
+        'اليك', 'اخذ', 'اسماء', 'ابناء', 'اخبار',
+      ]) {
+        expect(waslOf(word), Wasl.never, reason: word);
+      }
+    });
+
     test('where an alif may be one', () {
-      expect(alifRole('اصبحت', 0), AlifRole.initial);
-      expect(alifRole('ان', 0), AlifRole.initial);
+      expect(alifRole('اصبح', 0), AlifRole.initial);
+      expect(alifRole('انطلق', 0), AlifRole.initial);
+      expect(alifRole('اصبحت', 0), AlifRole.hamza);
+      expect(alifRole('ان', 0), AlifRole.hamza);
       expect(alifRole('الكتاب', 0), AlifRole.none);
       expect(alifRole('استغفر', 0), AlifRole.none);
       // After the article, with or without what comes before it.
@@ -84,12 +114,12 @@ void main() {
       expect(alifRole('بالاندلس', 3), AlifRole.afterArticle);
       expect(alifRole('والارض', 3), AlifRole.afterArticle);
       expect(alifRole('للانام', 2), AlifRole.afterArticle);
+      expect(alifRole('الكتاب', 4), AlifRole.none);
       // A noun of the wasl after the article: الِاسْم، الِافْتِعَال.
       expect(alifRole('الاسم', 2), AlifRole.none);
       expect(alifRole('والافتعال', 3), AlifRole.none);
       // The alif of a word that follows و or ف is left as it is.
       expect(alifRole('واصبحت', 1), AlifRole.none);
-      expect(alifRole('الكتاب', 4), AlifRole.none);
       // An alif that ends its word is a long vowel.
       expect(alifRole('الا', 2), AlifRole.none);
       expect(alifRole('ما', 1), AlifRole.none);
@@ -137,10 +167,10 @@ void main() {
       final r = GuidedDiacritizer.analyze(v.sadr, v.ajuz, v.probs);
       final best = r.best!;
       expect(best.meter.name, 'الكامل');
-      expect(best.ajuz, contains('الأَنَامِ'));
-      // An alif before a moving letter is read as a hamza as it is; the ya
-      // is the alif maqsura of إلى.
-      expect(best.ajuz, contains('الَى'));
+      expect(best.ajuz, contains('الْأَنَامِ'));
+      // الى fits no pattern of the wasl: a hamza, written; its ya is the
+      // alif maqsura of إلى.
+      expect(best.ajuz, contains('إِلَى'));
 
       final old = GuidedDiacritizer.analyze(
         v.sadr,
@@ -206,15 +236,10 @@ void main() {
         for (final c in TashkeelClass.values)
           c == TashkeelClass.shaddaFatha ? 1.0 : 0.0,
       ];
-      // A wider second pass than the standard one, so that there are
-      // readings to look at: with that ya the verse is far from any meter.
-      final r = GuidedDiacritizer.analyze(
-        v.sadr,
-        v.ajuz,
-        probs,
-        settings: const GuidedSettings(rescueCap: 6000),
-      );
-      expect(r.meters, isNotEmpty);
+      // With that ya the verse is far from any meter: whatever is found,
+      // if anything, keeps it.
+      final r = GuidedDiacritizer.analyze(v.sadr, v.ajuz, probs);
+      expect(r.best?.meter.name, isNot('الطويل'));
       for (final m in r.meters) {
         expect(baseOf(m.sadr), startsWith('علي '));
         expect(
