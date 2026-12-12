@@ -343,6 +343,97 @@ void main() {
     });
   });
 
+  group('a word-initial alif written with a vowel, before a sakin letter', () {
+    const hamza = [AmbiguityRule.alifAsHamza];
+
+    test("is a hamzat al-qat' typed without its hamza", () {
+      check('قَالَ اَصْبَحَ', 'قَالَ أَصْبَحَا', '/0//0//0', notes: hamza);
+      check('قَالَ اَنْتَ', 'قَالَ أَنْتَا', '/0//0/0', notes: hamza);
+      check('قَالَ اَكْرَمَ', 'قَالَ أَكْرَمَا', '/0//0//0', notes: hamza);
+      check('قَالَ اِنْ', 'قَالَ إِنْ', '/0//0', notes: hamza);
+      check('قَالَ اُمِّي', 'قَالَ أُمْمِي', '/0//0/0', notes: hamza);
+      check('قَالَ اِلَّا', 'قَالَ إِلْلَا', '/0//0/0', notes: hamza);
+      check('قَالَ اَسْمَاءُ', 'قَالَ أَسْمَاءُو', '/0//0/0/0', notes: hamza);
+      check('قَالَ اُسْتَاذُ', 'قَالَ أُسْتَاذُو', '/0//0/0/0', notes: hamza);
+    });
+
+    test('the article, and the nouns and verbs of the wasl, stay as they '
+        'were: dropped in the middle of speech', () {
+      check('قَالَ اَلْقَمَرُ', 'قَالَ لْقَمَرُو', '/0/0///0');
+      check('قَالَ اَلَّذِي', 'قَالَ لْلَذِي', '/0/0//0');
+      check('قَالَ اِسْمُ', 'قَالَ سْمُو', '/0/0/0');
+      check('قَالَ اِبْنُ', 'قَالَ بْنُو', '/0/0/0');
+      check('قَالَ اِنْطَلَقَ', 'قَالَ نْطَلَقَا', '/0/0///0');
+      check('قَالَ اِجْتَمَعَ', 'قَالَ جْتَمَعَا', '/0/0///0');
+      check('قَالَ اِحْمَرَّ', 'قَالَ حْمَرْرَا', '/0/0/0/0');
+      check('قَالَ اِتَّقَى', 'قَالَ تْتَقَى', '/0/0//0');
+      check('قَالَ اِسْتَغْفَرَ', 'قَالَ سْتَغْفَرَا', '/0/0/0//0');
+      check('قَالَ اُسْتُخْرِجَ', 'قَالَ سْتُخْرِجَا', '/0/0/0//0');
+      check('قَالَ اِنْطِلَاقُ', 'قَالَ نْطِلَاقُو', '/0/0//0/0');
+      check('قَالَ اِذْهَبْ', 'قَالَ ذْهَبْ', '/0/0/0');
+      check('قَالَ اُكْتُبْ', 'قَالَ كْتُبْ', '/0/0/0');
+      check('قَالَ اُكْتُبُوا', 'قَالَ كْتُبُو', '/0/0//0');
+    });
+
+    test('the hamza may still be a hamzat al-wasl after a moving letter, as '
+        'a last resort', () {
+      final result = sadr('قَالَ اَصْبَحَ');
+      final readings = result.readings();
+      expect(readingsOf(result), [
+        ('قَالَ أَصْبَحَا', '/0//0//0'),
+        ('قَالَ صْبَحَا', '/0/0//0'),
+      ]);
+      expect(readings.map((r) => r.fallbacks), [0, 1]);
+      final unit = result.units.firstWhere((u) => u.letter == 'أ');
+      expect(unit.isOptional, isTrue);
+      expect(unit.isOnByDefault, isTrue);
+      expect(unit.isFallback, isTrue);
+    });
+
+    test('not after a sakin letter, nor at the start of a half', () {
+      expect(readingsOf(sadr('قَدْ اَصْبَحَ')), [
+        ('قَدْ أَصْبَحَا', '/0/0//0'),
+      ]);
+      expect(readingsOf(sadr('اَصْبَحَ')), [('أَصْبَحَا', '/0//0')]);
+      expect(readingsOf(ajuz('اَصْبَحَ')), [('أَصْبَحَا', '/0//0')]);
+    });
+
+    test('a verse scans with the hamza, not with the rare foot its loss '
+        'would leave', () {
+      const sadrText = 'كَفْكِفْ دُمُوعَكَ وَانْسَحِبْ يَا عَنْتَرَهْ';
+      // فَدُمُوعُ عَبْ / لَةَ أَصْبَحَتْ / مُسْتَعْمَرَهْ: مُتَفَاعِلُنْ
+      // twice, then مُتْفَاعِلُنْ. Without the hamza the second foot would
+      // be مُفَاعِلُنْ.
+      for (final ajuzText in [
+        'فَدُمُوعُ عَبْلَةَ اَصْبَحَتْ مُسْتَعْمَرَهْ',
+        'فَدُمُوعُ عَبْلَةَ أَصْبَحَتْ مُسْتَعْمَرَهْ',
+      ]) {
+        final best = analyzeVerse(sadrText, ajuzText).best!;
+        expect(best.meter.name, 'الكامل', reason: ajuzText);
+        expect(best.ajuzReading!.symbols, '///0//0///0//0/0/0//0');
+        expect(best.ajuzReading!.fallbacks, 0);
+      }
+    });
+
+    test('a reading that needs the last resort comes after every one that '
+        'does not, and is found when nothing else scans', () {
+      // مُسْتَفْعِلُنْ three times, with the alif of the imperative
+      // اِذْهَبِي dropped: قُلْتُ ذْهَبِي / عَنْ دَارِنَا / يَا هِنْدُ لَا.
+      final analysis = analyzeVerse(
+        'قُلْتُ اِذْهَبِي عَنْ دَارِنَا يَا هِنْدُ لَا',
+      );
+      final best = analysis.best!;
+      expect(best.meter.name, 'الرجز');
+      expect(best.sadrReading.symbols, '/0/0//0/0/0//0/0/0//0');
+      expect(best.sadrReading.fallbacks, 1);
+      // Whatever scans without it is ranked first.
+      final counts = [
+        for (final c in analysis.candidates) c.sadrReading.fallbacks,
+      ];
+      expect(counts, [...counts]..sort());
+    });
+  });
+
   group('rule 6: the definite article', () {
     test('sun letter: the lam is dropped and the letter doubled', () {
       final result = sadr('الشَّمْسُ');

@@ -43,6 +43,7 @@ class AroodiWriter {
             isLongVowel: s.isMadd,
             isOptional: s.isOptional,
             isOnByDefault: s.isOnByDefault,
+            isFallback: s.isFallback,
             origin: s.origin,
           ),
       ],
@@ -95,6 +96,13 @@ class _Sound {
   /// Whether the default reading pronounces the letter.
   bool isOnByDefault;
 
+  /// An optional letter whose other state is a last resort.
+  bool isFallback = false;
+
+  /// The hamza of a word-initial alif written with a vowel: a hamzat
+  /// al-qat', that may still be a hamzat al-wasl if nothing else scans.
+  bool mayBeWasl = false;
+
   /// Where the letter comes from.
   final UnitOrigin origin;
 
@@ -144,6 +152,10 @@ class _WordConverter {
   final List<_Sound> out = [];
   final Set<int> _dropped = {};
   int _waslIndex = -1;
+
+  /// The word opens with an alif that carries a vowel before a sakin
+  /// letter and is not a known wasl form: read as a hamzat al-qat'.
+  bool _qatMayBeWasl = false;
 
   /// The origin of the letters being written for the current grapheme.
   UnitOrigin _origin = UnitOrigin.written;
@@ -219,7 +231,16 @@ class _WordConverter {
 
     if (p == 0) {
       if (next == null) return -1;
-      if (hasMore && _isSakinLike(next)) return 0;
+      if (hasMore && _isSakinLike(next)) {
+        // A vowel written on the alif says it is a hamza (اَصْبَحَ for
+        // أَصْبَحَ), unless the word is one that begins with a hamzat
+        // al-wasl.
+        if (a.haraka != null && !_isWaslForm()) {
+          _qatMayBeWasl = true;
+          return -1;
+        }
+        return 0;
+      }
       // الِاسْمُ: the lam of the article takes a kasra before another wasl.
       final lamBeforeWasl =
           g.length >= 4 &&
@@ -255,6 +276,86 @@ class _WordConverter {
       return p;
     }
     return -1;
+  }
+
+  /// Whether the word, which opens with an alif that carries a vowel and
+  /// is followed by a sakin letter, is known to begin with a hamzat
+  /// al-wasl: the article, the nouns ابن، اسم، امرؤ، اثنان and theirs, and
+  /// the verbs of the patterns انفعل، افتعل، افعلّ، استفعل with their
+  /// masdars, and the imperative of the bare verb.
+  ///
+  /// Anything else is a hamzat al-qat' written without its hamza (اَنْتَ،
+  /// اِنْ، اُمٌّ، اَكْرَمَ).
+  bool _isWaslForm() {
+    final a = g[0];
+    final second = g[1];
+    final third = g.length > 2 ? g[2] : null;
+    final fourth = g.length > 3 ? g[3] : null;
+
+    // The article: its lam is bare or sakin, and its alif never has a kasra
+    // or a damma. الَّذِي and الَّتِي are written with one lam.
+    if (second.base == 'ل') {
+      if (!second.shadda) {
+        if (a.haraka == Haraka.fatha) return true;
+      } else if (third != null && 'ذت'.contains(third.base)) {
+        return true;
+      }
+    }
+    // No verb or noun of the wasl begins with a fatha.
+    if (a.haraka == Haraka.fatha) return false;
+    if (_waslNoun.hasMatch(word.skeleton)) return true;
+
+    final kasra = a.haraka == Haraka.kasra;
+    bool consonant(Grapheme? x) =>
+        x != null &&
+        x.base != ch.alif &&
+        x.base != ch.alifMaqsura &&
+        x.base != ch.taMarbuta;
+
+    if (second.shadda) {
+      // اِتَّقَى، اِدَّعَى، اِطَّلَعَ and their masdars: the ta of افتعل
+      // gone into the first radical.
+      return kasra &&
+          ch.assimilatedTaLetters.contains(second.base) &&
+          third != null;
+    }
+    // اِسْتَفْعَلَ، اُسْتُفْعِلَ، اِسْتِفْعَال (but أُسْتَاذ).
+    if (second.base == 'س' &&
+        third?.base == 'ت' &&
+        g.length >= 5 &&
+        fourth!.base != ch.alif) {
+      return true;
+    }
+    if (third == null || fourth == null) return false;
+    if (kasra) {
+      // اِنْفَعَلَ، اِفْتَعَلَ، اِفْعَلَّ.
+      if (third.haraka == Haraka.fatha &&
+          consonant(fourth) &&
+          fourth.haraka == Haraka.fatha) {
+        return true;
+      }
+      // اِنْفِعَال، اِفْتِعَال.
+      if (third.haraka == Haraka.kasra &&
+          g.length > 4 &&
+          g[4].isAlif &&
+          g[4].isBare) {
+        return true;
+      }
+    } else if (third.haraka == Haraka.damma && fourth.haraka == Haraka.kasra) {
+      // اُنْفُعِلَ، اُفْتُعِلَ.
+      return true;
+    }
+    // The imperative of the bare verb: اِذْهَبْ، اِضْرِبْ، اُكْتُبْ، and
+    // with the waw of the plural, اُكْتُبُوا.
+    final vowelFits = kasra
+        ? third.haraka == Haraka.fatha || third.haraka == Haraka.kasra
+        : third.haraka == Haraka.damma;
+    if (!vowelFits || !consonant(fourth)) return false;
+    if (g.length == 4) return fourth.sukun && !fourth.shadda;
+    return g.length == 6 &&
+        fourth.haraka == Haraka.damma &&
+        g[4].base == 'و' &&
+        g[5].isAlif;
   }
 
   /// Index of the article lam in the لِلْ spelling, where the alif of the
@@ -412,6 +513,7 @@ class _WordConverter {
           ? ch.alifHamzaBelow
           : ch.alifHamzaAbove;
       _add(letter, c.haraka);
+      if (i == 0 && _qatMayBeWasl) out.last.mayBeWasl = true;
       _note(AmbiguityRule.alifAsHamza, 'alif carrying a vowel read as a hamza');
       return;
     }
@@ -738,6 +840,15 @@ class _HalfAssembler {
           sounds.removeAt(0);
           if (sounds.isEmpty) continue;
         }
+      }
+
+      // A hamza that may be a hamzat al-wasl after all: after a moving
+      // letter it can be dropped as one, as a last resort. (After a sakin
+      // letter the two would have to be joined; that reading is left out.)
+      if (sounds.first.mayBeWasl && result.isNotEmpty && result.last.isMoving) {
+        sounds.first
+          ..isOptional = true
+          ..isFallback = true;
       }
 
       if (previous != null && result.isNotEmpty) {
