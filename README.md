@@ -55,6 +55,17 @@ Its license and that of ONNX Runtime are shown on the licenses page.
 `tool/shakkala/` has the scripts that made the vocabulary constants and the
 reference outputs the app is tested against.
 
+The model is loaded the first time a suggestion is needed, in the analyzer's
+worker isolate, never at start. `integration_test/set_a_test.dart` runs it on
+a phone on the 69 verses of set A and reports its timings:
+
+    flutter drive --profile -d <device>       --driver=test_driver/integration_test.dart       --target=integration_test/set_a_test.dart
+
+ONNX Runtime needs iOS 15.1 or newer. Until Flutter gives native assets the
+app's deployment target, an iOS release also needs the Run Script phase that
+`fonnx` describes (after *Thin Binary*, setting `MinimumOSVersion` of
+`onnxruntime.framework`).
+
 ### The design
 
 Every color, text style, gap, radius and size is a token in
