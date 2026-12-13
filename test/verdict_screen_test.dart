@@ -121,6 +121,24 @@ void main() {
       await tester.tap(find.byKey(MarkErrorView.repairButton));
       await tester.pumpAndSettle();
 
+      // What was done, in the primary colour, with a check.
+      final status = find.byKey(MarkErrorView.status);
+      final label = tester.widget<Text>(
+        find.descendant(of: status, matching: find.byType(Text)),
+      );
+      expect(label.data, 'صحّحنا التشكيل');
+      expect(label.style!.color, _light.primary);
+      final icon = tester.widget<Icon>(
+        find.descendant(of: status, matching: find.byType(Icon)),
+      );
+      expect(icon.icon, Icons.check_circle_outline_outlined);
+      expect(icon.color, _light.primary);
+      expect(find.text('يستقيم على البحر الطويل'), findsOneWidget);
+      expect(find.text('عدّلنا حركات كلمة واحدة:'), findsOneWidget);
+      expect(find.text(Strings.markError), findsNothing);
+      expect(find.textContaining(Strings.repairLead), findsNothing);
+      expect(find.text(Strings.suggestionCaption), findsOneWidget);
+
       var words = markedWords(tester);
       expect(words.where((w) => w.tinted).map((w) => w.text), ['نَبْكِ']);
       expect(words.where((w) => w.amber), isEmpty);
@@ -144,6 +162,8 @@ void main() {
       words = markedWords(tester);
       expect(words.where((w) => w.amber).map((w) => w.text), ['نَبَكِ']);
       expect(find.byKey(MarkErrorView.repairButton), findsOneWidget);
+      expect(find.text('الوزن مختلّ في التشكيل'), findsOneWidget);
+      expect(find.text('قريب من البحر الطويل'), findsOneWidget);
     });
 
     testWidgets('«اعتمد التصحيح»: the corrected verse in the fields, '

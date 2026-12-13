@@ -32,6 +32,9 @@ abstract final class Strings {
   static const String markError = 'الوزن مختلّ في التشكيل';
   static const String repairLead = 'يستقيم الوزن إذا عدّلت حركات';
   static const String repairMarks = 'صحّح التشكيل تلقائياً';
+  static const String marksRepaired = 'صحّحنا التشكيل';
+  static const String scansAs = 'يستقيم على البحر';
+  static const String repairedLead = 'عدّلنا حركات';
   static const String adoptRepair = 'اعتمد التصحيح';
   static const String undoRepair = 'تراجع';
   static const String unmetered = 'البيت غير موزون';

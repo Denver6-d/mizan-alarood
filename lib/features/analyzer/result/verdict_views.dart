@@ -61,18 +61,30 @@ class _MarkErrorViewState extends State<MarkErrorView> {
             removeBottom: true,
             child: PageScroll(
               children: [
-                VerdictStatus(
-                  key: MarkErrorView.status,
-                  icon: Icons.info_outlined,
-                  color: palette.warn,
-                  text: Strings.markError,
-                ),
+                // Before the correction, what is wrong; after it, what was
+                // done.
+                if (_corrected)
+                  VerdictStatus(
+                    key: MarkErrorView.status,
+                    icon: Icons.check_circle_outline_outlined,
+                    color: palette.primary,
+                    text: Strings.marksRepaired,
+                  )
+                else
+                  VerdictStatus(
+                    key: MarkErrorView.status,
+                    icon: Icons.info_outlined,
+                    color: palette.warn,
+                    text: Strings.markError,
+                  ),
                 const SizedBox(height: AppSpacing.x4),
                 MeterHeading(
                   key: MarkErrorView.lead,
-                  title: '${Strings.nearestMeter} ${repair.meter}',
+                  title: _corrected
+                      ? '${Strings.scansAs} ${repair.meter}'
+                      : '${Strings.nearestMeter} ${repair.meter}',
                   lines: [
-                    '${Strings.repairLead} '
+                    '${_corrected ? Strings.repairedLead : Strings.repairLead} '
                         '${wordsToRepair(repair.wordCount)}:',
                   ],
                 ),
