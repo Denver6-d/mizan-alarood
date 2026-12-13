@@ -121,6 +121,8 @@ def openiti_poets(cache, selection, report):
     root = os.path.join(cache, 'openiti')
     versions = defaultdict(list)
     for v in man['versions']:
+        if v.get('kind') == 'commentary':
+            continue
         versions[v['book']].append(v)
     overrides = selection['openiti']['poetOfBook']
     poets = {}
@@ -327,7 +329,22 @@ def dedupe(poet, report):
             if better:
                 best[key] = poem
     title = next((b['title'] for b in books if b['title'] and not b['minor']), None)
-    return title, [best[k] for k in order]
+    # Verses already given by an earlier poem: two sources that begin a
+    # poem at different verses keep the overlap once. A poem left with less
+    # than half its verses is a duplicate as a whole.
+    seen = set()
+    kept = []
+    for poem in (best[k] for k in order):
+        fresh = [v for v in poem.verses if verse_key(v[0]) not in seen or len(verse_key(v[0])) < 10]
+        if len(fresh) < len(poem.verses):
+            report['repeatedVerses'] += len(poem.verses) - len(fresh)
+            if len(fresh) * 2 < len(poem.verses):
+                report['duplicates'] += 1
+                continue
+            poem.verses = fresh
+        seen.update(verse_key(v[0]) for v in poem.verses)
+        kept.append(poem)
+    return title, kept
 
 
 # ---------------------------------------------------------------- packing
@@ -366,6 +383,7 @@ def write_pack(path, diwan, poet, poems, built):
     sources = {}
     verse_id = 0
     marked = verses = 0
+    ids = []  # (poem id, verse id, sadr) of every verse, for the commentaries
     for n, poem in enumerate(poems, 1):
         skey = (poem.source, poem.ref, poem.version)
         if skey not in sources:
@@ -379,6 +397,7 @@ def write_pack(path, diwan, poet, poems, built):
         for sadr, ajuz in poem.verses:
             verse_id += 1
             rows.append((verse_id, n, sadr, ajuz))
+            ids.append((n, verse_id, sadr))
             text = join_halves(sadr, ajuz)
             fts.append((verse_id, text, strip_marks(text)))
             letters, with_marks = letter_counts(sadr + ' ' + ajuz)
@@ -399,7 +418,127 @@ def write_pack(path, diwan, poet, poems, built):
     with open(gz, 'rb') as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     return {'bytes': os.path.getsize(gz), 'rawBytes': raw, 'sha256': digest,
-            'verses': verses, 'marked': marked, 'sources': sorted(sources)}
+            'verses': verses, 'marked': marked, 'sources': sorted(sources), 'ids': ids}
+
+
+def _gzip(path):
+    """The file gzipped beside itself, removed; (bytes, sha256) of the
+    gzip."""
+    gz = path + '.gz'
+    with open(path, 'rb') as src, gzip.GzipFile(gz, 'wb', compresslevel=9, mtime=0) as dst:
+        shutil.copyfileobj(src, dst)
+    os.remove(path)
+    with open(gz, 'rb') as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    return os.path.getsize(gz), digest
+
+
+# ---------------------------------------------------------------- commentaries
+
+COMMENTARY_SCHEMA = """
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
+-- The commentary of a verse of the diwan, by the ids of the diwan's pack.
+CREATE TABLE comment (
+  verse_id INTEGER PRIMARY KEY, poem_id INTEGER NOT NULL, text TEXT NOT NULL);
+CREATE INDEX comment_poem ON comment (poem_id);
+"""
+
+
+def read_commentaries(cache, selection):
+    """version uri -> {'book', 'info', 'version', 'poems'}: each commentary
+    used, read with commentary.extract."""
+    import commentary
+    rules = selection.get('commentaries', {})
+    man = openiti.manifest(cache)
+    by_uri = {v['versionUri']: v for v in man['versions']}
+    out = {}
+    for book, uri in rules.get('versions', {}).items():
+        v = by_uri.get(uri)
+        if not v or book not in rules['books']:
+            continue
+        result = commentary.extract(os.path.join(cache, 'openiti', v['file']))
+        out[uri] = {'book': book, 'info': rules['books'][book], 'meta': v,
+                    'version': f'OpenITI {man["release"]} {uri} sha256:{v["sha256"][:16]}',
+                    'poems': result['poems'], 'quoted': result['quoted']}
+    return out
+
+
+def add_diwan_sources(poets, commentaries, selection, report):
+    """A commentary found to hold the poet's diwan more fully than the
+    sources gives its poems to the diwan (they are deduplicated with the
+    rest as any other book)."""
+    for key, rule in selection.get('commentaries', {}).get('diwanSources', {}).items():
+        c = commentaries.get(rule['version'])
+        if not c or key not in poets:
+            continue
+        poems = [Poem(p['title'], p['verses'], 'openiti', rule['version'], c['version'],
+                      OPENITI_LICENCE) for p in c['poems']]
+        poems = [p for p in poems if p.verses]
+        poets[key]['books'].append({'title': None, 'poems': poems, 'minor': False,
+                                    'book': c['book']})
+        report['diwanFromCommentary'][key] = {
+            'version': rule['version'], 'verses': sum(len(p.verses) for p in poems)}
+
+
+def link_commentary(c, key, ids, poets_of_book, matchers):
+    """verse id -> (poem id, commentary) for the poems of commentary [c]
+    that are the poet's: each of its poems goes to the poet (of those the
+    commentary covers) whose diwan holds most of its first verses."""
+    import commentary
+    links = {}
+    for poem in c['poems']:
+        best, hits = None, 0
+        for other in poets_of_book:
+            m = matchers.get(other)
+            if not m:
+                continue
+            h = sum(1 for s, _ in poem['verses'][:8]
+                    if m[0].find(commentary.sadr_key(s)) is not None)
+            if h > hits:
+                best, hits = other, h
+        if best != key:
+            continue
+        m, rows = matchers[key]
+        for (sadr, _), text in zip(poem['verses'], poem['comments']):
+            if not text.strip():
+                continue
+            n = m.find(commentary.sadr_key(sadr))
+            if n is None:
+                continue
+            poem_id, verse_id, _ = rows[n]
+            if verse_id not in links:
+                links[verse_id] = (poem_id, text.strip())
+    return links
+
+
+def write_commentary(path, pack, diwan, poet, c, links, built):
+    if os.path.exists(path):
+        os.remove(path)
+    db = sqlite3.connect(path)
+    db.execute('PRAGMA page_size = 4096')
+    db.executescript(COMMENTARY_SCHEMA)
+    meta = {
+        'format': str(FORMAT), 'id': pack, 'diwan': diwan['id'], 'work': c['info']['work'],
+        'commentator': c['info']['commentator'], 'died_ah': str(c['info']['diedAh']),
+        'poet': poet['name'], 'source': c['version'], 'licence': OPENITI_LICENCE,
+        'built': built,
+    }
+    db.executemany('INSERT INTO meta VALUES (?, ?)', meta.items())
+    db.executemany('INSERT INTO comment VALUES (?, ?, ?)',
+                   [(v, p, t) for v, (p, t) in sorted(links.items())])
+    db.commit()
+    db.execute('VACUUM')
+    db.close()
+    return _gzip(path)
+
+
+def licence_of(sources):
+    names = {s for s, _, _ in sources}
+    if names == {'wikisource'}:
+        return WIKISOURCE_LICENCE
+    if names == {'openiti'}:
+        return OPENITI_LICENCE
+    return f'{OPENITI_LICENCE} (OpenITI) + {WIKISOURCE_LICENCE} (ويكي مصدر)'
 
 
 CATALOG = """
@@ -407,11 +546,21 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
 CREATE TABLE poet (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, died_ah INTEGER, died_ce INTEGER,
   era TEXT NOT NULL);
+-- url: where the pack is downloaded from (null for the core, bundled);
+-- pack_bytes and pack_sha256 are of the gzip, for checking a download.
 CREATE TABLE diwan (
   id INTEGER PRIMARY KEY, pack TEXT NOT NULL UNIQUE, poet_id INTEGER NOT NULL,
   title TEXT NOT NULL, poems INTEGER NOT NULL, verses INTEGER NOT NULL,
   marked_verses INTEGER NOT NULL, pack_bytes INTEGER NOT NULL, pack_sha256 TEXT NOT NULL,
-  core INTEGER NOT NULL, attribution TEXT NOT NULL);
+  url TEXT, core INTEGER NOT NULL, licence TEXT NOT NULL, attribution TEXT NOT NULL);
+-- The commentaries of a diwan: the one best keyed to its verses has a pack
+-- (always downloaded, never bundled); the others are listed, pack null.
+CREATE TABLE commentary (
+  id INTEGER PRIMARY KEY, diwan_id INTEGER NOT NULL, work TEXT NOT NULL,
+  commentator TEXT NOT NULL, died_ah INTEGER NOT NULL, verses_linked INTEGER NOT NULL,
+  pack TEXT UNIQUE, pack_bytes INTEGER, pack_sha256 TEXT, url TEXT,
+  licence TEXT NOT NULL, source TEXT NOT NULL);
+CREATE INDEX commentary_diwan ON commentary (diwan_id);
 CREATE TABLE poem (
   diwan_id INTEGER NOT NULL, id INTEGER NOT NULL, title TEXT NOT NULL,
   first_sadr TEXT NOT NULL, first_ajuz TEXT NOT NULL, PRIMARY KEY (diwan_id, id))
@@ -446,10 +595,14 @@ def build(cache, packs_dir, assets_dir, selection):
     built = datetime.date.today().isoformat()
     report = {'openitiUnreadable': [], 'wikisourceNoPoet': [], 'wikisourceEmptyBooks': [],
               'poetMatches': [], 'wikisourceOnlyPoets': [], 'undatedPoets': [],
-              'diedTooLate': [], 'duplicates': 0, 'duplicatesBySource': Counter()}
+              'diedTooLate': [], 'duplicates': 0, 'duplicatesBySource': Counter(),
+              'diwanFromCommentary': {}, 'commentaries': [], 'repeatedVerses': 0}
     op = openiti_poets(cache, selection, report)
     wp = wikisource_poets(cache, selection, report)
     poets = merge(op, wp, selection, report)
+    commentaries = read_commentaries(cache, selection)
+    add_diwan_sources(poets, commentaries, selection, report)
+    release = selection['release']
 
     os.makedirs(packs_dir, exist_ok=True)
     for f in os.listdir(packs_dir):
@@ -458,7 +611,9 @@ def build(cache, packs_dir, assets_dir, selection):
     core = set(selection['core'])
     catalog_rows = []
     totals = Counter()
-    for key, poet in sorted(poets.items(), key=lambda kv: ((kv[1]['diedAh'] or 0), kv[1]['name'])):
+    ordered = sorted(poets.items(), key=lambda kv: ((kv[1]['diedAh'] or 0), kv[1]['name']))
+    written = {}
+    for key, poet in ordered:
         title, poems = dedupe(poet, report)
         if not poems:
             continue
@@ -469,8 +624,40 @@ def build(cache, packs_dir, assets_dir, selection):
             totals[poem.source + 'Verses'] += len(poem.verses)
         totals['verses'] += info['verses']
         totals['marked'] += info['marked']
+        info['commentaries'] = []
         catalog_rows.append((poet, diwan, poems, info, key in core))
+        written[key] = (poet, diwan, info)
     missing_core = core - {r[0]['key'] for r in catalog_rows}
+
+    # The commentaries, keyed to the verses of the diwans just written: the
+    # best linked one of each diwan gets a pack.
+    import commentary as cm
+    matchers = {key: (cm.Matcher([cm.sadr_key(s) for _, _, s in info['ids']]), info['ids'])
+                for key, (_, _, info) in written.items()}
+    by_poet = defaultdict(list)
+    for uri, c in commentaries.items():
+        for key in c['info']['poets']:
+            if key in written:
+                links = link_commentary(c, key, None, c['info']['poets'], matchers)
+                by_poet[key].append((len(links), uri, links))
+    for key, found in by_poet.items():
+        poet, diwan, info = written[key]
+        found.sort(key=lambda x: -x[0])
+        for rank, (count, uri, links) in enumerate(found):
+            c = commentaries[uri]
+            row = {'work': c['info']['work'], 'commentator': c['info']['commentator'],
+                   'diedAh': c['info']['diedAh'], 'linked': count, 'source': c['version'],
+                   'pack': None, 'bytes': None, 'sha256': None, 'url': None}
+            if rank == 0 and count:
+                slug = re.sub(r'^\d+', '', c['book'].split('.')[0]).lower()
+                pack = f'{diwan["id"]}.sharh-{slug}'
+                size, digest = write_commentary(os.path.join(packs_dir, pack + '.db'), pack,
+                                                diwan, poet, c, links, built)
+                row.update(pack=pack, bytes=size, sha256=digest,
+                           url=release['base'] + pack + '.db.gz')
+            info['commentaries'].append(row)
+            report['commentaries'].append({'poet': poet['name'], 'diwan': diwan['id'],
+                                           'verses': info['verses'], **row})
 
     # The catalog.
     os.makedirs(assets_dir, exist_ok=True)
@@ -490,10 +677,17 @@ def build(cache, packs_dir, assets_dir, selection):
         if pid == len(poet_ids):
             db.execute('INSERT OR IGNORE INTO poet VALUES (?, ?, ?, ?, ?)',
                        (pid, poet['name'], poet['diedAh'], poet['diedCe'], poet['era']))
-        db.execute('INSERT INTO diwan VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        db.execute('INSERT INTO diwan VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                    (n, diwan['id'], pid, diwan['title'], len(poems), info['verses'],
-                    info['marked'], info['bytes'], info['sha256'], int(is_core),
-                    attribution_of(info['sources'])))
+                    info['marked'], info['bytes'], info['sha256'],
+                    None if is_core else release['base'] + diwan['id'] + '.db.gz',
+                    int(is_core), licence_of(info['sources']), attribution_of(info['sources'])))
+        for c in info['commentaries']:
+            db.execute('INSERT INTO commentary (diwan_id, work, commentator, died_ah, '
+                       'verses_linked, pack, pack_bytes, pack_sha256, url, licence, source) '
+                       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                       (n, c['work'], c['commentator'], c['diedAh'], c['linked'], c['pack'],
+                        c['bytes'], c['sha256'], c['url'], OPENITI_LICENCE, c['source']))
         db.executemany('INSERT INTO poem VALUES (?, ?, ?, ?, ?)', [
             (n, i, p.title, p.verses[0][0], p.verses[0][1]) for i, p in enumerate(poems, 1)])
     db.commit()
@@ -525,19 +719,42 @@ def build(cache, packs_dir, assets_dir, selection):
             core_rows.append((poet['name'], diwan['title'], len(poems), info['verses'],
                               info['marked'], info['bytes']))
 
+    # What the release holds: every pack that is not bundled, with its
+    # licence, size and checksum.
+    assets = []
+    for poet, diwan, poems, info, is_core in catalog_rows:
+        if not is_core:
+            assets.append({'file': diwan['id'] + '.db.gz', 'kind': 'diwan',
+                           'title': diwan['title'], 'poet': poet['name'],
+                           'licence': licence_of(info['sources']), 'bytes': info['bytes'],
+                           'sha256': info['sha256']})
+        for c in info['commentaries']:
+            if c['pack']:
+                assets.append({'file': c['pack'] + '.db.gz', 'kind': 'commentary',
+                               'title': c['work'], 'poet': poet['name'],
+                               'commentator': c['commentator'], 'licence': OPENITI_LICENCE,
+                               'bytes': c['bytes'], 'sha256': c['sha256']})
+    write_json(os.path.join(packs_dir, 'release.json'), {
+        'tag': release['tag'], 'base': release['base'], 'built': built, 'assets': assets})
+
     summary = {
         'poets': len({r[0]['key'] for r in catalog_rows}), 'diwans': len(catalog_rows),
+        'releaseAssets': len(assets), 'releaseBytes': sum(a['bytes'] for a in assets),
+        'commentaryPacks': [(a['file'], a['bytes']) for a in assets if a['kind'] == 'commentary'],
         'poems': sum(len(r[2]) for r in catalog_rows), 'verses': totals['verses'],
         'markedVerses': totals['marked'],
         'bySource': {k: v for k, v in totals.items() if k.startswith(('openiti', 'wikisource'))},
         'packsBytes': sum(r[3]['bytes'] for r in catalog_rows),
         'catalogBytes': with_poems, 'catalogBytesWithoutPoems': without_poems,
         'coreBytes': core_bytes, 'core': core_rows, 'coreMissing': sorted(missing_core),
-        'duplicates': report['duplicates'],
+        'duplicates': report['duplicates'], 'repeatedVerses': report['repeatedVerses'],
         'duplicatesBySource': dict(report['duplicatesBySource']),
     }
     report['duplicatesBySource'] = dict(report['duplicatesBySource'])
     write_json(os.path.join(packs_dir, 'report.json'), {'summary': summary, **report})
+    report['commentaryVersions'] = [
+        {'versionUri': uri, 'sha256': c['meta']['sha256'], 'path': c['meta']['path']}
+        for uri, c in sorted(commentaries.items())]
     write_json(os.path.join(TOOL_DIR, 'sources.lock.json'), lock(cache, report))
     print_summary(summary, report, catalog_rows)
 
@@ -548,7 +765,8 @@ def lock(cache, report):
     man = wikisource.manifest(cache)
     return {
         'openiti': {'release': openiti.manifest(cache)['release'],
-                    'versions': report['openitiVersions']},
+                    'versions': report['openitiVersions'],
+                    'commentaries': report['commentaryVersions']},
         'wikisource': {
             'pages': [{'title': p['title'], 'revid': p['revid']} for p in man['poems']],
             'books': [{'index': b['index'], 'pages': [{'page': e['page'], 'revid': e['revid']}

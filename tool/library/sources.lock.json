@@ -752,6 +752,53 @@
     "sha256": "3f6b656f51b183769dd2e6c7b7e118df9a07a83c41f1235f7a150dcd76585488",
     "path": "data/1304HaydarIbnSulaymanHilli/1304HaydarIbnSulaymanHilli.Diwan/1304HaydarIbnSulaymanHilli.Diwan.JK007638-ara1"
    }
+  ],
+  "commentaries": [
+   {
+    "versionUri": "0328AbuBakrIbnAnbari.SharhQasaidSabc.Sham19Y0124335-ara1",
+    "sha256": "2cecd4794cf43e6c43d06b24b52c35105c310a361608db06e269797d13356839",
+    "path": "data/0328AbuBakrIbnAnbari/0328AbuBakrIbnAnbari.SharhQasaidSabc/0328AbuBakrIbnAnbari.SharhQasaidSabc.Sham19Y0124335-ara1"
+   },
+   {
+    "versionUri": "0380IbnCabdRahmanIsbahani.Wadih.Shamela0000779-ara1",
+    "sha256": "6b0808466b0ab26380b07351109bae294eb8d08f240fc89b853fe35cea16869b",
+    "path": "data/0380IbnCabdRahmanIsbahani/0380IbnCabdRahmanIsbahani.Wadih/0380IbnCabdRahmanIsbahani.Wadih.Shamela0000779-ara1"
+   },
+   {
+    "versionUri": "0441IbnIflili.SharhShicrMutanabbi.Shamela0037065-ara1",
+    "sha256": "b90969393685454cdbdac7416ac631d5def5fb9fa2fcc48c1149785a90aa92cd",
+    "path": "data/0441IbnIflili/0441IbnIflili.SharhShicrMutanabbi/0441IbnIflili.SharhShicrMutanabbi.Shamela0037065-ara1"
+   },
+   {
+    "versionUri": "0449AbuCalaMacarri.MucjizAhmad.Shamela0000753-ara1",
+    "sha256": "28d18bef00b6928706864f52cc8783ed5a0c371da5b6651718b1ac2eda78f27e",
+    "path": "data/0449AbuCalaMacarri/0449AbuCalaMacarri.MucjizAhmad/0449AbuCalaMacarri.MucjizAhmad.Shamela0000753-ara1"
+   },
+   {
+    "versionUri": "0458IbnSidaMursi.SharhMushkil.Shamela0000775-ara1",
+    "sha256": "ee781588386d97d94ecc78e0dfa242a941a9959263c6eacd54666c21fa0bee5a",
+    "path": "data/0458IbnSidaMursi/0458IbnSidaMursi.SharhMushkil/0458IbnSidaMursi.SharhMushkil.Shamela0000775-ara1"
+   },
+   {
+    "versionUri": "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi.Shamela0000754-ara1",
+    "sha256": "4d92c13db1926e02b22c657b91c607a9e47d27705b544f8a41c72175d37e6295",
+    "path": "data/0468IbnAhmadWahidiNaysaburi/0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi/0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi.Shamela0000754-ara1"
+   },
+   {
+    "versionUri": "0486IbnAhmadZuzani.SharhMucallaqat.Shamela0011253-ara1",
+    "sha256": "5405086e3448b49ccfe2f8d73479a5ef7bad7ac20bc3656f0ba224ae06469329",
+    "path": "data/0486IbnAhmadZuzani/0486IbnAhmadZuzani.SharhMucallaqat/0486IbnAhmadZuzani.SharhMucallaqat.Shamela0011253-ara1"
+   },
+   {
+    "versionUri": "0492AbuMurshidMacarri.TafsirAbyat.Shamela0000780-ara1",
+    "sha256": "c128a47bf93302933fa3551ebe87f467b0d762ec4c55f24fb9b0f7c0321688b0",
+    "path": "data/0492AbuMurshidMacarri/0492AbuMurshidMacarri.TafsirAbyat/0492AbuMurshidMacarri.TafsirAbyat.Shamela0000780-ara1"
+   },
+   {
+    "versionUri": "0502IbnCaliTabriziShaybani.SharhQasaid.Shamela0037488-ara1",
+    "sha256": "4c79fd2b84af472a6ec457cc52ae2395cc53ec0ef75e13d14a164d5112759866",
+    "path": "data/0502IbnCaliTabriziShaybani/0502IbnCaliTabriziShaybani.SharhQasaid/0502IbnCaliTabriziShaybani.SharhQasaid.Shamela0037488-ara1"
+   }
   ]
  },
  "wikisource": {

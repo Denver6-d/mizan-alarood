@@ -27,12 +27,22 @@ def select(metadata_path, selection):
     include = set(rules['includeBooks'])
     exclude = rules['excludeBooks']
     poet_of = rules['poetOfBook']
+    commentaries = selection.get('commentaries', {}).get('books', {})
     chosen = []
     with open(metadata_path, encoding='utf-8') as f:
         for row in csv.DictReader(f, delimiter='\t'):
             if row['language'] != 'ara' or row['uncorrected_OCR'] == 'True':
                 continue
             book = row['book']
+            if book in commentaries:
+                c = commentaries[book]
+                chosen.append({
+                    'kind': 'commentary', 'versionUri': row['version_uri'], 'book': book,
+                    'status': row['status'], 'title': c['work'], 'poet': c['commentator'],
+                    'diedAh': c['diedAh'], 'tags': row['tags'], 'path': row['local_path'],
+                    'tokens': int(row['tok_length'] or 0),
+                })
+                continue
             if book in exclude:
                 continue
             title = _first(row['title_ar'])
