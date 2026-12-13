@@ -92,6 +92,7 @@ abstract final class ResultMapper {
         form: report.form.name,
         halfCount: halves.length,
         mismatches: mismatches,
+        isFar: report.isFar,
       );
     } else {
       // Nothing to scan: show the words as they are.
@@ -256,12 +257,16 @@ abstract final class ResultMapper {
       (foot) => foot.tone == FootTone.broken,
       orElse: () => view.feet.last,
     );
-    final word = mismatch.sourceWordIndex;
+    final index = mismatch.sourceWordIndex;
+    final word = index >= 0 && index < half.words.length
+        ? half.words[index]
+        : '';
     return MismatchView(
       halfIndex: halfIndex,
       halfTitle: view.title,
-      word: word >= 0 && word < half.words.length ? half.words[word] : '',
+      word: word,
       kind: mismatch.kind.label,
+      plain: breakSentence(mismatch.kind, word),
       footName: foot.name,
       expectedSymbols: foot.expectedSymbols,
       actualSymbols: foot.symbols,

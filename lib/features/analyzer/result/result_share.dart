@@ -23,7 +23,7 @@ String shareTextOf(AnalysisView view) {
       '${Strings.meterPrefix} ${fit.meter}${Strings.dot}${fit.summary}',
     ] else if (breakInfo != null) ...[
       '${Strings.brokenVerse}${Strings.dot}'
-          '${Strings.nearestMeter}: ${breakInfo.meter}',
+          '${Strings.nearestMeter} ${breakInfo.meter}',
       for (final mismatch in breakInfo.mismatches)
         '${mismatch.title}: ${mismatch.sentence}',
     ],

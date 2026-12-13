@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../suggest/repair.dart';
 import '../suggest/shakkala.dart';
 import '../suggest/suggestion.dart';
 import '../verse_text.dart';
@@ -41,3 +42,10 @@ final suggestionProvider = FutureProvider.autoDispose
       (ref, verse) =>
           ref.watch(analyzerServiceProvider).suggest(verse.sadr, verse.ajuz),
     );
+
+/// A repair of the marks of a verse that is marked in full and does not
+/// scan.
+final repairProvider = FutureProvider.autoDispose.family<RepairView, VerseText>(
+  (ref, verse) =>
+      ref.watch(analyzerServiceProvider).repair(verse.sadr, verse.ajuz),
+);

@@ -14,6 +14,7 @@ import 'package:mizan_alarood/features/analyzer/result/analysis_providers.dart';
 import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_models.dart';
+import 'package:mizan_alarood/features/analyzer/suggest/repair.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/suggestion.dart';
 import 'package:mizan_alarood/features/analyzer/verse_text.dart';
@@ -56,6 +57,13 @@ class InPlaceAnalyzer implements Analyzer {
     final diacritizer = this.diacritizer;
     if (diacritizer == null) return const SuggestionView.unavailable();
     return suggestTashkeel(diacritizer, sadr, ajuz);
+  }
+
+  @override
+  Future<RepairView> repair(String sadr, String ajuz) async {
+    final diacritizer = this.diacritizer;
+    if (diacritizer == null) return const RepairView.none();
+    return repairMarks(diacritizer, sadr, ajuz);
   }
 
   @override
@@ -288,3 +296,83 @@ const VerseText bareAlifMarks = VerseText(
   'كَفْكِفْ دُمُوعَكَ وَانْسَحِبْ يَا عَنْتَرَهْ',
   'فَدُمُوعُ عَبْلَةَ اصْبَحَتْ مُسْتَعْمَرَهْ',
 );
+
+/// «قفا نبك» with the marks of one word wrong (a fatha on the ب of نَبْكِ),
+/// and its second half with those of another (a fatha on the ي of بَيْنَ):
+/// neither scans as marked; each does with that word marked aright.
+const markErrorSadr = 'قِفَا نَبَكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ';
+const markErrorAjuz = 'بِسِقْطِ اللِّوَى بَيَنَ الدَّخُولِ فَحَوْمَلِ';
+
+/// «قفا نبك» short of a word: no marks make up for it.
+const wordErrorSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى وَمَنْزِلِ';
+
+/// A line of prose cut in two, marked in full: near no meter.
+const VerseText proseVerse = VerseText(
+  'ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ فِي الصَّبَاحِ',
+  'وَجَلَسَ مَعَ أَصْدِقَائِهِ فِي الْفَصْلِ',
+);
+
+/// First halves of «قفا نبك», each broken another way, with what the
+/// result says of it.
+const List<(String, String)> breakExamples = [
+  (
+    'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِنَا',
+    'فيه حرف متحرك زائد في «وَمَنْزِلِنَا»',
+  ),
+  (
+    'قِفَا نَبْكِ مِنْ ذِكْرَى حَبٍ وَمَنْزِلِ',
+    'ينقصه حرف متحرك في «وَمَنْزِلِ»',
+  ),
+  (
+    'قِفَا نَبْكِ مِنْهْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ',
+    'فيه ساكن زائد في «مِنْهْ»',
+  ),
+  ('قِفَ نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ', 'ينقصه حرف ساكن في «نَبْكِ»'),
+  (
+    'قِفَا نَبْكْ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ',
+    'فيه ساكن في موضع متحرك في «نَبْكْ»',
+  ),
+  (
+    'قِفَا نَبَكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ',
+    'فيه متحرك في موضع ساكن في «نَبَكِ»',
+  ),
+];
+
+/// A diacritizer that knows the marks of some verses: asked for the
+/// letters of one of them, it is all but sure of its marks; of anything
+/// else it knows nothing.
+class KnownMarks implements Diacritizer {
+  KnownMarks(List<VerseText> verses)
+    : _known = {
+        for (final v in verses)
+          suggestionLine(v.sadr, v.ajuz): TashkeelClass.split(
+            v.ajuz.isEmpty ? v.sadr : '${v.sadr} ${v.ajuz}',
+          ).classes,
+      };
+
+  /// The marks of «قفا نبك», of the prose line and of the verse short of a
+  /// word, as they are written.
+  KnownMarks.standard()
+    : this(const [
+        VerseText(qifaSadr, qifaAjuz),
+        proseVerse,
+        VerseText(wordErrorSadr, qifaAjuz),
+      ]);
+
+  final Map<String, List<TashkeelClass>> _known;
+
+  @override
+  List<List<double>> classProbabilities(String line) {
+    final classes = _known[line];
+    final n = TashkeelClass.values.length;
+    return [
+      for (var i = 0; i < line.length; i++)
+        [
+          for (final c in TashkeelClass.values)
+            classes == null
+                ? 1 / n
+                : (c == classes[i] ? 0.9999 : 0.0001 / (n - 1)),
+        ],
+    ];
+  }
+}

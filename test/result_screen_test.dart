@@ -227,7 +227,7 @@ void main() {
     expect(statusIcon.icon, Icons.warning_amber_outlined);
     expect(statusIcon.color, _light.danger);
 
-    expect(find.text('أقرب بحر: الطويل'), findsOneWidget);
+    expect(find.text('قريب من البحر الطويل'), findsOneWidget);
     expect(find.text('العجز سليم، والكسر في الصدر.'), findsOneWidget);
     expect(find.text(Strings.soundVerse), findsNothing);
 
@@ -601,7 +601,11 @@ void main() {
   testWidgets('an alternative rawi is said under the rawi', (tester) async {
     setScreen(tester, const Size(412, 2000));
     await pumpApp(tester);
-    await analyze(tester, 'يَا عَيْنِي', 'يَا قَلْبِي');
+    await analyze(
+      tester,
+      qifaSadr,
+      'وَإِنِّي لَمَشْغُوفٌ بِحُبِّكِ يَا قَلْبِي',
+    );
     final row = find.byKey(QafiyaCard.rowKey(Strings.rawi));
     expect(
       find.descendant(of: row, matching: find.text('الباء المكسورة · بائية')),
@@ -859,7 +863,7 @@ void main() {
       await analyze(tester, brokenSadr, qifaAjuz);
       await tester.tap(find.byKey(ResultScreen.shareButton));
       await tester.pump();
-      expect(shared.single, contains('في البيت كسر · أقرب بحر: الطويل'));
+      expect(shared.single, contains('في البيت كسر · قريب من البحر الطويل'));
       expect(shared.single, contains('الصدر · كلمة «حَبِبٍ»'));
       // The symbols keep their order wherever the text is pasted.
       expect(shared.single, contains('(\u2066//0/0\u2069)'));

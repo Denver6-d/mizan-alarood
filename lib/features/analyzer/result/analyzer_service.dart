@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import '../suggest/repair.dart';
 import '../suggest/shakkala.dart';
 import '../suggest/suggest_worker.dart';
 import '../suggest/suggestion.dart';
@@ -35,6 +36,14 @@ typedef SuggestionFunction = SuggestionView Function(
   Uint8List? modelBytes,
 );
 
+/// Looks for a repair of the marks of a verse that does not scan. Runs in
+/// the worker, with the model, as [SuggestionFunction] does.
+typedef RepairFunction = RepairView Function(
+  String sadr,
+  String ajuz,
+  Uint8List? modelBytes,
+);
+
 /// Gives the bytes of the model. Runs where the app runs, not in the worker.
 typedef ModelLoader = Future<Uint8List> Function();
 
@@ -49,6 +58,11 @@ abstract interface class Analyzer {
   /// A diacritization of a verse typed without (all) its marks, found by
   /// the model and the guided search. The model is loaded the first time.
   Future<SuggestionView> suggest(String sadr, String ajuz);
+
+  /// A repair of the marks of a verse that is marked in full and does not
+  /// scan, found by the model and the engine. The model is loaded the first
+  /// time, as for [suggest].
+  Future<RepairView> repair(String sadr, String ajuz);
 
   /// Stops serving, for good.
   Future<void> dispose();
@@ -79,6 +93,7 @@ class AnalyzerService implements Analyzer {
   AnalyzerService({
     this.analysis = analyzeToView,
     this.suggestion = suggestWithModel,
+    this.repairing = repairWithModel,
     this.loadModel,
     VerseText? warmUpVerse,
   }) : _warmUpVerse = warmUpVerse ?? ResultMapper.warmUpVerse;
@@ -88,6 +103,9 @@ class AnalyzerService implements Analyzer {
 
   /// What the worker runs for each suggestion.
   final SuggestionFunction suggestion;
+
+  /// What the worker runs for each repair.
+  final RepairFunction repairing;
 
   /// Where the bytes of the model come from; with none, nothing is
   /// suggested.
@@ -138,6 +156,7 @@ class AnalyzerService implements Analyzer {
         replies.sendPort,
         analysis,
         suggestion,
+        repairing,
         _warmUpVerse.sadr,
         _warmUpVerse.ajuz,
       ),
@@ -171,16 +190,37 @@ class AnalyzerService implements Analyzer {
       (await _send((id) => _Request(id, sadr, ajuz, meter))) as AnalysisView;
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async {
+  Future<SuggestionView> suggest(String sadr, String ajuz) async =>
+      await _withModel(
+        sadr,
+        ajuz,
+        (id, model) => _SuggestRequest(id, sadr, ajuz, model),
+      ) as SuggestionView? ??
+      const SuggestionView.unavailable();
+
+  @override
+  Future<RepairView> repair(String sadr, String ajuz) async =>
+      await _withModel(
+        sadr,
+        ajuz,
+        (id, model) => _RepairRequest(id, sadr, ajuz, model),
+      ) as RepairView? ??
+      const RepairView.none();
+
+  /// Sends a request that needs the model, with the model when the worker
+  /// has not been given it yet. Null when the verse is too long for the
+  /// model, or there is no model: nothing is sent, and nothing loaded.
+  Future<Object?> _withModel(
+    String sadr,
+    String ajuz,
+    _Message Function(int id, TransferableTypedData? model) make,
+  ) async {
     if (_disposed) {
       throw const AnalyzerException('The analyzer is closed.');
     }
-    // Too long for the model: it is not even loaded.
-    if (suggestionLine(sadr, ajuz).length > Shakkala.maxLength) {
-      return const SuggestionView.unavailable();
-    }
+    if (suggestionLine(sadr, ajuz).length > Shakkala.maxLength) return null;
     final loader = loadModel;
-    if (loader == null) return const SuggestionView.unavailable();
+    if (loader == null) return null;
     TransferableTypedData? model;
     if (!_modelSent) {
       final Uint8List bytes;
@@ -195,8 +235,7 @@ class AnalyzerService implements Analyzer {
         _modelSent = true;
       }
     }
-    return (await _send((id) => _SuggestRequest(id, sadr, ajuz, model)))
-        as SuggestionView;
+    return _send((id) => make(id, model));
   }
 
   Future<Object?> _send(_Message Function(int id) make) {
@@ -306,6 +345,7 @@ class _Setup {
     this.replies,
     this.analyze,
     this.suggest,
+    this.repair,
     this.warmUpSadr,
     this.warmUpAjuz,
   );
@@ -313,6 +353,7 @@ class _Setup {
   final SendPort replies;
   final AnalysisFunction analyze;
   final SuggestionFunction suggest;
+  final RepairFunction repair;
   final String warmUpSadr;
   final String warmUpAjuz;
 }
@@ -337,6 +378,16 @@ class _Request extends _Message {
 /// when it is the first such request.
 class _SuggestRequest extends _Message {
   const _SuggestRequest(super.id, this.sadr, this.ajuz, this.model);
+
+  final String sadr;
+  final String ajuz;
+  final TransferableTypedData? model;
+}
+
+/// To the worker: look for a repair of the marks of this verse, with the
+/// model when it has not been given yet.
+class _RepairRequest extends _Message {
+  const _RepairRequest(super.id, this.sadr, this.ajuz, this.model);
 
   final String sadr;
   final String ajuz;
@@ -385,6 +436,11 @@ void _workerMain(_Setup setup) {
       final Object value = switch (message) {
         _Request() => setup.analyze(message.sadr, message.ajuz, message.meter),
         _SuggestRequest() => setup.suggest(
+          message.sadr,
+          message.ajuz,
+          message.model?.materialize().asUint8List(),
+        ),
+        _RepairRequest() => setup.repair(
           message.sadr,
           message.ajuz,
           message.model?.materialize().asUint8List(),

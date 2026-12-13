@@ -180,6 +180,34 @@ class StatusLine extends StatelessWidget {
   }
 }
 
+/// What was found of a verse, in a line: an icon and a few words, in the
+/// colour of the verdict.
+class VerdictStatus extends StatelessWidget {
+  const VerdictStatus({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: AppSizes.statusIcon, color: color),
+        const SizedBox(width: AppSpacing.x8),
+        Flexible(
+          child: Text(text, style: context.typography.label.colored(color)),
+        ),
+      ],
+    );
+  }
+}
+
 /// The meter of the verse, with a line or two on what was found.
 class MeterHeading extends StatelessWidget {
   const MeterHeading({super.key, required this.title, required this.lines});
@@ -698,13 +726,15 @@ class BottomActions extends StatelessWidget {
     super.key,
     this.actionsKey,
     required this.primary,
-    required this.secondary,
+    this.secondary,
   });
 
   /// Given to the padded box that holds the two.
   final Key? actionsKey;
   final Widget primary;
-  final Widget secondary;
+
+  /// Null when there is the one action.
+  final Widget? secondary;
 
   @override
   Widget build(BuildContext context) {
@@ -725,8 +755,10 @@ class BottomActions extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               primary,
-              const SizedBox(height: AppSpacing.x4),
-              Center(child: secondary),
+              if (secondary != null) ...[
+                const SizedBox(height: AppSpacing.x4),
+                Center(child: secondary),
+              ],
             ],
           ),
         ),

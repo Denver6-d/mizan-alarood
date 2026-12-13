@@ -113,3 +113,26 @@ String missingTashkeelSentence(int missing, int total) {
   final verb = missing == 2 ? 'تحتاجان' : 'تحتاج';
   return '$words من ${arabicDigits(total)} $verb إلى تشكيل.';
 }
+
+/// What is wrong with a verse and where, in one plain sentence, from the
+/// first place it leaves the meter it is nearest to.
+String breakSentence(engine.MismatchKind kind, String word) {
+  final what = switch (kind) {
+    engine.MismatchKind.missingMoving => 'ينقصه حرف متحرك',
+    engine.MismatchKind.missingSakin => 'ينقصه حرف ساكن',
+    engine.MismatchKind.extraMoving => 'فيه حرف متحرك زائد',
+    engine.MismatchKind.extraSakin => 'فيه ساكن زائد',
+    engine.MismatchKind.sakinForMoving => 'فيه ساكن في موضع متحرك',
+    engine.MismatchKind.movingForSakin => 'فيه متحرك في موضع ساكن',
+  };
+  return word.isEmpty ? '$what.' : '$what في «$word».';
+}
+
+/// How many words a repair changes, as the object of «عدّلت حركات»: كلمة
+/// واحدة، كلمتين، ٣ كلمات.
+String wordsToRepair(int count) => switch (count) {
+  1 => 'كلمة واحدة',
+  2 => 'كلمتين',
+  >= 3 && <= 10 => '${arabicDigits(count)} كلمات',
+  _ => '${arabicDigits(count)} كلمة',
+};

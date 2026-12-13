@@ -12,6 +12,7 @@ import '../../../core/widgets/system_inset_strip.dart';
 import '../../../core/widgets/texts.dart';
 import '../../history/history.dart';
 import '../input/verse_draft.dart';
+import '../suggest/repair.dart';
 import '../suggest/suggestion.dart';
 import '../verse_text.dart';
 import 'analysis_providers.dart';
@@ -20,6 +21,7 @@ import 'result_share.dart';
 import 'result_widgets.dart';
 import 'suggestion_view.dart';
 import 'undiacritized_view.dart';
+import 'verdict_views.dart';
 
 /// النتيجة: what was found about one verse.
 class ResultScreen extends ConsumerWidget {
@@ -77,6 +79,24 @@ class ResultScreen extends ConsumerWidget {
     );
   }
 
+  /// The corrected verse goes to the input, and is analyzed in place of
+  /// the one typed.
+  void _adoptRepair(BuildContext context, WidgetRef ref, RepairView repair) {
+    ref
+        .read(verseDraftProvider.notifier)
+        .show(
+          VerseDraft(
+            verse: VerseText(repair.sadr, repair.ajuz),
+            half: 0,
+            cursor: repair.sadr.length,
+            focus: false,
+          ),
+        );
+    context.pushReplacement(
+      AppRoutes.result(repair.sadr, repair.ajuz, meter: repair.meter),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(analysisProvider(verse));
@@ -102,6 +122,10 @@ class ResultScreen extends ConsumerWidget {
         ? ref.watch(suggestionProvider(VerseText(view!.sadr, view.ajuz)))
         : null;
     final suggests = suggestion?.value?.found ?? false;
+    // A verse marked in full that does not scan: is it its marks?
+    final repair = view?.state == ResultState.broken
+        ? ref.watch(repairProvider(VerseText(view!.sadr, view.ajuz)))
+        : null;
     return Scaffold(
       appBar: AppTopBar(
         title: suggests ? Strings.suggestionTitle : Strings.resultTitle,
@@ -140,7 +164,25 @@ class ResultScreen extends ConsumerWidget {
             _ => const _Message(Strings.suggesting, busy: true),
           },
           ResultState.empty => const _Message(Strings.nothingToScan),
-          ResultState.valid || ResultState.broken => ResultView(view: view),
+          ResultState.valid => ResultView(view: view),
+          ResultState.broken => switch (repair!) {
+            // Its marks: a few words marked otherwise, and it scans.
+            AsyncData(value: final r) when r.found => MarkErrorView(
+              view: view,
+              repair: r,
+              onAdopt: () => _adoptRepair(context, ref, r),
+            ),
+            AsyncLoading() => const _Message(Strings.analyzing, busy: true),
+            // Its words. Near a meter: where it leaves it. Near none: no
+            // meter is named. (So too when the model could not be asked.)
+            _ =>
+              view.breakInfo?.isFar ?? false
+                  ? UnmeteredView(
+                      view: view,
+                      onMeters: () => context.go(AppRoutes.meters),
+                    )
+                  : ResultView(view: view),
+          },
         },
         loading: () => const _Message(Strings.analyzing, busy: true),
         error: (_, _) => const _Message(Strings.analysisFailed),
@@ -238,8 +280,13 @@ class _ResultViewState extends State<ResultView> {
           ),
         if (breakInfo != null) ...[
           MeterHeading(
-            title: '${Strings.nearestMeter}: ${breakInfo.meter}',
-            lines: [breakInfo.summary],
+            title: '${Strings.nearestMeter} ${breakInfo.meter}',
+            lines: [
+              breakInfo.summary,
+              // What is wrong and where, in plain words.
+              if (breakInfo.mismatches.isNotEmpty)
+                breakInfo.mismatches.first.plain,
+            ],
           ),
           for (final mismatch in breakInfo.mismatches) ...[
             const SizedBox(height: AppSpacing.stack),

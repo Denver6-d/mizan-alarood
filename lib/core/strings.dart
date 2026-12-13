@@ -26,7 +26,17 @@ abstract final class Strings {
   static const String soundVerse = 'بيت سليم الوزن';
   static const String brokenVerse = 'في البيت كسر';
   static const String meterPrefix = 'البحر';
-  static const String nearestMeter = 'أقرب بحر';
+  static const String nearestMeter = 'قريب من البحر';
+
+  // الأحكام الأربعة
+  static const String markError = 'الوزن مختلّ في التشكيل';
+  static const String repairLead = 'يستقيم الوزن إذا عدّلت حركات';
+  static const String repairMarks = 'صحّح التشكيل تلقائياً';
+  static const String adoptRepair = 'اعتمد التصحيح';
+  static const String undoRepair = 'تراجع';
+  static const String unmetered = 'البيت غير موزون';
+  static const String unmeteredBody = 'لا يقترب من أي بحر من البحور الستة عشر.';
+  static const String learnMeters = 'تعرّف على البحور';
   static const String arud = 'العروض';
   static const String darb = 'الضرب';
   static const String musarra = 'مصرّع';
