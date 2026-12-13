@@ -450,7 +450,7 @@ CREATE INDEX comment_poem ON comment (poem_id);
 """
 
 
-def read_commentaries(cache, selection):
+def read_commentaries(cache, selection, cleaner):
     """version uri -> {'book', 'info', 'version', 'poems'}: each commentary
     used, read with commentary.extract."""
     import commentary
@@ -462,10 +462,24 @@ def read_commentaries(cache, selection):
         v = by_uri.get(uri)
         if not v or book not in rules['books']:
             continue
-        result = commentary.extract(os.path.join(cache, 'openiti', v['file']))
+        result = commentary.extract(os.path.join(cache, 'openiti', v['file']),
+                                    rules.get('frontMatter', {}).get(book),
+                                    rules.get('corrections', {}).get(book))
         out[uri] = {'book': book, 'info': rules['books'][book], 'meta': v,
                     'version': f'OpenITI {man["release"]} {uri} sha256:{v["sha256"][:16]}',
                     'poems': result['poems'], 'quoted': result['quoted']}
+    # The poet's verses taken for quotations, put back by the evidence of
+    # the other commentaries of the same poets (as read, before this step).
+    read = {uri: [p['verses'][:] for p in c['poems']] for uri, c in out.items()}
+    for uri, c in out.items():
+        poets = set(c['info']['poets'])
+        references = [verses for other, poems in read.items() if other != uri and
+                      poets & set(out[other]['info']['poets']) for verses in poems]
+        c['restored'], c['restoredExamples'] = commentary.restore(c['poems'], references)
+    footnoted = set(rules.get('footnoteNumbers', {}).get('books', []))
+    for c in out.values():
+        for p in c['poems']:
+            p['comments'] = [cleaner.comment(t, c['book'] in footnoted) for t in p['comments']]
     return out
 
 
@@ -609,7 +623,9 @@ def pack_id(poet):
 
 def build(cache, packs_dir, assets_dir, selection):
     import datetime
-    built = datetime.date.today().isoformat()
+    # The date the packs carry is the release's, so that a pack built again
+    # from the same sources is the same file, byte for byte.
+    built = selection['release'].get('built') or datetime.date.today().isoformat()
     report = {'openitiUnreadable': [], 'wikisourceNoPoet': [], 'wikisourceEmptyBooks': [],
               'poetMatches': [], 'wikisourceOnlyPoets': [], 'undatedPoets': [],
               'diedTooLate': [], 'duplicates': 0, 'duplicatesBySource': Counter(),
@@ -617,9 +633,31 @@ def build(cache, packs_dir, assets_dir, selection):
     op = openiti_poets(cache, selection, report)
     wp = wikisource_poets(cache, selection, report)
     poets = merge(op, wp, selection, report)
-    commentaries = read_commentaries(cache, selection)
+    import clean
+    commentary_cleaner, diwan_cleaner = clean.Cleaner(), clean.Cleaner()
+    commentaries = read_commentaries(cache, selection, commentary_cleaner)
     add_diwan_sources(poets, commentaries, selection, report)
+    for poet in poets.values():
+        for book in poet['books']:
+            for poem in book['poems']:
+                poem.title = diwan_cleaner.title(poem.title)
+                poem.verses = [v for v in (diwan_cleaner.verse(s, a) for s, a in poem.verses)
+                               if v[0] or v[1]]
+            book['poems'] = [p for p in book['poems'] if p.verses]
+    report['cleanedDiwans'] = diwan_cleaner.report()
+    report['cleanedCommentaries'] = commentary_cleaner.report()
+    report['commentaryRestored'] = {c['book']: {'verses': c['restored'],
+                                                'examples': c['restoredExamples']}
+                                    for c in commentaries.values()}
     release = selection['release']
+    published = read_json(os.path.join(TOOL_DIR, 'published.json'))['packs']
+
+    def url_of(file, digest):
+        """Where a pack is downloaded from: the release that already holds
+        these very bytes, or the new one."""
+        was = published.get(file)
+        tag = was['tag'] if was and was['sha256'] == digest else release['tag']
+        return f'https://github.com/{release["repo"]}/releases/download/{tag}/{file}'
 
     os.makedirs(packs_dir, exist_ok=True)
     for f in os.listdir(packs_dir):
@@ -657,9 +695,18 @@ def build(cache, packs_dir, assets_dir, selection):
             if key in written:
                 links = link_commentary(c, key, None, c['info']['poets'], matchers)
                 by_poet[key].append((len(links), uri, links))
+    preferred = selection['commentaries'].get('preferred', {})
     for key, found in by_poet.items():
         poet, diwan, info = written[key]
         found.sort(key=lambda x: -x[0])
+        # The commentary preferred for the diwan keeps its pack on a near tie.
+        rule = preferred.get(key)
+        if rule:
+            best = found[0][0]
+            for n, (count, uri, _) in enumerate(found):
+                if commentaries[uri]['book'] == rule['book'] and count >= rule['share'] * best:
+                    found.insert(0, found.pop(n))
+                    break
         for rank, (count, uri, links) in enumerate(found):
             c = commentaries[uri]
             row = {'work': c['info']['work'], 'commentator': c['info']['commentator'],
@@ -671,7 +718,7 @@ def build(cache, packs_dir, assets_dir, selection):
                 size, digest = write_commentary(os.path.join(packs_dir, pack + '.db'), pack,
                                                 diwan, poet, c, links, built)
                 row.update(pack=pack, bytes=size, sha256=digest,
-                           url=release['base'] + pack + '.db.gz')
+                           url=url_of(pack + '.db.gz', digest))
             info['commentaries'].append(row)
             report['commentaries'].append({'poet': poet['name'], 'diwan': diwan['id'],
                                            'verses': info['verses'], **row})
@@ -698,7 +745,7 @@ def build(cache, packs_dir, assets_dir, selection):
         db.execute('INSERT INTO diwan VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                    (n, diwan['id'], pid, diwan['title'], len(poems), info['verses'],
                     info['marked'], info['bytes'], info['sha256'],
-                    None if is_core else release['base'] + diwan['id'] + '.db.gz',
+                    None if is_core else url_of(diwan['id'] + '.db.gz', info['sha256']),
                     int(is_core), licence_of(info['sources']), attribution_of(info['sources'])))
         for c in info['commentaries']:
             db.execute('INSERT INTO commentary (diwan_id, work, commentator, died_ah, '
@@ -752,12 +799,20 @@ def build(cache, packs_dir, assets_dir, selection):
                                'title': c['work'], 'poet': poet['name'],
                                'commentator': c['commentator'], 'licence': OPENITI_LICENCE,
                                'bytes': c['bytes'], 'sha256': c['sha256']})
+    for a in assets:
+        a['tag'] = url_of(a['file'], a['sha256']).split('/')[-2]
     write_json(os.path.join(packs_dir, 'release.json'), {
         'tag': release['tag'], 'base': release['base'], 'built': built, 'assets': assets})
+    # The packs the new release must hold.
+    with open(os.path.join(packs_dir, 'release-new.txt'), 'w', encoding='utf-8',
+              newline='\n') as f:
+        f.write(''.join(os.path.abspath(os.path.join(packs_dir, a['file'])) + '\n'
+                        for a in assets if a['tag'] == release['tag']))
 
     summary = {
         'poets': len({r[0]['key'] for r in catalog_rows}), 'diwans': len(catalog_rows),
         'releaseAssets': len(assets), 'releaseBytes': sum(a['bytes'] for a in assets),
+        'newInRelease': [a['file'] for a in assets if a['tag'] == release['tag']],
         'commentaryPacks': [(a['file'], a['bytes']) for a in assets if a['kind'] == 'commentary'],
         'poems': sum(len(r[2]) for r in catalog_rows), 'verses': totals['verses'],
         'markedVerses': totals['marked'],

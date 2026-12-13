@@ -45,6 +45,32 @@ quotation (شاهد) and stays in the commentary. Each verse keeps the
 commentary that follows it; what comes between a heading and a poem (a
 modern editor's introduction) and footnotes are dropped.
 
+A book's own front matter (al-Wahidi's preface, Abu Murshid's
+introduction, al-Isbahani's dedication, and the modern editor's
+introduction and lives of the poets in al-Zuzani) is not read: it quotes
+verses with prose after them, which would read as a poem and its
+commentary (`frontMatter` in `selection.json`). A heading followed by prose
+(a life of the poet) does not title the poem after it; the end of the
+prose does when it introduces the poem («من أول قوله في الصبا»). The
+introduction of the next poem run on at the end of a commentary («... مما
+سيخلقه وقال أيضا في صباه», 77 times in al-Wahidi) begins that poem, so a
+short poem is not taken for a quotation.
+
+A cue names another poet only when it ends the line («كقول الشاعر:»); when
+the quotation follows on the same line («وهذا كقول فلان، إن الفتوح ...،»),
+the verse after is the poet's. The names of poets that are also common
+words (كثير، جميل، مسلم، حبيب) cue only after «قول». The rhyme letter of a
+verse leaves aside a lengthening letter after it, and the waw and alif of a
+plural verb («لا تبعدوا» rhymes on د); a maqsura, whose verses end in an
+alif after any letter («الهيذبى، المشا، هذى»), rhymes on the alif. A verse that the rules take for a quotation
+(its rhyme letter miscopied, or a little short) is put back in its place
+when another commentary of the poet has it there, later in the same poem,
+and this one does not (`commentary.restore`). `audit.py` flags any
+commentary of a verse that holds a later verse of the same poem with no
+commentary of its own, exactly or nearly (trigrams of the letters agreeing
+at 0.8), against the diwan and every source's version of the poem; the
+build reports what was put back.
+
 Each commentary is keyed to the verses of the poet's final diwan pack by
 the letters of their first halves. The one that reaches most verses gets a
 pack (`<diwan>.sharh-<commentator>.db.gz`: table `comment`, the commentary
@@ -57,13 +83,21 @@ deduplicated with the others as any source.
 
 ## Hosting
 
-The packs that are not bundled are the assets of a release of the data
-repository, https://github.com/Denver6-d/mizan-alarood-library (`release`
-in `selection.json`); the catalog gives each its URL, size and sha256.
+The packs that are not bundled are the assets of releases of the data
+repository, https://github.com/Denver6-d/mizan-alarood-library; the catalog
+gives each its URL, size and sha256. A pack carries the release's date
+(`release.built`), so a pack built again from the same sources is the same
+file. `published.json` holds the release of every pack published: a pack
+the build writes the same again keeps its URL there; a changed or new one
+goes to the release named in `selection.json`, which holds only those
+(listed in `release-new.txt` beside the packs). Earlier releases stay as
+they are.
 `publish` writes the repository's list of packs and their licences
 (`PACKS.md`, `packs.json`) and its notice; then:
 
-    gh release create <tag> --repo Denver6-d/mizan-alarood-library <packs>/*.db.gz ...
+    gh release create <tag> --repo Denver6-d/mizan-alarood-library $(cat <packs>/release-new.txt)
+
+then `publish` (which records the packs in `published.json`).
 
 The Wikisource User-Agent names the data repository (`contact` in
 `selection.json`).
@@ -75,6 +109,27 @@ markers, milestones, verse and footnote numbers, the editors' meter labels
 (which only mark where a poem begins), variant readings in footnotes,
 justification tatweel. A word split across the halves with tatweel
 (الـ / ـسوداء) keeps its split for display and is joined for the search.
+
+Leftovers of the editions are removed by `clean.py`, each rule checked
+against the OpenITI sources and counted in `report.json` (`cleanedDiwans`,
+`cleanedCommentaries`): footnote numbers at the end of a word («جودا1»; in
+a commentary only al-Zuzani's edition numbers its footnotes so, and a digit
+within a word, as in al-Wahidi's «مصا6ر», is a letter misread and stays),
+the manuscript folios of al-Sukkari's Abu al-Aswad («[2 / ب]»), Latin
+letters (an annotator's «CHECK»), the editor's note of a missing verse
+(«سقط بيت ص»), stray paragraph marks and slashes, verse numbers, and a
+number, a meter label, the name of the book or a letter alone (al-Sharif
+al-Radi's «غ», a mark between sections) standing as a title. A
+bracket with no partner is counted and left: a quotation or a dialogue may
+open in one verse or paragraph and close in another. A letter standing
+alone is left: in the verses it is a word split
+across the halves, or a word the source spaced wrongly; the one stray found
+in the commentaries («فداءص ل» in al-Wahidi) is a correction of its book
+(`corrections`). Nothing is added: a text without punctuation stays without
+it. The Sham19Y conversions start a paragraph after a page marker within a
+line («... PageV01P006 # لقد بخلت ...»), so two verses are not read as one.
+A page marker or a milestone within a verse («ورق فنحن ms296 نفزغ») leaves
+one space where it stood: two spaces set a commentary off from its verse.
 
 Duplicates: two poems of the same poet are the same when the first half of
 their first verse has the same letters (marks, spaces and hamza seats

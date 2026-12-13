@@ -286,12 +286,91 @@
         "evaluation": "against al-Mutanabbi's 288 Wikisource poems (adab.com copies, evaluation only): 84.4% of their first verses found; of the 4,725 verses read, 2.5% not in his pages and none in another poet's pages"
       }
     },
-    "diwanRule": "A commentary gives a diwan its poems when it was found to cover at least three quarters of the poet's poems on Wikisource, with no verse in another poet's pages and under 5% not in his own, and gives more verses than the diwan has."
+    "diwanRule": "A commentary gives a diwan its poems when it was found to cover at least three quarters of the poet's poems on Wikisource, with no verse in another poet's pages and under 5% not in his own, and gives more verses than the diwan has.",
+    "frontMatter": {
+      "rule": "The book's own front matter is not read for verses: a preface or a dedication quotes verses with prose after them, which would be taken for a poem and its commentary. skipUntil: everything before the paragraph or heading that matches is left out; sectionsOnly: only the sections under a heading that matches are read.",
+      "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi": {
+        "skipUntil": "^ولد أبو الطيب$",
+        "reason": "al-Wahidi's preface, which quotes verses of al-Mutanabbi and of others, comes before the life of the poet that opens the diwan"
+      },
+      "0492AbuMurshidMacarri.TafsirAbyat": {
+        "skipUntil": "^قال أبو الطيب أحمد بن الحسين المتنبي من أهل الكوفة",
+        "reason": "the author's preface (مقدمة المؤلف) quotes «أنام ملء جفوني» with the preface after it"
+      },
+      "0380IbnCabdRahmanIsbahani.Wadih": {
+        "skipUntil": "^وكان بعض أنشاء خدمته",
+        "reason": "the dedication to Baha' al-Dawla, with five verses of the author's own"
+      },
+      "0486IbnAhmadZuzani.SharhMucallaqat": {
+        "sectionsOnly": "^معلقة",
+        "reason": "the modern edition puts an introduction and a life of each poet, quoting his other verses, before his Mu'allaqa"
+      }
+    },
+    "corrections": {
+      "rule": "Corrections of a commentary's text, each checked against the OpenITI source and found exactly once: what the edition got wrong that no general rule covers.",
+      "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi": [
+        {
+          "find": "أي جعل فداءص ل\n~~وتقول",
+          "replace": "أي جعل فداء\n~~وتقول",
+          "reason": "«ص ل»: two stray letters after «فداء», in both OpenITI versions (Shamela0000754, JK010754) and nowhere else in the book; the sentence reads whole without them"
+        }
+      ]
+    },
+    "preferred": {
+      "rule": "The commentary that gets a diwan's pack is the one that links most of its verses; the one named here keeps the pack while it links at least the given share of that many, so that a near tie does not change the commentator from one build to the next.",
+      "0354Mutanabbi": {
+        "book": "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi",
+        "share": 0.95,
+        "reason": "al-Wahidi's book is also the source of the diwan, so its commentary is keyed to the very verses read; al-Ma'arri's Mu'jiz Ahmad links as many within 1%"
+      },
+      "0001ImruQaysIbnHujr": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001TarafaIbnCabd": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001ZuhayrIbnAbiSulma": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0041LabidIbnRabica": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001CamrIbnKulthum": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001CantaraIbnShaddad": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001HarithIbnHilliza": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      }
+    },
+    "footnoteNumbers": {
+      "rule": "The commentaries whose edition numbers its footnotes with a digit at the end of a word («الإبريسم1»): the digit is dropped. Elsewhere a digit within a commentary is a letter the digitiser misread («مصا6ر» in al-Wahidi) and stays as written.",
+      "books": [
+        "0486IbnAhmadZuzani.SharhMucallaqat"
+      ]
+    }
   },
   "release": {
     "repo": "Denver6-d/mizan-alarood-library",
-    "tag": "v2",
-    "base": "https://github.com/Denver6-d/mizan-alarood-library/releases/download/v2/"
+    "tag": "v3",
+    "base": "https://github.com/Denver6-d/mizan-alarood-library/releases/download/v3/",
+    "built": "2026-12-13"
   },
   "poetKunyas": {
     "0354Mutanabbi": "أبو الطيب"

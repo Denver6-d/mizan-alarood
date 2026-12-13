@@ -104,8 +104,8 @@ def manifest(cache):
 
 # ---------------------------------------------------------------- parsing
 
-_PAGE = re.compile(r'PageV\d+P\d+')
-_MILESTONE = re.compile(r'\bms\d+\b')
+_PAGE = re.compile(r'[ \t]*PageV\d+P\d+[ \t]*')
+_MILESTONE = re.compile(r'[ \t]*\bms\d+\b[ \t]*')
 _METER = re.compile(r'^\s*البحر\s*:\s*')
 # What a meter label is made of, the words of the meter and its form.
 _METER_WORD = re.compile(
@@ -118,12 +118,24 @@ _METER_WORD = re.compile(
 _NUMBER = re.compile(r'^\s*\(?[\d٠-٩]+\)?\s*$')
 
 
+_PAGE_BREAK = re.compile(r'\s*PageV\d+P\d+\s+#\s+')
+
+
 def _paragraphs(body):
     """The logical lines of the text: '# ' starts one, '~~' continues it;
     headings stand alone."""
     out = []
+    lines = []
     for raw in body.split('\n'):
-        line = _MILESTONE.sub('', _PAGE.sub('', raw)).rstrip()
+        # The Sham19Y conversions start a paragraph after a page marker
+        # within a line («... في الصدر PageV01P006 # لقد بخلت ...»).
+        first, *more = _PAGE_BREAK.split(raw)
+        lines.append(first)
+        lines.extend('# ' + m for m in more)
+    for raw in lines:
+        # A marker within a verse leaves one space, not two: two spaces
+        # set a commentary off from the verse before it (commentary._verse).
+        line = _MILESTONE.sub(' ', _PAGE.sub(' ', raw)).rstrip()
         if not line.strip():
             continue
         if line.startswith('~~'):

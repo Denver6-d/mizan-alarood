@@ -16,23 +16,31 @@ def publish(packs_dir, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     write_json(os.path.join(out_dir, 'packs.json'), release)
     assets = release['assets']
+    # What is published now: each pack in the release that holds it.
+    path = os.path.join(TOOL_DIR, 'published.json')
+    published = read_json(path)
+    published['packs'] = {a['file']: {'tag': a['tag'], 'bytes': a['bytes'], 'sha256': a['sha256']}
+                          for a in sorted(assets, key=lambda a: a['file'])}
+    write_json(path, published)
     lines = [
         '# Packs / الحزم',
         '',
-        f'Release `{release["tag"]}`, built {release["built"]}: {len(assets)} packs, '
+        f'Built {release["built"]}: {len(assets)} packs, '
         f'{_size(sum(a["bytes"] for a in assets))} in all. Each is a gzipped SQLite '
-        'database; check a download against its sha256.',
+        'database; check a download against its sha256. A pack is in the release '
+        'named in its row: a release holds the packs that changed since the one '
+        'before, and the others stay where they were.',
         '',
         'Licences: packs taken from OpenITI are CC BY-NC-SA 4.0 (non-commercial); '
         'packs taken from Arabic Wikisource are CC BY-SA 4.0; a pack with poems from '
         'both carries both, each poem naming its source. See NOTICE.txt.',
         '',
-        '| File | Kind | Title | Poet | Licence | Size | sha256 |',
-        '|---|---|---|---|---|---|---|',
+        '| File | Release | Kind | Title | Poet | Licence | Size | sha256 |',
+        '|---|---|---|---|---|---|---|---|',
     ]
     for a in sorted(assets, key=lambda a: (a['kind'], a['file'])):
         title = a['title'] + (f' ({a["commentator"]})' if a.get('commentator') else '')
-        lines.append(f'| `{a["file"]}` | {a["kind"]} | {title} | {a["poet"]} | '
+        lines.append(f'| `{a["file"]}` | {a["tag"]} | {a["kind"]} | {title} | {a["poet"]} | '
                      f'{a["licence"]} | {_size(a["bytes"])} | `{a["sha256"]}` |')
     with open(os.path.join(out_dir, 'PACKS.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
