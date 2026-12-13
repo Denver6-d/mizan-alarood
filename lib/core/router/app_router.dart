@@ -4,6 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../features/analyzer/input/input_screen.dart';
 import '../../features/analyzer/result/result_screen.dart';
 import '../../features/analyzer/verse_text.dart';
+import '../../features/library/ui/diwan_screen.dart';
+import '../../features/library/ui/library_screen.dart';
+import '../../features/library/ui/library_search_screen.dart';
+import '../../features/library/ui/poem_screen.dart';
+import '../../features/library/ui/sources_screen.dart';
 import '../../features/meters/meters_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import 'app_routes.dart';
@@ -14,7 +19,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.analyzer,
     routes: [
-      // The two places of the bottom bar, each with its own history.
+      // The three places of the bottom bar, each with its own history.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
@@ -23,6 +28,45 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.analyzer,
                 builder: (context, state) => const InputScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.library,
+                builder: (context, state) => const LibraryScreen(),
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.librarySearchSegment,
+                    builder: (context, state) => const LibrarySearchScreen(),
+                  ),
+                  GoRoute(
+                    path: 'diwan/:${AppRoutes.packParameter}',
+                    builder: (context, state) => DiwanScreen(
+                      pack: state.pathParameters[AppRoutes.packParameter]!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'poem/:${AppRoutes.poemParameter}',
+                        builder: (context, state) => PoemScreen(
+                          pack: state.pathParameters[AppRoutes.packParameter]!,
+                          poem:
+                              int.tryParse(
+                                state.pathParameters[AppRoutes.poemParameter] ??
+                                    '',
+                              ) ??
+                              0,
+                          verse: int.tryParse(
+                            state.uri.queryParameters[AppRoutes
+                                    .verseParameter] ??
+                                '',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -57,6 +101,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.privacySegment,
             builder: (context, state) => const PrivacyScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.sourcesSegment,
+            builder: (context, state) => const SourcesScreen(),
           ),
         ],
       ),

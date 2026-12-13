@@ -38,7 +38,7 @@ List<String> namesIn(WidgetTester tester, Key card) {
 }
 
 Future<void> openMeters(WidgetTester tester) async {
-  await tester.tap(find.byKey(AppBottomBar.itemKey(1)));
+  await tester.tap(find.byKey(AppBottomBar.itemKey(2)));
   await tester.pumpAndSettle();
   expect(find.byType(MetersScreen), findsOneWidget);
 }
@@ -51,15 +51,17 @@ Future<void> openMeter(WidgetTester tester, int number) async {
 
 void main() {
   group('the bottom bar', () {
-    testWidgets('has the two places, and no third', (tester) async {
+    testWidgets('has the three places, المكتبة in the middle', (tester) async {
       await pumpApp(tester);
       final bar = tester.widget<AppBottomBar>(find.byType(AppBottomBar));
       expect(bar.items.map((item) => item.label), [
         Strings.analyzerTab,
+        Strings.libraryTab,
         Strings.metersTab,
       ]);
       expect(bar.items.map((item) => item.icon), [
         Icons.balance_outlined,
+        Icons.menu_book_outlined,
         Icons.format_list_bulleted_outlined,
       ]);
     });
@@ -89,9 +91,8 @@ void main() {
       expect(top.color, _light.border);
     });
 
-    testWidgets('the place one is in is in the primary color, the other not', (
-      tester,
-    ) async {
+    testWidgets('the place one is in is in the primary color, the others '
+        'not', (tester) async {
       await pumpApp(tester);
       (Color?, Color?, double?, double?) look(int index) {
         final item = find.byKey(AppBottomBar.itemKey(index));
@@ -111,10 +112,12 @@ void main() {
 
       expect(look(0), (_light.primary, _light.primary, 24, 11));
       expect(look(1), (_light.text2, _light.text2, 24, 11));
+      expect(look(2), (_light.text2, _light.text2, 24, 11));
 
       await openMeters(tester);
       expect(look(0), (_light.text2, _light.text2, 24, 11));
-      expect(look(1), (_light.primary, _light.primary, 24, 11));
+      expect(look(1), (_light.text2, _light.text2, 24, 11));
+      expect(look(2), (_light.primary, _light.primary, 24, 11));
     });
 
     testWidgets('sits above the system inset, and grows by it', (tester) async {
@@ -533,14 +536,21 @@ void main() {
       expect(find.textContaining('الضرب الأول'), findsOneWidget);
     });
 
-    testWidgets('has no word on a library that is not there yet', (
+    testWidgets('has no word on the library: that is its own tab', (
       tester,
     ) async {
       setScreen(tester, const Size(412, 3000));
       await pumpApp(tester);
       await openMeter(tester, 1);
-      expect(find.textContaining('المكتبة'), findsNothing);
-      expect(find.textContaining('قصائد'), findsNothing);
+      final page = find.byType(MeterDetailScreen);
+      expect(
+        find.descendant(of: page, matching: find.textContaining('المكتبة')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: page, matching: find.textContaining('قصائد')),
+        findsNothing,
+      );
     });
 
     testWidgets('every meter page builds, with its mnemonic', (tester) async {

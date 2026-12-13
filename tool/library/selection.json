@@ -1,0 +1,378 @@
+{
+  "description": "What the library takes from each source. Poets who died up to 1317 AH (before 1900 CE) only; poetry diwans of one poet only (no commentaries, anthologies of many poets, criticism, or books called diwan that are not poetry).",
+  "maxDiedAh": 1317,
+  "maxDiedCe": 1899,
+  "openiti": {
+    "release": "v2025.1.9",
+    "zenodoRecord": "https://doi.org/10.5281/zenodo.17767721",
+    "metadataFile": "OpenITI_metadata_2025-1-9.tsv",
+    "metadataUrl": "https://zenodo.org/records/17767721/files/OpenITI_metadata_2025-1-9.tsv?download=1",
+    "rawBase": "https://raw.githubusercontent.com/OpenITI/RELEASE/v2025.1.9/",
+    "rule": "Arabic texts whose title begins with ديوان, plus includeBooks, minus excludeBooks.",
+    "includeBooks": [
+      "0001CamrIbnKulthum.Mucallaqa",
+      "0001CantaraIbnShaddad.Mucallaqa",
+      "0001HarithIbnHilliza.Mucallaqa",
+      "0001ZuhayrIbnAbiSulma.Mucallaqa",
+      "0041LabidIbnRabica.Mucallaqa",
+      "0183AbuHayyaNumayri.Shicr",
+      "0400IbnMuhammadBusti.QasidatCunwanHukm"
+    ],
+    "excludeBooks": {
+      "0231AbuNasrBahili.SharhDiwanDhiRumma": "commentary",
+      "0395AbuHilalCaskari.DiwanMacani": "prose anthology and criticism",
+      "0486AbuAsbaghGharnati.DiwanAhkamKubra": "law",
+      "0502IbnCaliTabriziShaybani.DiwanHamasa": "commentary on an anthology of many poets",
+      "0616MuhibbDinCukbari.SharhDiwanMutanabbi": "commentary",
+      "0725Anonymous.DiwanHudhaliyyin": "anthology of many poets",
+      "0748Dhahabi.DiwanDucafa": "biographical dictionary",
+      "0776IbnAbiHajala.DiwanSababa": "prose anthology",
+      "1167IbnCabdRahmanGhazzi.DiwanIslam": "biographical dictionary",
+      "0001CamrIbnKulthum.Diwan": "a few broken lines in both versions (halves of different verses run together); his معلقة is kept"
+    },
+    "poetOfBook": {
+      "0275Sukkari.DiwanAbiAswadDuali": {
+        "name": "أبو الأسود الدؤلي",
+        "diedAh": 69,
+        "note": "compiled by al-Sukkari (d. 275)"
+      }
+    }
+  },
+  "wikisource": {
+    "api": "https://ar.wikisource.org/w/api.php",
+    "poemCategory": "تصنيف:شعر",
+    "unknownSourceCategory": "تصنيف:نصوص مجهولة المصدر",
+    "unknownSourceRule": "Pages tagged as of unknown source are the 2014 bot import from adab.com (its operator said so on نقاش المستخدم:مخنف, 21 Nov 2014), which this library does not take. Such a page is kept only when its header names a source (المصدر or مصدر) that is neither adab.com nor aldiwan.net.",
+    "excludedSources": [
+      "adab.com",
+      "aldiwan.net"
+    ],
+    "books": [
+      {
+        "index": "فهرس:ديوان الخنساء (مطبعة التقدم، 1930).pdf",
+        "root": "ديوان الخنساء (مطبعة التقدم، 1930)",
+        "poet": "الخنساء",
+        "title": "ديوان الخنساء",
+        "subpages": {
+          "ديوان حاتم الطائي": {
+            "poet": "حاتم الطائي",
+            "title": "ديوان حاتم الطائي"
+          },
+          "مقدمة": null,
+          "الخنساء": null
+        }
+      },
+      {
+        "index": "فهرس:ديوان الصارم القرضاب في نحر من سب أكارم الاصحاب (مخطوطة، 1291 هـ).pdf",
+        "poet": "عثمان بن سند",
+        "title": "ديوان الصارم القرضاب في نحر من سب أكارم الأصحاب"
+      },
+      {
+        "index": "فهرس:القصيدة النونية.pdf",
+        "poet": "ابن قيم الجوزية",
+        "title": "القصيدة النونية"
+      },
+      {
+        "index": "فهرس:ديوان عنترة بن شداد.pdf",
+        "poet": "عنترة بن شداد",
+        "title": "ديوان عنترة بن شداد"
+      }
+    ],
+    "notPoetry": [
+      "العقد الفريد (1953)",
+      "العقد الفريد (1953)/الجزء الأول",
+      "مقدمة في النحو (1961)",
+      "المقنع في علم الجبر والمقابلة",
+      "نظم السوسي في علم الفلك",
+      "ألفية ابن مالك",
+      "الحماسة البصرية",
+      "رسائل الأحزان/بعدما كنت وكنا"
+    ],
+    "minQuality": 3,
+    "excludePages": {
+      "رباعيات الخيام (ترجمة الصافي النجفي)": "translation by al-Safi al-Najafi, who died in 1977",
+      "آنابيل لي": "a translation of Poe made after 1900"
+    },
+    "minQualityNote": "Only pages proofread against the scan (level 3 or 4): the others are raw OCR."
+  },
+  "poetNames": {
+    "0001ImruQaysIbnHujr": "امرؤ القيس",
+    "0638IbnCarabi": "محيي الدين بن عربي",
+    "1264CaliNabhaniTanufi": "علي بن ناصر النبهاني التنوفي",
+    "0001Shanfara": "الشنفرى",
+    "0354Mutanabbi": "المتنبي"
+  },
+  "poetAliases": {
+    "لبيد بن ربيعة العامري": "0041LabidIbnRabica",
+    "الحارث بن حلزة": "0001HarithIbnHilliza",
+    "طرفة بن العبد": "0001TarafaIbnCabd",
+    "أبو طالب": "0001AbuTalibCabdManaf",
+    "محيي الدين بن عربي": "0638IbnCarabi",
+    "أبو الطيب المتنبي": "0354Mutanabbi"
+  },
+  "core": [
+    "0001ImruQaysIbnHujr",
+    "0001TarafaIbnCabd",
+    "0001ZuhayrIbnAbiSulma",
+    "0041LabidIbnRabica",
+    "0001CamrIbnKulthum",
+    "0001CantaraIbnShaddad",
+    "0001HarithIbnHilliza",
+    "0007MaymunIbnQaysAcsha",
+    "0001NabighaDhubyani",
+    "0354Mutanabbi",
+    "0231AbuTamam",
+    "0284Buhturi",
+    "0198AbuNuwasShacir",
+    "0357AbuFirasHamdani",
+    "0449AbuCalaMacarri",
+    "0463IbnZaydun",
+    "0024TumadirBinCamrKhansa",
+    "0054HassanIbnThabit",
+    "0068QaysMajnunLayla",
+    "0632SharafDinIbnFarid"
+  ],
+  "poetDates": {
+    "نشوان بن سعيد الحميري": {
+      "diedAh": 573,
+      "note": "standard date; no death category on the Wikisource author page"
+    },
+    "الإمام علي الهادي": {
+      "diedAh": 254,
+      "note": "standard date; no death category on the Wikisource author page"
+    },
+    "علي بن الحسين (زين العابدين)": {
+      "diedAh": 95,
+      "note": "standard date; no death category on the Wikisource author page"
+    },
+    "ابن قيم الجوزية": {
+      "diedAh": 751,
+      "note": "standard date; no death category on the Wikisource author page"
+    }
+  },
+  "diwanTitles": {},
+  "catalogPoems": false,
+  "contact": "https://github.com/Denver6-d/mizan-alarood-library",
+  "commentaries": {
+    "rule": "Commentaries (شروح) on the library's core diwans by commentators who died up to 1317 AH, from OpenITI. Each is read for the poet's own verses under their poem headings and, for each verse, the commentary that follows it; verses quoted as evidence (شواهد) stay in the commentary.",
+    "books": {
+      "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi": {
+        "work": "شرح ديوان المتنبي",
+        "commentator": "الواحدي",
+        "diedAh": 468,
+        "poets": [
+          "0354Mutanabbi"
+        ],
+        "scope": "full"
+      },
+      "0449AbuCalaMacarri.MucjizAhmad": {
+        "work": "اللامع العزيزي (معجز أحمد)",
+        "commentator": "أبو العلاء المعري",
+        "diedAh": 449,
+        "poets": [
+          "0354Mutanabbi"
+        ],
+        "scope": "full"
+      },
+      "0441IbnIflili.SharhShicrMutanabbi": {
+        "work": "شرح معاني شعر المتنبي، السفر الأول",
+        "commentator": "ابن الإفليلي",
+        "diedAh": 441,
+        "poets": [
+          "0354Mutanabbi"
+        ],
+        "scope": "part"
+      },
+      "0458IbnSidaMursi.SharhMushkil": {
+        "work": "شرح المشكل من شعر المتنبي",
+        "commentator": "ابن سيده",
+        "diedAh": 458,
+        "poets": [
+          "0354Mutanabbi"
+        ],
+        "scope": "selective"
+      },
+      "0380IbnCabdRahmanIsbahani.Wadih": {
+        "work": "الواضح في مشكلات شعر المتنبي",
+        "commentator": "أبو القاسم الأصفهاني",
+        "diedAh": 380,
+        "poets": [
+          "0354Mutanabbi"
+        ],
+        "scope": "selective"
+      },
+      "0492AbuMurshidMacarri.TafsirAbyat": {
+        "work": "تفسير أبيات المعاني من شعر أبي الطيب المتنبي",
+        "commentator": "أبو المرشد المعري",
+        "diedAh": 492,
+        "poets": [
+          "0354Mutanabbi"
+        ],
+        "scope": "selective"
+      },
+      "0328AbuBakrIbnAnbari.SharhQasaidSabc": {
+        "work": "شرح القصائد السبع الطوال الجاهليات",
+        "commentator": "أبو بكر ابن الأنباري",
+        "diedAh": 328,
+        "poets": [
+          "0001ImruQaysIbnHujr",
+          "0001TarafaIbnCabd",
+          "0001ZuhayrIbnAbiSulma",
+          "0041LabidIbnRabica",
+          "0001CamrIbnKulthum",
+          "0001CantaraIbnShaddad",
+          "0001HarithIbnHilliza"
+        ],
+        "scope": "poems"
+      },
+      "0486IbnAhmadZuzani.SharhMucallaqat": {
+        "work": "شرح المعلقات السبع",
+        "commentator": "الزوزني",
+        "diedAh": 486,
+        "poets": [
+          "0001ImruQaysIbnHujr",
+          "0001TarafaIbnCabd",
+          "0001ZuhayrIbnAbiSulma",
+          "0041LabidIbnRabica",
+          "0001CamrIbnKulthum",
+          "0001CantaraIbnShaddad",
+          "0001HarithIbnHilliza"
+        ],
+        "scope": "poems"
+      },
+      "0502IbnCaliTabriziShaybani.SharhQasaid": {
+        "work": "شرح القصائد العشر",
+        "commentator": "الخطيب التبريزي",
+        "diedAh": 502,
+        "poets": [
+          "0001ImruQaysIbnHujr",
+          "0001TarafaIbnCabd",
+          "0001ZuhayrIbnAbiSulma",
+          "0041LabidIbnRabica",
+          "0001CamrIbnKulthum",
+          "0001CantaraIbnShaddad",
+          "0001HarithIbnHilliza",
+          "0007MaymunIbnQaysAcsha",
+          "0001NabighaDhubyani"
+        ],
+        "scope": "poems"
+      }
+    },
+    "notProcessed": {
+      "0644IbnCaliCizzDinMuhallabi.MaakhidhCalaShurrah": "a critique of the commentators of al-Mutanabbi, not a commentary on the verses",
+      "0110JarirShacir.Diwan (Sham19Y0133412)": "Jarir's diwan with the commentary of Muhammad ibn Habib (d. 245): not a core poet",
+      "0231AbuNasrBahili.SharhDiwanDhiRumma": "Dhu al-Rumma's diwan with al-Bahili's commentary (d. 231): not a core poet",
+      "0285IbnYazidMubarrad.SharhLamiyya": "al-Mubarrad (d. 285) on al-Shanfara's Lamiyya: not a core poet",
+      "0209AbuCubayda.SharhNaqaidJarir": "the Naqa'id of Jarir and al-Farazdaq with Abu 'Ubayda's commentary: not core poets"
+    },
+    "versions": {
+      "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi": "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi.Shamela0000754-ara1",
+      "0449AbuCalaMacarri.MucjizAhmad": "0449AbuCalaMacarri.MucjizAhmad.Shamela0000753-ara1",
+      "0441IbnIflili.SharhShicrMutanabbi": "0441IbnIflili.SharhShicrMutanabbi.Shamela0037065-ara1",
+      "0458IbnSidaMursi.SharhMushkil": "0458IbnSidaMursi.SharhMushkil.Shamela0000775-ara1",
+      "0380IbnCabdRahmanIsbahani.Wadih": "0380IbnCabdRahmanIsbahani.Wadih.Shamela0000779-ara1",
+      "0492AbuMurshidMacarri.TafsirAbyat": "0492AbuMurshidMacarri.TafsirAbyat.Shamela0000780-ara1",
+      "0328AbuBakrIbnAnbari.SharhQasaidSabc": "0328AbuBakrIbnAnbari.SharhQasaidSabc.Sham19Y0124335-ara1",
+      "0486IbnAhmadZuzani.SharhMucallaqat": "0486IbnAhmadZuzani.SharhMucallaqat.Shamela0011253-ara1",
+      "0502IbnCaliTabriziShaybani.SharhQasaid": "0502IbnCaliTabriziShaybani.SharhQasaid.Shamela0037488-ara1"
+    },
+    "notUsed": {
+      "0616MuhibbDinCukbari.SharhDiwanMutanabbi": "its JK version gives only the opening words of each verse («... الخ»), and in its Shamela version the poet's verses and the quoted ones are set alike in brackets, with nothing to tell them apart: the extraction finds 56 verses of al-Mutanabbi, 64% of them not in his pages",
+      "0476AclamShantamari.AshcarShucara": "the OpenITI text under al-A'lam's name is a modern selection with modern studies of the poets («آراء النقاد في شعره», «تحليل القصيدة», dates in the common era), not his commentary"
+    },
+    "diwanSources": {
+      "0354Mutanabbi": {
+        "version": "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi.Shamela0000754-ara1",
+        "evaluation": "against al-Mutanabbi's 288 Wikisource poems (adab.com copies, evaluation only): 84.4% of their first verses found; of the 4,725 verses read, 2.5% not in his pages and none in another poet's pages"
+      }
+    },
+    "diwanRule": "A commentary gives a diwan its poems when it was found to cover at least three quarters of the poet's poems on Wikisource, with no verse in another poet's pages and under 5% not in his own, and gives more verses than the diwan has.",
+    "frontMatter": {
+      "rule": "The book's own front matter is not read for verses: a preface or a dedication quotes verses with prose after them, which would be taken for a poem and its commentary. skipUntil: everything before the paragraph or heading that matches is left out; sectionsOnly: only the sections under a heading that matches are read.",
+      "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi": {
+        "skipUntil": "^ولد أبو الطيب$",
+        "reason": "al-Wahidi's preface, which quotes verses of al-Mutanabbi and of others, comes before the life of the poet that opens the diwan"
+      },
+      "0492AbuMurshidMacarri.TafsirAbyat": {
+        "skipUntil": "^قال أبو الطيب أحمد بن الحسين المتنبي من أهل الكوفة",
+        "reason": "the author's preface (مقدمة المؤلف) quotes «أنام ملء جفوني» with the preface after it"
+      },
+      "0380IbnCabdRahmanIsbahani.Wadih": {
+        "skipUntil": "^وكان بعض أنشاء خدمته",
+        "reason": "the dedication to Baha' al-Dawla, with five verses of the author's own"
+      },
+      "0486IbnAhmadZuzani.SharhMucallaqat": {
+        "sectionsOnly": "^معلقة",
+        "reason": "the modern edition puts an introduction and a life of each poet, quoting his other verses, before his Mu'allaqa"
+      }
+    },
+    "corrections": {
+      "rule": "Corrections of a commentary's text, each checked against the OpenITI source and found exactly once: what the edition got wrong that no general rule covers.",
+      "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi": [
+        {
+          "find": "أي جعل فداءص ل\n~~وتقول",
+          "replace": "أي جعل فداء\n~~وتقول",
+          "reason": "«ص ل»: two stray letters after «فداء», in both OpenITI versions (Shamela0000754, JK010754) and nowhere else in the book; the sentence reads whole without them"
+        }
+      ]
+    },
+    "preferred": {
+      "rule": "The commentary that gets a diwan's pack is the one that links most of its verses; the one named here keeps the pack while it links at least the given share of that many, so that a near tie does not change the commentator from one build to the next.",
+      "0354Mutanabbi": {
+        "book": "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi",
+        "share": 0.95,
+        "reason": "al-Wahidi's book is also the source of the diwan, so its commentary is keyed to the very verses read; al-Ma'arri's Mu'jiz Ahmad links as many within 1%"
+      },
+      "0001ImruQaysIbnHujr": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001TarafaIbnCabd": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001ZuhayrIbnAbiSulma": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0041LabidIbnRabica": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001CamrIbnKulthum": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001CantaraIbnShaddad": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      },
+      "0001HarithIbnHilliza": {
+        "book": "0486IbnAhmadZuzani.SharhMucallaqat",
+        "share": 0.95,
+        "reason": "one commentator for the seven Mu'allaqat; Ibn al-Anbari links as many within 5%"
+      }
+    },
+    "footnoteNumbers": {
+      "rule": "The commentaries whose edition numbers its footnotes with a digit at the end of a word («الإبريسم1»): the digit is dropped. Elsewhere a digit within a commentary is a letter the digitiser misread («مصا6ر» in al-Wahidi) and stays as written.",
+      "books": [
+        "0486IbnAhmadZuzani.SharhMucallaqat"
+      ]
+    }
+  },
+  "release": {
+    "repo": "Denver6-d/mizan-alarood-library",
+    "tag": "v3",
+    "base": "https://github.com/Denver6-d/mizan-alarood-library/releases/download/v3/",
+    "built": "2026-12-13"
+  },
+  "poetKunyas": {
+    "0354Mutanabbi": "أبو الطيب"
+  }
+}

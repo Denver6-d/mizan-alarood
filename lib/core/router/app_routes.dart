@@ -3,6 +3,10 @@ abstract final class AppRoutes {
   static const String analyzer = '/';
   static const String resultPath = '/result';
   static const String meters = '/meters';
+  static const String library = '/library';
+  static const String librarySearchSegment = 'search';
+  static const String librarySearch = '$library/$librarySearchSegment';
+  static const String sourcesSegment = 'sources';
   static const String settings = '/settings';
   static const String privacySegment = 'privacy';
   static const String privacy = '$settings/$privacySegment';
@@ -11,6 +15,9 @@ abstract final class AppRoutes {
   static const String ajuzParameter = 'ajuz';
   static const String preferredMeterParameter = 'meter';
   static const String meterParameter = 'number';
+  static const String packParameter = 'pack';
+  static const String poemParameter = 'poem';
+  static const String verseParameter = 'verse';
 
   /// The result of analyzing a verse; in [meter], if it scans in it, when
   /// the user adopted a reading of that meter.
@@ -25,4 +32,16 @@ abstract final class AppRoutes {
 
   /// The page of the meter with the traditional [number].
   static String meter(int number) => '$meters/$number';
+
+  /// The sources and licences of the library's texts.
+  static const String sources = '$settings/$sourcesSegment';
+
+  /// The diwan of the pack [pack].
+  static String diwan(String pack) => '$library/diwan/$pack';
+
+  /// The poem [poem] of the diwan [pack], at the verse [verse] if given.
+  static String poem(String pack, int poem, {int? verse}) => Uri(
+    path: '${diwan(pack)}/poem/$poem',
+    queryParameters: {verseParameter: ?verse?.toString()},
+  ).toString();
 }

@@ -24,6 +24,11 @@ import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
+import 'package:mizan_alarood/features/library/ui/diwan_screen.dart';
+import 'package:mizan_alarood/features/library/ui/library_screen.dart';
+import 'package:mizan_alarood/features/library/ui/library_search_screen.dart';
+import 'package:mizan_alarood/features/library/ui/poem_screen.dart';
+import 'package:mizan_alarood/features/library/ui/sources_screen.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
 import 'package:mizan_alarood/features/settings/settings_screen.dart';
 
@@ -173,7 +178,7 @@ Future<void> expectAboveBottomBar(WidgetTester tester) async {
   expect(tester.getRect(surface), bar);
   expect(tester.widget<Material>(surface).color, AppPalette.light.surface);
   // What can be tapped on the bar is above the inset.
-  for (final index in [0, 1]) {
+  for (final index in [0, 1, 2]) {
     expect(
       tester.getRect(find.byKey(AppBottomBar.itemKey(index))).bottom,
       _limit,
@@ -184,6 +189,30 @@ Future<void> expectAboveBottomBar(WidgetTester tester) async {
     padding: AppSpacing.section,
     viewBottom: bar.top,
   );
+}
+
+/// A library screen above the bottom bar, scrolled to its end: [last]
+/// ends 24 above the bar, and nothing is under it.
+Future<void> expectEndAboveBar(WidgetTester tester, Finder last) async {
+  final bar = tester.getRect(find.byType(AppBottomBar));
+  expect(bar.height, AppSizes.bottomBar + _inset);
+  final vertical = find.byWidgetPredicate(
+    (w) =>
+        w is Scrollable &&
+        axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+  );
+  await tester.scrollUntilVisible(
+    last,
+    600,
+    scrollable: vertical.last,
+    maxScrolls: 400,
+  );
+  final position = tester.state<ScrollableState>(vertical.last).position;
+  position.jumpTo(position.maxScrollExtent);
+  await tester.pumpAndSettle();
+  final end = tester.getRect(last).bottom;
+  expect(end, lessThanOrEqualTo(bar.top - AppSpacing.section + 0.01));
+  expect(end, lessThanOrEqualTo(_limit));
 }
 
 void main() {
@@ -220,6 +249,93 @@ void main() {
       await expectAboveBottomBar(tester);
       // The page is in البحور: the bar covers the inset, its strip is empty.
       expect(tester.getSize(find.byKey(SystemInsetStrip.stripKey)).height, 0);
+    });
+  });
+
+  group('the library', () {
+    testWidgets('its home, above the bottom bar', (tester) async {
+      await start(tester);
+      containerOf(tester).read(routerProvider).go(AppRoutes.library);
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      await expectAboveBottomBar(tester);
+    });
+
+    testWidgets('a diwan: its last poem ends above the bar', (tester) async {
+      await start(tester);
+      containerOf(tester)
+          .read(routerProvider)
+          .go(AppRoutes.diwan('0001camribnkulthum'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DiwanScreen), findsOneWidget);
+      await expectEndAboveBar(tester, find.byKey(DiwanScreen.poemRow(1)));
+    });
+
+    testWidgets('a poem: its source ends above the bar', (tester) async {
+      await start(tester);
+      containerOf(tester)
+          .read(routerProvider)
+          .go(AppRoutes.poem('0354mutanabbi', azmPoem));
+      await tester.pumpAndSettle();
+      expect(find.byType(PoemScreen), findsOneWidget);
+      await expectEndAboveBar(tester, find.byKey(PoemScreen.sourceCard));
+    });
+
+    testWidgets('the search: its last line ends above the bar', (tester) async {
+      await start(tester);
+      containerOf(tester).read(routerProvider).go(AppRoutes.librarySearch);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(LibrarySearchScreen.field), 'العزائم');
+      await tester.pump(LibrarySearchScreen.pause);
+      await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await expectEndAboveBar(tester, find.byKey(LibrarySearchScreen.endLine));
+    });
+
+    testWidgets('a verse sheet keeps its last action above the inset', (
+      tester,
+    ) async {
+      await start(tester);
+      containerOf(tester)
+          .read(routerProvider)
+          .go(AppRoutes.poem('0354mutanabbi', azmPoem));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(PoemScreen.verseKey(azmVerses[0])));
+      await tester.pumpAndSettle();
+      final share = tester.getRect(find.byKey(VerseSheet.shareAction));
+      expect(share.bottom, lessThanOrEqualTo(_limit));
+    });
+
+    testWidgets('the commentary sheet keeps its buttons above the inset', (
+      tester,
+    ) async {
+      final files = testLibraryFiles();
+      installCommentary(files, mutanabbiCommentary, azmComments);
+      setScreen(tester, _size);
+      tester.view.padding = const FakeViewPadding(bottom: _inset);
+      tester.view.viewPadding = const FakeViewPadding(bottom: _inset);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      await pumpApp(tester, libraryFiles: files);
+      containerOf(tester)
+          .read(routerProvider)
+          .go(AppRoutes.poem('0354mutanabbi', azmPoem));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(PoemScreen.verseKey(azmVerses[0])));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(VerseSheet.commentaryAction));
+      await tester.pumpAndSettle();
+      final next = tester.getRect(find.byKey(CommentarySheet.nextButton));
+      expect(next.bottom, lessThanOrEqualTo(_limit - AppSpacing.x16 + 0.01));
+    });
+
+    testWidgets('المصادر والتراخيص fills the screen', (tester) async {
+      await start(tester);
+      containerOf(tester).read(routerProvider).push(AppRoutes.sources);
+      await tester.pumpAndSettle();
+      expect(find.byType(SourcesScreen), findsOneWidget);
+      await expectFullScreen(tester);
     });
   });
 

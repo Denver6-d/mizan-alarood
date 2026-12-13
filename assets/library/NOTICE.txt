@@ -1,0 +1,55 @@
+مكتبة الدواوين: نصوص الشعر وتراخيصها
+
+هذه التراخيص لنصوص المكتبة وحدها (فهرسها وحزم الدواوين وحزم الشروح)، ولا شأن لها برخصة شيفرة التطبيق.
+
+التطبيق مجاني: لا إعلانات فيه ولا يُباع فيه شيء، كما يشترط ترخيص نصوص OpenITI غير التجاري.
+
+الدواوين لشعراء تُوفّوا قبل سنة ١٩٠٠م، والشروح لشُرّاح تُوفّوا قبلها كذلك. أُخذت النصوص من المصدرين أدناه، وقُسّمت إلى قصائد وأبيات وأشطر (وفي الشروح: شرح كل بيت)، وحُذفت منها الحواشي التحريرية (أرقام الصفحات والأبيات، وعناوين البحور التي وضعها المحققون، والحواشي السفلية)، وحُذف المكرر بين المصدرين. الحروف والحركات كما في مصادرها، لم يُضف إليها شيء. وتذكر كل قصيدة مصدرها والصفحة أو الملف الذي أُخذت منه والمراجعة أو الإصدار.
+
+١. ويكي مصدر العربية (ar.wikisource.org)، بترخيص المشاع الإبداعي: نسب المصنَّف، المشاركة بالمثل ٤٫٠ (CC BY-SA 4.0). أصحاب كل صفحة هم المساهمون في تاريخها على ويكي مصدر. والنصوص بعد ما غُيّر فيها (كما سبق) بالترخيص نفسه.
+
+٢. OpenITI: مدوّنة مقروءة آلياً للنصوص الإسلامية، الإصدار 2025.1.9، للورنتس نيغست وماكسيم رومانوف وسارة بوين سافانت ومعصومة صيدي وبيتر فيركيندرن، زينودو ٢٠٢٥، doi:10.5281/zenodo.17767721، بترخيص المشاع الإبداعي: نسب المصنَّف، غير تجاري، المشاركة بالمثل ٤٫٠ (CC BY-NC-SA 4.0). لا يجيز هذا الترخيص الاستعمال التجاري لهذه النصوص. والنصوص بعد ما غُيّر فيها بالترخيص نفسه.
+
+الحزم التي لا تأتي مع التطبيق منشورة في github.com/Denver6-d/mizan-alarood-library مع ترخيص كل منها، والتطبيق لا يتصل بالإنترنت إلا لتنزيلها.
+
+──────────
+
+The poetry library: its texts and their licences
+
+These licences cover the texts of the library (the catalog, the diwan
+packs and the commentary packs) and nothing else. They are separate from
+the licence of the application's code.
+
+The application is free: it carries no advertising and sells nothing, as
+the non-commercial licence of the OpenITI texts below requires.
+
+The poems are by poets who died before 1900, and the commentaries by
+commentators who died before 1900. The texts were taken from the two
+sources below, parsed into poems, verses and halves (and, for the
+commentaries, the commentary of each verse), cleared of editorial matter
+(page markers, verse numbers, the editors' meter labels and footnotes), and
+duplicates across sources removed. Letters and marks are kept as the
+sources write them; nothing was added to them. Each poem in a diwan pack
+records its source, the page or file it comes from, and the revision or
+version taken; each commentary pack records the version it was read from.
+
+1. Arabic Wikisource (ويكي مصدر العربية), https://ar.wikisource.org
+   Licence: Creative Commons Attribution-ShareAlike 4.0 International
+   (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+   Attribution: the contributors of each page, listed in its history on
+   Wikisource; each poem names its page and the revision taken. The texts
+   as changed here (see above) are shared under the same licence.
+
+2. OpenITI: a Machine-Readable Corpus of Islamicate Texts, release
+   2025.1.9, by Lorenz Nigst, Maxim Romanov, Sarah Bowen Savant, Masoumeh
+   Seydi and Peter Verkinderen. Zenodo, 2025.
+   https://doi.org/10.5281/zenodo.17767721
+   Licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+   International (CC BY-NC-SA 4.0),
+   https://creativecommons.org/licenses/by-nc-sa/4.0/
+   This licence does not allow commercial use of these texts. Each poem
+   and commentary names the OpenITI text version it was taken from. The
+   texts as changed here (see above) are shared under the same licence.
+
+The packs that are not bundled with the application are published at
+https://github.com/Denver6-d/mizan-alarood-library, each with its licence.

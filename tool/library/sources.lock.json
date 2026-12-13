@@ -1,0 +1,1758 @@
+{
+ "openiti": {
+  "release": "v2025.1.9",
+  "versions": [
+   {
+    "versionUri": "0001AbuTalibCabdManaf.Diwan.JK007501-ara1",
+    "sha256": "2df033866558a24ae2217e5533ff74214b22494c59ab47aeda0140438471e5ed",
+    "path": "data/0001AbuTalibCabdManaf/0001AbuTalibCabdManaf.Diwan/0001AbuTalibCabdManaf.Diwan.JK007501-ara1"
+   },
+   {
+    "versionUri": "0001AwsIbnHajar.Diwan.JK007502-ara1",
+    "sha256": "50bb93f6cc78b88954f0bdace5426587463bcd004201b24308f59857dfa5dc8f",
+    "path": "data/0001AwsIbnHajar/0001AwsIbnHajar.Diwan/0001AwsIbnHajar.Diwan.JK007502-ara1"
+   },
+   {
+    "versionUri": "0001CalqamaFahl.Diwan.JK007522-ara1",
+    "sha256": "b1d51220eac6643e9d3188261e8cf26fdac41a8ee3ce8482ef99739f209f215c",
+    "path": "data/0001CalqamaFahl/0001CalqamaFahl.Diwan/0001CalqamaFahl.Diwan.JK007522-ara1"
+   },
+   {
+    "versionUri": "0001CamrIbnKulthum.Mucallaqa.ShamAY0038526-ara1",
+    "sha256": "dfa99b08a967954f32e8de5d7e1a3124e3cae1c07052ee40cb987791796ea6f3",
+    "path": "data/0001CamrIbnKulthum/0001CamrIbnKulthum.Mucallaqa/0001CamrIbnKulthum.Mucallaqa.ShamAY0038526-ara1"
+   },
+   {
+    "versionUri": "0001CamrIbnMalik.Diwan.JK007525-ara1",
+    "sha256": "9460a32f143e00b2c7ee37bc162682b19d3bc4488c558ac6ee6b4b629c5335cf",
+    "path": "data/0001CamrIbnMalik/0001CamrIbnMalik.Diwan/0001CamrIbnMalik.Diwan.JK007525-ara1"
+   },
+   {
+    "versionUri": "0001CamrIbnQumaya.Diwan.JK007523-ara1",
+    "sha256": "5ad6b8144dddbb858ad88d26ab0320a78498eaa09aeaaa62e8a7be1c4d99f9b1",
+    "path": "data/0001CamrIbnQumaya/0001CamrIbnQumaya.Diwan/0001CamrIbnQumaya.Diwan.JK007523-ara1"
+   },
+   {
+    "versionUri": "0001CantaraIbnShaddad.Diwan.JK007526-ara1",
+    "sha256": "9ccb17e720229ba44978d50250804bab33a2514784d6fbc0aa7df6617140aae8",
+    "path": "data/0001CantaraIbnShaddad/0001CantaraIbnShaddad.Diwan/0001CantaraIbnShaddad.Diwan.JK007526-ara1"
+   },
+   {
+    "versionUri": "0001CantaraIbnShaddad.Mucallaqa.ShamAY0038527-ara1",
+    "sha256": "e346bde4145972d7ef243777cf6a02ced4ec96e0ddf402d5ad7f21b6d029eb38",
+    "path": "data/0001CantaraIbnShaddad/0001CantaraIbnShaddad.Mucallaqa/0001CantaraIbnShaddad.Mucallaqa.ShamAY0038527-ara1"
+   },
+   {
+    "versionUri": "0001CurwaIbnWard.Diwan.JK007521-ara1",
+    "sha256": "4f3cab4a6059f229da032cfe8869efae90c521a5412dfaf6c6654c7ee2400762",
+    "path": "data/0001CurwaIbnWard/0001CurwaIbnWard.Diwan/0001CurwaIbnWard.Diwan.JK007521-ara1"
+   },
+   {
+    "versionUri": "0001HajibIbnMudallil.Diwan.JK007515-ara1",
+    "sha256": "c171a940f31ce66c8ddf30b7b51bcfe71cef84c0bcb4cf3480113751774d3305",
+    "path": "data/0001HajibIbnMudallil/0001HajibIbnMudallil.Diwan/0001HajibIbnMudallil.Diwan.JK007515-ara1"
+   },
+   {
+    "versionUri": "0001HarithIbnHilliza.Diwan.JK007505-ara1",
+    "sha256": "929f39187406be946b484522b9d99f6669729e7bab38d547cac18ac1ad950d74",
+    "path": "data/0001HarithIbnHilliza/0001HarithIbnHilliza.Diwan/0001HarithIbnHilliza.Diwan.JK007505-ara1"
+   },
+   {
+    "versionUri": "0001HarithIbnHilliza.Mucallaqa.ShamAY0038524-ara1",
+    "sha256": "fc768c309172d63e5c9d7d6d136b79cd7a82ed0d114429eeeb0f4ced52f2b8e1",
+    "path": "data/0001HarithIbnHilliza/0001HarithIbnHilliza.Mucallaqa/0001HarithIbnHilliza.Mucallaqa.ShamAY0038524-ara1"
+   },
+   {
+    "versionUri": "0001HatimTai.Diwan.JK007514-ara1",
+    "sha256": "35b7af350dcfa1a97cfc8134b00468c1463383d3c898b46529a014b46df40f87",
+    "path": "data/0001HatimTai/0001HatimTai.Diwan/0001HatimTai.Diwan.JK007514-ara1"
+   },
+   {
+    "versionUri": "0001ImruQaysIbnHujr.Diwan.JK007512-ara1",
+    "sha256": "7236a43a2309e92f556f6347d3b2279100eab606405563b2f07e9c54d1bd04d7",
+    "path": "data/0001ImruQaysIbnHujr/0001ImruQaysIbnHujr.Diwan/0001ImruQaysIbnHujr.Diwan.JK007512-ara1"
+   },
+   {
+    "versionUri": "0001LaqitIbnYacmur.Diwan.JK007528-ara1",
+    "sha256": "e8b1d48c3e09ccf5f2c180161083dc3fa627fb360b487c4d86409bcbb18f669f",
+    "path": "data/0001LaqitIbnYacmur/0001LaqitIbnYacmur.Diwan/0001LaqitIbnYacmur.Diwan.JK007528-ara1"
+   },
+   {
+    "versionUri": "0001MuhalhilIbnRabica.Diwan.JK007529-ara1",
+    "sha256": "5117cb62da1ff6eb7d2157001dd1b06af80c37cf0036bdf8e915cd182fc6cba3",
+    "path": "data/0001MuhalhilIbnRabica/0001MuhalhilIbnRabica.Diwan/0001MuhalhilIbnRabica.Diwan.JK007529-ara1"
+   },
+   {
+    "versionUri": "0001MuthaqqibCabdi.Diwan.JK007510-ara1",
+    "sha256": "68c8d44640da350076be2fde70128130eb56b2d7fc90bab3f8fcdee95bc75865",
+    "path": "data/0001MuthaqqibCabdi/0001MuthaqqibCabdi.Diwan/0001MuthaqqibCabdi.Diwan.JK007510-ara1"
+   },
+   {
+    "versionUri": "0001NabighaDhubyani.Diwan.JK007511-ara1",
+    "sha256": "8c3ddf06368369be35d619d9d11b4a56d16e620171bf8953666d824f04535445",
+    "path": "data/0001NabighaDhubyani/0001NabighaDhubyani.Diwan/0001NabighaDhubyani.Diwan.JK007511-ara1"
+   },
+   {
+    "versionUri": "0001QaysIbnKhatim.Diwan.JK007527-ara1",
+    "sha256": "5282f6feb803e56f83eaf81268b989dc301ae6e9cfdef7fc0b5feb7e66d27183",
+    "path": "data/0001QaysIbnKhatim/0001QaysIbnKhatim.Diwan/0001QaysIbnKhatim.Diwan.JK007527-ara1"
+   },
+   {
+    "versionUri": "0001SalamaIbnJandal.Diwan.JK007517-ara1",
+    "sha256": "6021a855aed24283a57ccd5938cf3f4aa2cab8e20890e7c075b0b90aaa75995d",
+    "path": "data/0001SalamaIbnJandal/0001SalamaIbnJandal.Diwan/0001SalamaIbnJandal.Diwan.JK007517-ara1"
+   },
+   {
+    "versionUri": "0001SamawalIbnCadiya.Diwan.JK007508-ara1",
+    "sha256": "bbaaeea8f44b789ac5e244421ca6a26b0437ea1355beafd426081170d002944b",
+    "path": "data/0001SamawalIbnCadiya/0001SamawalIbnCadiya.Diwan/0001SamawalIbnCadiya.Diwan.JK007508-ara1"
+   },
+   {
+    "versionUri": "0001Shanfara.Diwan.ShamAY0037893-ara1",
+    "sha256": "15b8e1f679b852003ac7b84dd073eef4572bae8bd5203d27dc61fab89c27a57f",
+    "path": "data/0001Shanfara/0001Shanfara.Diwan/0001Shanfara.Diwan.ShamAY0037893-ara1"
+   },
+   {
+    "versionUri": "0001SulaykIbnSulaka.Diwan.JK007507-ara1",
+    "sha256": "73e13d7e8a4ba25f1c35a16935f33c4f1f4ef71ec2a85da2d1fad7d00ec63df2",
+    "path": "data/0001SulaykIbnSulaka/0001SulaykIbnSulaka.Diwan/0001SulaykIbnSulaka.Diwan.JK007507-ara1"
+   },
+   {
+    "versionUri": "0001TaabbataSharran.Diwan.JK007513-ara1",
+    "sha256": "3abf2d824269c6c779b28d29377765f2ec8617e93db014461f7af23550cd979e",
+    "path": "data/0001TaabbataSharran/0001TaabbataSharran.Diwan/0001TaabbataSharran.Diwan.JK007513-ara1"
+   },
+   {
+    "versionUri": "0001TarafaIbnCabd.Diwan.Shamela0036422-ara1",
+    "sha256": "cd70aeaa719fb539d88d95bf5fa3e6215348ff7e2c3a493863461fd3bb332b72",
+    "path": "data/0001TarafaIbnCabd/0001TarafaIbnCabd.Diwan/0001TarafaIbnCabd.Diwan.Shamela0036422-ara1"
+   },
+   {
+    "versionUri": "0001TufaylGhanawi.Diwan.JK007519-ara1",
+    "sha256": "da5866b958ddd19f73e9cbcd369c810af8f7cc15555babfa29b1b554e4ad4518",
+    "path": "data/0001TufaylGhanawi/0001TufaylGhanawi.Diwan/0001TufaylGhanawi.Diwan.JK007519-ara1"
+   },
+   {
+    "versionUri": "0001ZuhayrIbnAbiSulma.Diwan.JK007516-ara1",
+    "sha256": "fd85ac078ca57ecd83eeb288e94be54dc80b56bf01a4e151ad904e6a170ccf6f",
+    "path": "data/0001ZuhayrIbnAbiSulma/0001ZuhayrIbnAbiSulma.Diwan/0001ZuhayrIbnAbiSulma.Diwan.JK007516-ara1"
+   },
+   {
+    "versionUri": "0001ZuhayrIbnAbiSulma.Mucallaqa.ShamAY0038525-ara1",
+    "sha256": "397565373becc238b8254c90d8c7a573fc8349165823decfc55395db465a1a4f",
+    "path": "data/0001ZuhayrIbnAbiSulma/0001ZuhayrIbnAbiSulma.Mucallaqa/0001ZuhayrIbnAbiSulma.Mucallaqa.ShamAY0038525-ara1"
+   },
+   {
+    "versionUri": "0005Hadira.Diwan.JK007504-ara1",
+    "sha256": "ad4200cec54b014bf87cec6fefb1f8b14961d8ea6a227a318a42cd794676a738",
+    "path": "data/0005Hadira/0005Hadira.Diwan/0005Hadira.Diwan.JK007504-ara1"
+   },
+   {
+    "versionUri": "0007MaymunIbnQaysAcsha.Diwan.JK007503-ara1",
+    "sha256": "9c16c59dcd1d3733207c06890b859141de2a79dbc987e3b5e9c3f33b1a0947ca",
+    "path": "data/0007MaymunIbnQaysAcsha/0007MaymunIbnQaysAcsha.Diwan/0007MaymunIbnQaysAcsha.Diwan.JK007503-ara1.completed"
+   },
+   {
+    "versionUri": "0011CamirIbnTufayl.Diwan.Sham19Y0149871-ara1",
+    "sha256": "18ef2b9aad623fc4f8718f793f070b42dc2916520e19e51f6112aac1005a6ee5",
+    "path": "data/0011CamirIbnTufayl/0011CamirIbnTufayl.Diwan/0011CamirIbnTufayl.Diwan.Sham19Y0149871-ara1"
+   },
+   {
+    "versionUri": "0021CamrZubaydi.Diwan.JK007536-ara1",
+    "sha256": "76f6e869c8cf4c644aa933878687f10b036be30cdeeb939b347811053f07f3eb",
+    "path": "data/0021CamrZubaydi/0021CamrZubaydi.Diwan/0021CamrZubaydi.Diwan.JK007536-ara1"
+   },
+   {
+    "versionUri": "0022ShammakhIbnDirar.Diwan.JK007533-ara1",
+    "sha256": "5b8e7bafe023f35b11f1e98b0630239fdbeada3d7d791664812b551ff12385ed",
+    "path": "data/0022ShammakhIbnDirar/0022ShammakhIbnDirar.Diwan/0022ShammakhIbnDirar.Diwan.JK007533-ara1"
+   },
+   {
+    "versionUri": "0024TumadirBinCamrKhansa.Diwan.JK007532-ara1",
+    "sha256": "7e88188991f8468e5047da9f3db49f28dcfd257deb98ce51b100baec2f11d664",
+    "path": "data/0024TumadirBinCamrKhansa/0024TumadirBinCamrKhansa.Diwan/0024TumadirBinCamrKhansa.Diwan.JK007532-ara1"
+   },
+   {
+    "versionUri": "0026KacbIbnZuhayr.Diwan.JK007537-ara1",
+    "sha256": "1b4bb80f759c6c2d343e78fb378d34f9d4a5a862e1427bf0ce80e4c5deafd9a4",
+    "path": "data/0026KacbIbnZuhayr/0026KacbIbnZuhayr.Diwan/0026KacbIbnZuhayr.Diwan.JK007537-ara1"
+   },
+   {
+    "versionUri": "0030CurwaIbnHizam.Diwan.JK007555-ara1",
+    "sha256": "1db6410466ba1fdd60c1d47d682888a5afefeece45abdf0c3ff9907d23aa1981",
+    "path": "data/0030CurwaIbnHizam/0030CurwaIbnHizam.Diwan/0030CurwaIbnHizam.Diwan.JK007555-ara1"
+   },
+   {
+    "versionUri": "0037IbnMuqbil.Diwan.JK007530-ara1",
+    "sha256": "68a677b796d8398b1e525cc28319a13a326ec34f0f83e2973b74b12d8076d436",
+    "path": "data/0037IbnMuqbil/0037IbnMuqbil.Diwan/0037IbnMuqbil.Diwan.JK007530-ara1"
+   },
+   {
+    "versionUri": "0040CaliIbnAbiTalib.Diwan.JK007540-ara1",
+    "sha256": "85f5eaae67406bd07021cf6609cd18c45af411e26f73d0fa2f8088cf3dd22b68",
+    "path": "data/0040CaliIbnAbiTalib/0040CaliIbnAbiTalib.Diwan/0040CaliIbnAbiTalib.Diwan.JK007540-ara1"
+   },
+   {
+    "versionUri": "0041LabidIbnRabica.Diwan.JK007538-ara2",
+    "sha256": "03d0e3d0a860450880ead729f07c927637d12363f953b84795b283d6a1aeffc1",
+    "path": "data/0041LabidIbnRabica/0041LabidIbnRabica.Diwan/0041LabidIbnRabica.Diwan.JK007538-ara2"
+   },
+   {
+    "versionUri": "0041LabidIbnRabica.Mucallaqa.ShamAY0038523-ara1",
+    "sha256": "f9070d4394ca537934ce63ecd8dd349f27aea69891fa5dbc7482ba07aed82aa4",
+    "path": "data/0041LabidIbnRabica/0041LabidIbnRabica.Mucallaqa/0041LabidIbnRabica.Mucallaqa.ShamAY0038523-ara1"
+   },
+   {
+    "versionUri": "0045JarwalIbnAwsHutaya.Diwan.JK007531-ara1",
+    "sha256": "c78ba4a061a6bd88645580cafb51918821d623167b3812fed358eb8511852d5f",
+    "path": "data/0045JarwalIbnAwsHutaya/0045JarwalIbnAwsHutaya.Diwan/0045JarwalIbnAwsHutaya.Diwan.JK007531-ara1"
+   },
+   {
+    "versionUri": "0050KhirniqBintBadr.Diwan.JK007506-ara1",
+    "sha256": "2d62edc7368323bd481ffb93f27323c94b3487d9d0d14467fa864667c0118562",
+    "path": "data/0050KhirniqBintBadr/0050KhirniqBintBadr.Diwan/0050KhirniqBintBadr.Diwan.JK007506-ara1"
+   },
+   {
+    "versionUri": "0054HassanIbnThabit.Diwan.JK007534-ara1",
+    "sha256": "5911a22a59ada5f8ce89a02dd6d8416d74dbbcdd191ce6952905d2d331f28039",
+    "path": "data/0054HassanIbnThabit/0054HassanIbnThabit.Diwan/0054HassanIbnThabit.Diwan.JK007534-ara1"
+   },
+   {
+    "versionUri": "0060MucawiyaIbnAbiSufyan.Diwan.JK007541-ara1",
+    "sha256": "fb062ef692cea69f1b502d16b2fcebea89631bd04bdaf8a531842a8ab95db073",
+    "path": "data/0060MucawiyaIbnAbiSufyan/0060MucawiyaIbnAbiSufyan.Diwan/0060MucawiyaIbnAbiSufyan.Diwan.JK007541-ara1"
+   },
+   {
+    "versionUri": "0060SuwaydIbnAbiKahil.Diwan.Sham19Y0149485-ara1",
+    "sha256": "7161611e393ee6af30c20ecc01d1b228ea7441f3ac9e72f0f11a964497265aa2",
+    "path": "data/0060SuwaydIbnAbiKahil/0060SuwaydIbnAbiKahil.Diwan/0060SuwaydIbnAbiKahil.Diwan.Sham19Y0149485-ara1"
+   },
+   {
+    "versionUri": "0063AbuDihbilJumahi.Diwan.Sham19Y0149016-ara1",
+    "sha256": "9602db8c68de3ef377833be288e37afce9d8900f7b5d38cfd9816a3bb51764e2",
+    "path": "data/0063AbuDihbilJumahi/0063AbuDihbilJumahi.Diwan/0063AbuDihbilJumahi.Diwan.Sham19Y0149016-ara1"
+   },
+   {
+    "versionUri": "0068QaysIbnDharihLubna.Diwan.JK007557-ara1",
+    "sha256": "da9f852edecc25e9435eb6a2be4e399daba538e43f7a91f9ce2d6f8b9fb272d2",
+    "path": "data/0068QaysIbnDharihLubna/0068QaysIbnDharihLubna.Diwan/0068QaysIbnDharihLubna.Diwan.JK007557-ara1"
+   },
+   {
+    "versionUri": "0068QaysMajnunLayla.Diwan.JK007560-ara1",
+    "sha256": "a5012069395a6057696907811f6e3c791cb986f2ee818da8d228e21bdc24c5e3",
+    "path": "data/0068QaysMajnunLayla/0068QaysMajnunLayla.Diwan/0068QaysMajnunLayla.Diwan.JK007560-ara1"
+   },
+   {
+    "versionUri": "0080LaylaAkhyaliyya.Diwan.Sham19Y0149874-ara1",
+    "sha256": "20f72360515c4b51eda2e157f268ebb1f60333593d6c649915a48d6bcef38189",
+    "path": "data/0080LaylaAkhyaliyya/0080LaylaAkhyaliyya.Diwan/0080LaylaAkhyaliyya.Diwan.Sham19Y0149874-ara1"
+   },
+   {
+    "versionUri": "0080UqayshirAsadi.Diwan.JK007539-ara1",
+    "sha256": "47ac6fdd6d202d4e6a58cf46259deab644573e11001bed6da18c1c572165d5d5",
+    "path": "data/0080UqayshirAsadi/0080UqayshirAsadi.Diwan/0080UqayshirAsadi.Diwan.JK007539-ara1"
+   },
+   {
+    "versionUri": "0082JamilButhayna.Diwan.JK007550-ara1",
+    "sha256": "ebc5ae20f31516e9a8a6b4250cf440eecc153ef4a42c5f51cbffde1a55e99eec",
+    "path": "data/0082JamilButhayna/0082JamilButhayna.Diwan/0082JamilButhayna.Diwan.JK007550-ara1"
+   },
+   {
+    "versionUri": "0090AkhtalShacir.Diwan.JK007544-ara1",
+    "sha256": "9d79be0df9cdf30124632fb4c498a64008319ac598e567e0eb3af538060c9794",
+    "path": "data/0090AkhtalShacir/0090AkhtalShacir.Diwan/0090AkhtalShacir.Diwan.JK007544-ara1"
+   },
+   {
+    "versionUri": "0090RaciNumayriShacir.Diwan.JK007545-ara1",
+    "sha256": "8e51f023d8310abf7644e3b757eb2de959917fbdd2172b04ac2005fa36e6e5c6",
+    "path": "data/0090RaciNumayriShacir/0090RaciNumayriShacir.Diwan/0090RaciNumayriShacir.Diwan.JK007545-ara1"
+   },
+   {
+    "versionUri": "0090WaddahYaman.Diwan.JK007562-ara1",
+    "sha256": "69ba8565ebeef508f10db12885691dffc6259c8b010361f80acc51b531cc6f2c",
+    "path": "data/0090WaddahYaman/0090WaddahYaman.Diwan/0090WaddahYaman.Diwan.JK007562-ara1"
+   },
+   {
+    "versionUri": "0093IbnAbiRabica.Diwan.JK007556-ara1",
+    "sha256": "3a54e2514617ec17c573cbe852a9baa307ed035a7e389f1f5230c77d807a7089",
+    "path": "data/0093IbnAbiRabica/0093IbnAbiRabica.Diwan/0093IbnAbiRabica.Diwan.JK007556-ara1"
+   },
+   {
+    "versionUri": "0095CadiIbnRiqac.Diwan.JK007553-ara1",
+    "sha256": "2ae1044b9abb6d1d7cd06ac3325abac74967b5bae8b1e327d0b81e1a34c65138",
+    "path": "data/0095CadiIbnRiqac/0095CadiIbnRiqac.Diwan/0095CadiIbnRiqac.Diwan.JK007553-ara1"
+   },
+   {
+    "versionUri": "0105AhwasAnsari.Diwan.JK007543-ara1",
+    "sha256": "53ab824f77bb5ed9140d478a6931d89c3db3c8bfa2256b2ef7f33d087de762e5",
+    "path": "data/0105AhwasAnsari/0105AhwasAnsari.Diwan/0105AhwasAnsari.Diwan.JK007543-ara1"
+   },
+   {
+    "versionUri": "0105KuthayyirCazza.Diwan.JK007558-ara1",
+    "sha256": "951a1ed85c7d1955f8f8a6325e72c674f4c15b63023b704a53ece4560737f69a",
+    "path": "data/0105KuthayyirCazza/0105KuthayyirCazza.Diwan/0105KuthayyirCazza.Diwan.JK007558-ara1"
+   },
+   {
+    "versionUri": "0110Farazdaq.Diwan.JK007547-ara1",
+    "sha256": "c1f613de821998e6c492e93e8c07fa4744011106bec96ac7685f0003221b982a",
+    "path": "data/0110Farazdaq/0110Farazdaq.Diwan/0110Farazdaq.Diwan.JK007547-ara1"
+   },
+   {
+    "versionUri": "0110JarirShacir.Diwan.JK007549-ara1",
+    "sha256": "92a624f094c5dd14f2a84c0416e4398b4a4aa94ebda85909b5ff7d14a3030c34",
+    "path": "data/0110JarirShacir/0110JarirShacir.Diwan/0110JarirShacir.Diwan.JK007549-ara1"
+   },
+   {
+    "versionUri": "0117DhuRumma.Diwan.JK007551-ara1",
+    "sha256": "62d780aadc50aefb58262a5971509be3bf011429da259cd7539f0a3bb54615b9",
+    "path": "data/0117DhuRumma/0117DhuRumma.Diwan/0117DhuRumma.Diwan.JK007551-ara1"
+   },
+   {
+    "versionUri": "0125NabighaShaybani.Diwan.JK007548-ara1",
+    "sha256": "f2025978dacfa226aed92e2c7f7cf33b046f97a4c888c2dc2874d0e5d52955e7",
+    "path": "data/0125NabighaShaybani/0125NabighaShaybani.Diwan/0125NabighaShaybani.Diwan.JK007548-ara1"
+   },
+   {
+    "versionUri": "0125Tirimmah.Diwan.JK007546-ara1",
+    "sha256": "a53d404cec92eb67d7fe55cb43a22a1aee16ebd1ff49acc43a95c7a1e5dc7926",
+    "path": "data/0125Tirimmah/0125Tirimmah.Diwan/0125Tirimmah.Diwan.JK007546-ara1"
+   },
+   {
+    "versionUri": "0130CurwaIbnUdhayna.Diwan.JK007554-ara1",
+    "sha256": "fa556bb8fac08d1c5320275ef712e3c3ead898851af6657bbf03c1abc84cc32a",
+    "path": "data/0130CurwaIbnUdhayna/0130CurwaIbnUdhayna.Diwan/0130CurwaIbnUdhayna.Diwan.JK007554-ara1"
+   },
+   {
+    "versionUri": "0130IbnBashirKhariji.Diwan.JK007627-ara1",
+    "sha256": "4fbaee77abd5d46d55f0ca100bede749c5006c7857bb4ed291216548fcc780fe",
+    "path": "data/0130IbnBashirKhariji/0130IbnBashirKhariji.Diwan/0130IbnBashirKhariji.Diwan.JK007627-ara1"
+   },
+   {
+    "versionUri": "0167BashsharIbnBurdShacir.Diwan.JK007613-ara1",
+    "sha256": "71b86e2930457ebf090484ad0a2e3a48729859018c5ac087231e8f73ffc45de8",
+    "path": "data/0167BashsharIbnBurdShacir/0167BashsharIbnBurdShacir.Diwan/0167BashsharIbnBurdShacir.Diwan.JK007613-ara1"
+   },
+   {
+    "versionUri": "0173SayyidHimyari.Diwan.ShamAY0037888-ara1",
+    "sha256": "44c499860634896ad4b15ac94bace3bcd88078162deb5f78d029a8e4ee538227",
+    "path": "data/0173SayyidHimyari/0173SayyidHimyari.Diwan/0173SayyidHimyari.Diwan.ShamAY0037888-ara1"
+   },
+   {
+    "versionUri": "0180AbuShamaqmaq.Diwan.JK007542-ara1",
+    "sha256": "211afef8c29fa94af095f632e5873a3bb38db324e5c80ae64708fb24f18fdc05",
+    "path": "data/0180AbuShamaqmaq/0180AbuShamaqmaq.Diwan/0180AbuShamaqmaq.Diwan.JK007542-ara1"
+   },
+   {
+    "versionUri": "0181IbnMubarak.Diwan.JK007552-ara1",
+    "sha256": "582baca31dad590840a602381ac137abd890f0c079efaf724c35cc8bf6b8958a",
+    "path": "data/0181IbnMubarak/0181IbnMubarak.Diwan/0181IbnMubarak.Diwan.JK007552-ara1"
+   },
+   {
+    "versionUri": "0182MarwanIbnAbiHafsa.Diwan.JK007561-ara1",
+    "sha256": "6ed3799e9b382f649a23a299b8dc14244b72770855b652323308b18ec56defd3",
+    "path": "data/0182MarwanIbnAbiHafsa/0182MarwanIbnAbiHafsa.Diwan/0182MarwanIbnAbiHafsa.Diwan.JK007561-ara1"
+   },
+   {
+    "versionUri": "0183AbuHayyaNumayri.Shicr.Sham19Y0148540-ara1",
+    "sha256": "dea83288053e3e7cb4713c687d8e1f79a78ef61e919d0946ce103577bbecf459",
+    "path": "data/0183AbuHayyaNumayri/0183AbuHayyaNumayri.Shicr/0183AbuHayyaNumayri.Shicr.Sham19Y0148540-ara1"
+   },
+   {
+    "versionUri": "0192IbnAhnaf.Diwan.JK007582-ara1",
+    "sha256": "39934d5dad84f77aa9dadccf1bb6eedb6e6a5973ad7d6953ff9c6a0e97c649a3",
+    "path": "data/0192IbnAhnaf/0192IbnAhnaf.Diwan/0192IbnAhnaf.Diwan.JK007582-ara1"
+   },
+   {
+    "versionUri": "0198AbuNuwasShacir.Diwan.JK007604-ara1",
+    "sha256": "ce91e0afb12b7d5ddc7920d28766b044b469f493b9930cb7ae219dfe49f759c6",
+    "path": "data/0198AbuNuwasShacir/0198AbuNuwasShacir.Diwan/0198AbuNuwasShacir.Diwan.JK007604-ara1"
+   },
+   {
+    "versionUri": "0198RabicaRaqqi.Diwan.JK007617-ara1",
+    "sha256": "03bb0597e11a3abb3d306fea8646b32b35101704d123ca68c95f40f3c9356c60",
+    "path": "data/0198RabicaRaqqi/0198RabicaRaqqi.Diwan/0198RabicaRaqqi.Diwan.JK007617-ara1"
+   },
+   {
+    "versionUri": "0200AbuShis.Diwan.JK007578-ara1",
+    "sha256": "8c6cf7e839714be29b87fb73d6909cc438b78d56e091139d1f11b8c881c5c91a",
+    "path": "data/0200AbuShis/0200AbuShis.Diwan/0200AbuShis.Diwan.JK007578-ara1"
+   },
+   {
+    "versionUri": "0204Shafici.Diwan.JK007599-ara1",
+    "sha256": "16e770cadf321fff958c138a77de5eede8f2df107c14c810928c5e8acfc2159e",
+    "path": "data/0204Shafici/0204Shafici.Diwan/0204Shafici.Diwan.JK007599-ara1"
+   },
+   {
+    "versionUri": "0210CulayyaBintMahdi.Diwan.JK007624-ara1",
+    "sha256": "15961fc9ce27bf25edb7f0434b5a55ab66a03dbd27e00b49de0358060fd46279",
+    "path": "data/0210CulayyaBintMahdi/0210CulayyaBintMahdi.Diwan/0210CulayyaBintMahdi.Diwan.JK007624-ara1"
+   },
+   {
+    "versionUri": "0211AbuCatahiya.Diwan.JK007579-ara1",
+    "sha256": "80fab03a9ac8f26555995be2a898e5c4a281707051fb28a2e8bb8e2e1eca28d1",
+    "path": "data/0211AbuCatahiya/0211AbuCatahiya.Diwan/0211AbuCatahiya.Diwan.JK007579-ara1"
+   },
+   {
+    "versionUri": "0213IbnJabalaShacir.Diwan.JK007622-ara1",
+    "sha256": "64ca7ef010f05037cc39aaca9802e7fe97181c284d00c9c8e4bcd065b3deca6f",
+    "path": "data/0213IbnJabalaShacir/0213IbnJabalaShacir.Diwan/0213IbnJabalaShacir.Diwan.JK007622-ara1"
+   },
+   {
+    "versionUri": "0215IbnHazimBahili.Diwan.JK007628-ara1",
+    "sha256": "3908c048bfc18d09b67b6f73c7fe905f4ae284bc5216844235153ba4e366d8f1",
+    "path": "data/0215IbnHazimBahili/0215IbnHazimBahili.Diwan/0215IbnHazimBahili.Diwan.JK007628-ara1"
+   },
+   {
+    "versionUri": "0231AbuTamam.Diwan.JK007583-ara1",
+    "sha256": "d71b0703c445d68f20d051732047fb125578863c6dc2007a4d23c1fabafea9fe",
+    "path": "data/0231AbuTamam/0231AbuTamam.Diwan/0231AbuTamam.Diwan.JK007583-ara1"
+   },
+   {
+    "versionUri": "0235DikJinn.Diwan.JK007616-ara1",
+    "sha256": "2f23efe1f5ac07047332f7c9a5e2c8d35446ca0c8d9127987bee22de27402015",
+    "path": "data/0235DikJinn/0235DikJinn.Diwan/0235DikJinn.Diwan.JK007616-ara1"
+   },
+   {
+    "versionUri": "0239CumaraIbnCaqil.Diwan.Sham19Y0149872-ara1",
+    "sha256": "f9d34e7908c6628072725314f89fda63c431762b071b0e5e0749f28edc7cbd88",
+    "path": "data/0239CumaraIbnCaqil/0239CumaraIbnCaqil.Diwan/0239CumaraIbnCaqil.Diwan.Sham19Y0149872-ara1"
+   },
+   {
+    "versionUri": "0240CabdSamadIbnMucadhdhal.Diwan.JK007619-ara1",
+    "sha256": "dc20a6155c53eeb8547faaa94fafb6119541ed69f36dc7d251d0ee0446a4069d",
+    "path": "data/0240CabdSamadIbnMucadhdhal/0240CabdSamadIbnMucadhdhal.Diwan/0240CabdSamadIbnMucadhdhal.Diwan.JK007619-ara1"
+   },
+   {
+    "versionUri": "0246DicbilKhuzaci.Diwan.JK007615-ara1",
+    "sha256": "9947b44b1b6944efec135730d1edd65c2c7868be9d1b1fa5d02dcc698557da1b",
+    "path": "data/0246DicbilKhuzaci/0246DicbilKhuzaci.Diwan/0246DicbilKhuzaci.Diwan.JK007615-ara1"
+   },
+   {
+    "versionUri": "0275Sukkari.DiwanAbiAswadDuali.Sham19Y0148539-ara1",
+    "sha256": "00c55b12994e22255d12d71ed29c0aa9e3634eae3663ae69f0edfb72009ff0d9",
+    "path": "data/0275Sukkari/0275Sukkari.DiwanAbiAswadDuali/0275Sukkari.DiwanAbiAswadDuali.Sham19Y0148539-ara1"
+   },
+   {
+    "versionUri": "0283IbnRumi.Diwan.JK007589-ara1",
+    "sha256": "466e360ca01767360ad6448b59efa8617bca2d2f2593429ca73b2b488833e23b",
+    "path": "data/0283IbnRumi/0283IbnRumi.Diwan/0283IbnRumi.Diwan.JK007589-ara1"
+   },
+   {
+    "versionUri": "0284Buhturi.Diwan.JK007601-ara1",
+    "sha256": "b5cf326aee4881f929628968b73eb3e112bd42bf7b73dc8222329fd7ab81bcaa",
+    "path": "data/0284Buhturi/0284Buhturi.Diwan/0284Buhturi.Diwan.JK007601-ara1"
+   },
+   {
+    "versionUri": "0296IbnMuctazz.Diwan.JK007592-ara1",
+    "sha256": "a6a14e6d0ce4ef5e489543355bfe0b36dc6046d3d2fc1fa56ea5f5beb9bfcf64",
+    "path": "data/0296IbnMuctazz/0296IbnMuctazz.Diwan/0296IbnMuctazz.Diwan.JK007592-ara1.completed"
+   },
+   {
+    "versionUri": "0321IbnDuraydAzdi.Diwan.JK007595-ara1",
+    "sha256": "e3e921ebb307f0f96690b03d386f19694919b3b3913ad5a841565c443308e83f",
+    "path": "data/0321IbnDuraydAzdi/0321IbnDuraydAzdi.Diwan/0321IbnDuraydAzdi.Diwan.JK007595-ara1"
+   },
+   {
+    "versionUri": "0328IbnCabdRabbih.Diwan.JK007571-ara1",
+    "sha256": "7af54b2d1723835ad38e0d3b69788382d105aeb17c65d6a5ffeee356a8c6f7c6",
+    "path": "data/0328IbnCabdRabbih/0328IbnCabdRabbih.Diwan/0328IbnCabdRabbih.Diwan.JK007571-ara1.completed"
+   },
+   {
+    "versionUri": "0354Mutanabbi.Diwan.JK007610-ara1",
+    "sha256": "1f4c2d4230d874d64e160f047bb517504cc3b5dfd29ac2dc558bfebbeec09e07",
+    "path": "data/0354Mutanabbi/0354Mutanabbi.Diwan/0354Mutanabbi.Diwan.JK007610-ara1.completed"
+   },
+   {
+    "versionUri": "0357AbuFirasHamdani.Diwan.JK007584-ara1",
+    "sha256": "eeba4d7abd4568a2cf97cf216c5d862288d3049532b2f73d887fbea4d15e46b3",
+    "path": "data/0357AbuFirasHamdani/0357AbuFirasHamdani.Diwan/0357AbuFirasHamdani.Diwan.JK007584-ara1"
+   },
+   {
+    "versionUri": "0360KushajimShacir.Diwan.JK007626-ara1",
+    "sha256": "a02f29cb5c9561020843dc8a2dc59deb59cd45532567dd57eee797d9bf7a2f8f",
+    "path": "data/0360KushajimShacir/0360KushajimShacir.Diwan/0360KushajimShacir.Diwan.JK007626-ara1"
+   },
+   {
+    "versionUri": "0362IbnHaniAndalusi.Diwan.JK007572-ara1",
+    "sha256": "433b9dddf780e3f1ea6ca7eada0f645ff9a23a0c7954b33161bc9c6571c07f9d",
+    "path": "data/0362IbnHaniAndalusi/0362IbnHaniAndalusi.Diwan/0362IbnHaniAndalusi.Diwan.JK007572-ara1.completed"
+   },
+   {
+    "versionUri": "0362SariRaffa.Diwan.JK007606-ara1",
+    "sha256": "81a475e568b9ec6cffb578cce19e764fce0089e50d3690df11457f870e0a61ce",
+    "path": "data/0362SariRaffa/0362SariRaffa.Diwan/0362SariRaffa.Diwan.JK007606-ara1"
+   },
+   {
+    "versionUri": "0380Khalidiyyan.Diwan.ShamAY0037826-ara1",
+    "sha256": "4a8e7e07e121cd68adf20dc30ffa766a01914c636d8a4b284144b8bf372a4be2",
+    "path": "data/0380Khalidiyyan/0380Khalidiyyan.Diwan/0380Khalidiyyan.Diwan.ShamAY0037826-ara1"
+   },
+   {
+    "versionUri": "0385WaWaDimashqi.Diwan.JK007611-ara1",
+    "sha256": "5bfcbef3c6bf41da3ba60da00318de27978023e07c7bbef88db835622194552f",
+    "path": "data/0385WaWaDimashqi/0385WaWaDimashqi.Diwan/0385WaWaDimashqi.Diwan.JK007611-ara1"
+   },
+   {
+    "versionUri": "0398BadicZamanHamadhani.Diwan.JK007612-ara1",
+    "sha256": "4f7d25752b2064af7bacd08518080dc455b44a0b238697d6870e4df93fac28bb",
+    "path": "data/0398BadicZamanHamadhani/0398BadicZamanHamadhani.Diwan/0398BadicZamanHamadhani.Diwan.JK007612-ara1"
+   },
+   {
+    "versionUri": "0400IbnMuhammadBusti.QasidatCunwanHukm.Shamela0006873-ara1",
+    "sha256": "4ee4700e80a503dbbbcb76f5fcef768a5f8af483358141381659d0c748a06c72",
+    "path": "data/0400IbnMuhammadBusti/0400IbnMuhammadBusti.QasidatCunwanHukm/0400IbnMuhammadBusti.QasidatCunwanHukm.Shamela0006873-ara1"
+   },
+   {
+    "versionUri": "0406SharifRadi.Diwan.Masaha003399Vols-ara1",
+    "sha256": "7acf9d87271f1e876385e8db9dd168a58e707fde684a7e9510dce3482ef10500",
+    "path": "data/0406SharifRadi/0406SharifRadi.Diwan/0406SharifRadi.Diwan.Masaha003399Vols-ara1"
+   },
+   {
+    "versionUri": "0416CaliIbnMuhammadTihami.Diwan.JK007623-ara1",
+    "sha256": "efd432ab62c97ddd21dc9423b4c86eca84f41fa09f55de487fbd87db1ff25235",
+    "path": "data/0416CaliIbnMuhammadTihami/0416CaliIbnMuhammadTihami.Diwan/0416CaliIbnMuhammadTihami.Diwan.JK007623-ara1"
+   },
+   {
+    "versionUri": "0421IbnDarrajQastali.Diwan.JK007566-ara1",
+    "sha256": "a0a82c8383e844c47e5f58e71866723aedf7a3535e2f5f25465544d237d2105e",
+    "path": "data/0421IbnDarrajQastali/0421IbnDarrajQastali.Diwan/0421IbnDarrajQastali.Diwan.JK007566-ara1"
+   },
+   {
+    "versionUri": "0426IbnShuhaydAshjaci.Diwan.ShamAY0037873-ara1",
+    "sha256": "989029b50552d98c99225838a3029786720d3ac59adf619da7a4c4832c3de064",
+    "path": "data/0426IbnShuhaydAshjaci/0426IbnShuhaydAshjaci.Diwan/0426IbnShuhaydAshjaci.Diwan.ShamAY0037873-ara1"
+   },
+   {
+    "versionUri": "0428MihyarDaylami.Diwan.JK007630-ara1",
+    "sha256": "e67fcd39307db101a4bd69b74d8c1fa551d9a465009caab5796cd029af8b0de9",
+    "path": "data/0428MihyarDaylami/0428MihyarDaylami.Diwan/0428MihyarDaylami.Diwan.JK007630-ara1"
+   },
+   {
+    "versionUri": "0429AbuMansurThacalibi.Diwan.JK007585-ara1",
+    "sha256": "0342cace0858fc1760ac09e25949efefe1b950e0f5dbe10a75d44124b248bdd2",
+    "path": "data/0429AbuMansurThacalibi/0429AbuMansurThacalibi.Diwan/0429AbuMansurThacalibi.Diwan.JK007585-ara1.completed"
+   },
+   {
+    "versionUri": "0436AbuFadlMikali.Diwan.JK007581-ara1",
+    "sha256": "11f335d5d42dc2b29cd9917056da61d5b78b4fb2446c2634818bb4f27fced93e",
+    "path": "data/0436AbuFadlMikali/0436AbuFadlMikali.Diwan/0436AbuFadlMikali.Diwan.JK007581-ara1"
+   },
+   {
+    "versionUri": "0436SharifMurtada.Diwan.ShamAY0037891-ara1",
+    "sha256": "97dd45c31f38cec9f70c364583d425ad981cb4b6196e860b1f398ca301c4f6e5",
+    "path": "data/0436SharifMurtada/0436SharifMurtada.Diwan/0436SharifMurtada.Diwan.ShamAY0037891-ara1"
+   },
+   {
+    "versionUri": "0449AbuCalaMacarri.Diwan.JK007580-ara1",
+    "sha256": "94d9bfa749f6aebd06be7bc3b47a207579fd2146acd19aed7a23dff9a7c6fbf3",
+    "path": "data/0449AbuCalaMacarri/0449AbuCalaMacarri.Diwan/0449AbuCalaMacarri.Diwan.JK007580-ara1"
+   },
+   {
+    "versionUri": "0457IbnAbiHasina.Diwan.Sham19Y0148536-ara1",
+    "sha256": "d470ed773532e503653a062db47396ff0e0bd3301e9469802fc6f5345105e2f8",
+    "path": "data/0457IbnAbiHasina/0457IbnAbiHasina.Diwan/0457IbnAbiHasina.Diwan.Sham19Y0148536-ara1"
+   },
+   {
+    "versionUri": "0460AbuIshaqIlbiri.Diwan.Shamela0006869-ara1",
+    "sha256": "63e10a0ab5aaf2158132c22738eff9c2062eddd8228ff7fd3cb9828e21cfe344",
+    "path": "data/0460AbuIshaqIlbiri/0460AbuIshaqIlbiri.Diwan/0460AbuIshaqIlbiri.Diwan.Shamela0006869-ara1"
+   },
+   {
+    "versionUri": "0463IbnRashiqQayrawani.Diwan.JK007596-ara1",
+    "sha256": "635629a52309ecb4c1ab406d484a6196782d434db7216e9a013eba0ec797b552",
+    "path": "data/0463IbnRashiqQayrawani/0463IbnRashiqQayrawani.Diwan/0463IbnRashiqQayrawani.Diwan.JK007596-ara1"
+   },
+   {
+    "versionUri": "0463IbnZaydun.Diwan.JK007568-ara1",
+    "sha256": "7e8513724cf8fc82db8319a36af83e2bc1a5eef3d092bf7947e740f6b1a72756",
+    "path": "data/0463IbnZaydun/0463IbnZaydun.Diwan/0463IbnZaydun.Diwan.JK007568-ara1"
+   },
+   {
+    "versionUri": "0466IbnSinanKhafaji.Diwan.JK007620-ara1",
+    "sha256": "cbcb643ed13d39892335c4d18a14d11afe73459cbcf882f0b4b016389ef310b7",
+    "path": "data/0466IbnSinanKhafaji/0466IbnSinanKhafaji.Diwan/0466IbnSinanKhafaji.Diwan.JK007620-ara1"
+   },
+   {
+    "versionUri": "0467IbnHasanBakharzi.Diwan.JK007600-ara1",
+    "sha256": "1712acbff942d77934028620cae03df174b9f285f4090493db9912f5d07372eb",
+    "path": "data/0467IbnHasanBakharzi/0467IbnHasanBakharzi.Diwan/0467IbnHasanBakharzi.Diwan.JK007600-ara1"
+   },
+   {
+    "versionUri": "0473IbnHayyus.Diwan.JK007594-ara1",
+    "sha256": "fbd17bb59c84dc08d1ea55ac08c2b4f3a2dc74847a438c66961b2ef65498ebfb",
+    "path": "data/0473IbnHayyus/0473IbnHayyus.Diwan/0473IbnHayyus.Diwan.JK007594-ara1"
+   },
+   {
+    "versionUri": "0480IbnHaddadQaysi.Diwan.JK007573-ara1",
+    "sha256": "aa1e9c261cd788a422e32a78d6b79a25fb87fbcb8ec3f37c37433cc0909aeea8",
+    "path": "data/0480IbnHaddadQaysi/0480IbnHaddadQaysi.Diwan/0480IbnHaddadQaysi.Diwan.JK007573-ara1"
+   },
+   {
+    "versionUri": "0507AbiwardiShacir.Diwan.JK007598-ara1",
+    "sha256": "48939575481a15f13d44548b247996992186c3ef70954ab85f9b60283d6bd79d",
+    "path": "data/0507AbiwardiShacir/0507AbiwardiShacir.Diwan/0507AbiwardiShacir.Diwan.JK007598-ara1"
+   },
+   {
+    "versionUri": "0517IbnKhayyatShacir.Diwan.Sham19Y0148537-ara1",
+    "sha256": "86a0f598dea077691f5411631e9c723e80a2c7f3119cd61015af294e9f868e99",
+    "path": "data/0517IbnKhayyatShacir/0517IbnKhayyatShacir.Diwan/0517IbnKhayyatShacir.Diwan.Sham19Y0148537-ara1"
+   },
+   {
+    "versionUri": "0527IbnHamdis.Diwan.JK007576-ara1",
+    "sha256": "4ef239468e991ba61cdc7b65e4f1facf9df73c8c4a1b0a4e7639781f712e8982",
+    "path": "data/0527IbnHamdis/0527IbnHamdis.Diwan/0527IbnHamdis.Diwan.JK007576-ara1"
+   },
+   {
+    "versionUri": "0528HakamIbnAbiSalt.Diwan.ShamAY0037851-ara1",
+    "sha256": "21fc865a8137036cb2f099e90e371e1d601e9b8c359922e30087818cfa2e549a",
+    "path": "data/0528HakamIbnAbiSalt/0528HakamIbnAbiSalt.Diwan/0528HakamIbnAbiSalt.Diwan.ShamAY0037851-ara1"
+   },
+   {
+    "versionUri": "0528IbnZaqqaqBalansi.Diwan.JK007564-ara1",
+    "sha256": "d33c4eca0f149baefe9a3d33c358a3f3e982a3d903309d2c173f7975934e03b2",
+    "path": "data/0528IbnZaqqaqBalansi/0528IbnZaqqaqBalansi.Diwan/0528IbnZaqqaqBalansi.Diwan.JK007564-ara1"
+   },
+   {
+    "versionUri": "0533IbnKhafajaShacir.Diwan.JK007565-ara1",
+    "sha256": "3a4caaf4e986f8cd312248d262d4957fd0b62519fd7220c2598dc00cc9bb983f",
+    "path": "data/0533IbnKhafajaShacir/0533IbnKhafajaShacir.Diwan/0533IbnKhafajaShacir.Diwan.JK007565-ara1"
+   },
+   {
+    "versionUri": "0548IbnQaysaraniShacir.Diwan.JK007591-ara1",
+    "sha256": "e2e37da8f007bde8cef608e657deaf7250e27d3eaa67c04ea499a85301622c34",
+    "path": "data/0548IbnQaysaraniShacir/0548IbnQaysaraniShacir.Diwan/0548IbnQaysaraniShacir.Diwan.JK007591-ara1"
+   },
+   {
+    "versionUri": "0567CarqalaKalbi.Diwan.JK007621-ara1",
+    "sha256": "ff0ba70b2571c7ceaf1e4fb9c95273787f679e959859823fe3d13fe6fcc32af9",
+    "path": "data/0567CarqalaKalbi/0567CarqalaKalbi.Diwan/0567CarqalaKalbi.Diwan.JK007621-ara1"
+   },
+   {
+    "versionUri": "0572RusafiBalansi.Diwan.JK007575-ara1",
+    "sha256": "fdef1ff3a58f457d7b99310500a7ecf9dc60802cdfb22c41cbb0c4de15e699b9",
+    "path": "data/0572RusafiBalansi/0572RusafiBalansi.Diwan/0572RusafiBalansi.Diwan.JK007575-ara1"
+   },
+   {
+    "versionUri": "0583SibtIbnTacawidhiShacir.Diwan.JK007618-ara1",
+    "sha256": "cb3da0b93b1b9e4bdef177d568a6aec2ce45704951fd01a1fe67e2353069d034",
+    "path": "data/0583SibtIbnTacawidhiShacir/0583SibtIbnTacawidhiShacir.Diwan/0583SibtIbnTacawidhiShacir.Diwan.JK007618-ara1"
+   },
+   {
+    "versionUri": "0584IbnMunqidhShayzari.Diwan.ShamAY0037915-ara1",
+    "sha256": "67e5f66da30bf947bdcc5e0d99de0348349e9222b456c7a5b5282e58952beb1c",
+    "path": "data/0584IbnMunqidhShayzari/0584IbnMunqidhShayzari.Diwan/0584IbnMunqidhShayzari.Diwan.ShamAY0037915-ara1"
+   },
+   {
+    "versionUri": "0597CimadDinKatibIsfahani.Diwan.JK007625-ara1",
+    "sha256": "824bbe4e6d995e442669d344ce1cb5b754e844d57d1b1a82868f0c149bacb299",
+    "path": "data/0597CimadDinKatibIsfahani/0597CimadDinKatibIsfahani.Diwan/0597CimadDinKatibIsfahani.Diwan.JK007625-ara1"
+   },
+   {
+    "versionUri": "0619IbnNabih.Diwan.ShamAY0037842-ara1",
+    "sha256": "430388a7b141b028efa74c368d06d6c50c9c2934f7468f6916340c1bda61e6e4",
+    "path": "data/0619IbnNabih/0619IbnNabih.Diwan/0619IbnNabih.Diwan.ShamAY0037842-ara1"
+   },
+   {
+    "versionUri": "0630IbnCunayn.Diwan.ShamAY0037875-ara1",
+    "sha256": "0925c96a6db5e02c5ccc7e9e4c84c4f152e0d3e241df1cd6c95494a305fe62fe",
+    "path": "data/0630IbnCunayn/0630IbnCunayn.Diwan/0630IbnCunayn.Diwan.ShamAY0037875-ara1"
+   },
+   {
+    "versionUri": "0632SharafDinIbnFarid.Diwan.JK007590-ara1",
+    "sha256": "aae983217cb2d7a1e45bd1778679b405e364cbe1c157146e815b76e8896446d5",
+    "path": "data/0632SharafDinIbnFarid/0632SharafDinIbnFarid.Diwan/0632SharafDinIbnFarid.Diwan.JK007590-ara1"
+   },
+   {
+    "versionUri": "0638IbnCarabi.Diwan.JK007629-ara1",
+    "sha256": "fcb20c14fb511fa73cdf1ea2b960217baca39cdd0f426081bf6996a0baa5f376",
+    "path": "data/0638IbnCarabi/0638IbnCarabi.Diwan/0638IbnCarabi.Diwan.JK007629-ara1"
+   },
+   {
+    "versionUri": "0649IbnSahlAndalusi.Diwan.JK007569-ara1",
+    "sha256": "9034ba2618bb1782b19babb5604a709c3ff1795651714adb210654d6d229dc7c",
+    "path": "data/0649IbnSahlAndalusi/0649IbnSahlAndalusi.Diwan/0649IbnSahlAndalusi.Diwan.JK007569-ara1"
+   },
+   {
+    "versionUri": "0656BahaDinZuhayr.Diwan.ShamAY0037942-ara1",
+    "sha256": "03533454b99a0d1a61d19891c4cb7de18300d8b7a2aa79a6ece6be41c48738b3",
+    "path": "data/0656BahaDinZuhayr/0656BahaDinZuhayr.Diwan/0656BahaDinZuhayr.Diwan.ShamAY0037942-ara1"
+   },
+   {
+    "versionUri": "0688ShabZarif.Diwan.JK007607-ara1",
+    "sha256": "96032d0e54aec5e5211d2d2474a7f9e9d10e284fceea113ee0a2ee9c47b93c35",
+    "path": "data/0688ShabZarif/0688ShabZarif.Diwan/0688ShabZarif.Diwan.JK007607-ara1"
+   },
+   {
+    "versionUri": "0696SharafDinBusiri.Diwan.JK007603-ara1",
+    "sha256": "1b802786d5aeb1f6a7d314d96655c6a432c83844ce339f462a77541b3e5db0b9",
+    "path": "data/0696SharafDinBusiri/0696SharafDinBusiri.Diwan/0696SharafDinBusiri.Diwan.JK007603-ara1"
+   },
+   {
+    "versionUri": "0750SafiDinHilli.Diwan.JK007639-ara1",
+    "sha256": "2f95c0b7412d58c5e6aa50b57f639756f1fb64061e28ecfa6734caa910d07559",
+    "path": "data/0750SafiDinHilli/0750SafiDinHilli.Diwan/0750SafiDinHilli.Diwan.JK007639-ara1"
+   },
+   {
+    "versionUri": "0768IbnNubataShacir.Diwan.JK007636-ara1",
+    "sha256": "10ac9268370aa1cae45cd12e513e7b64e590cf4559ddd854f62e1283d1fed601",
+    "path": "data/0768IbnNubataShacir/0768IbnNubataShacir.Diwan/0768IbnNubataShacir.Diwan.JK007636-ara1"
+   },
+   {
+    "versionUri": "0776LisanDinIbnKhatib.Diwan.JK007577-ara1",
+    "sha256": "79736421247192c53febc764a0480b5d998292e47704e379a2764a6187f16a2e",
+    "path": "data/0776LisanDinIbnKhatib/0776LisanDinIbnKhatib.Diwan/0776LisanDinIbnKhatib.Diwan.JK007577-ara1"
+   },
+   {
+    "versionUri": "0795IbnZumruq.Diwan.JK007567-ara1",
+    "sha256": "78e856e2bb6e308fb083587f68a3d15e94790cc050f742027551b207bf0926c1",
+    "path": "data/0795IbnZumruq/0795IbnZumruq.Diwan/0795IbnZumruq.Diwan.JK007567-ara1"
+   },
+   {
+    "versionUri": "0830BuraciYamaniShacir.Diwan.JK007602-ara1",
+    "sha256": "e89709ef98b14c5af9be255c53fe1a1b9a7de09ca19cf980c9d7b31fc4f0848e",
+    "path": "data/0830BuraciYamaniShacir/0830BuraciYamaniShacir.Diwan/0830BuraciYamaniShacir.Diwan.JK007602-ara1"
+   },
+   {
+    "versionUri": "1079HabalShacir.Diwan.JK007637-ara1",
+    "sha256": "7f16415efbca1ca397e0db686fc545d49324322fb717d66f33616b9b8fea4564",
+    "path": "data/1079HabalShacir/1079HabalShacir.Diwan/1079HabalShacir.Diwan.JK007637-ara1"
+   },
+   {
+    "versionUri": "1087IbnMactuqShacir.Diwan.JK007634-ara1",
+    "sha256": "a8bdf9f48aac68c50768e46f8c0d3958f02ae943cee6ba1359f3d2a8e42ed74b",
+    "path": "data/1087IbnMactuqShacir/1087IbnMactuqShacir.Diwan/1087IbnMactuqShacir.Diwan.JK007634-ara1"
+   },
+   {
+    "versionUri": "1119IbnMacsum.Diwan.JK007635-ara1",
+    "sha256": "ddd8552a10e735dad6ca92f8180c46b23b256b461718e84a8e484c4850e29821",
+    "path": "data/1119IbnMacsum/1119IbnMacsum.Diwan/1119IbnMacsum.Diwan.JK007635-ara1"
+   },
+   {
+    "versionUri": "1143CabdGhaniNabulusi.Diwan.JK007641-ara1",
+    "sha256": "72cb2e85bbbed744b397ca1a171dc9b35c9514560542863cd7041f5702511a17",
+    "path": "data/1143CabdGhaniNabulusi/1143CabdGhaniNabulusi.Diwan/1143CabdGhaniNabulusi.Diwan.JK007641-ara1"
+   },
+   {
+    "versionUri": "1264CaliNabhaniTanufi.Diwan.ShamIbadiyya0000654-ara1",
+    "sha256": "d58c20b2a62da91b37318a56711cb9709f569ac9bf7bed1a2da53da3f76b043d",
+    "path": "data/1264CaliNabhaniTanufi/1264CaliNabhaniTanufi.Diwan/1264CaliNabhaniTanufi.Diwan.ShamIbadiyya0000654-ara1"
+   },
+   {
+    "versionUri": "1285IbnMushrifShacir.Diwan.JK007633-ara1",
+    "sha256": "82371534d9b429e7fa1764cde5fa469b07d3823e3476ef759842051d3a585d0e",
+    "path": "data/1285IbnMushrifShacir/1285IbnMushrifShacir.Diwan/1285IbnMushrifShacir.Diwan.JK007633-ara1"
+   },
+   {
+    "versionUri": "1290CabdGhaffarAkhras.Diwan.JK007640-ara1",
+    "sha256": "dc6a6a3ee0509b76678d35eb46bcc1ca9c0a039a5daae62509d1c864da4e903a",
+    "path": "data/1290CabdGhaffarAkhras/1290CabdGhaffarAkhras.Diwan/1290CabdGhaffarAkhras.Diwan.JK007640-ara1"
+   },
+   {
+    "versionUri": "1304HaydarIbnSulaymanHilli.Diwan.JK007638-ara1",
+    "sha256": "3f6b656f51b183769dd2e6c7b7e118df9a07a83c41f1235f7a150dcd76585488",
+    "path": "data/1304HaydarIbnSulaymanHilli/1304HaydarIbnSulaymanHilli.Diwan/1304HaydarIbnSulaymanHilli.Diwan.JK007638-ara1"
+   }
+  ],
+  "commentaries": [
+   {
+    "versionUri": "0328AbuBakrIbnAnbari.SharhQasaidSabc.Sham19Y0124335-ara1",
+    "sha256": "2cecd4794cf43e6c43d06b24b52c35105c310a361608db06e269797d13356839",
+    "path": "data/0328AbuBakrIbnAnbari/0328AbuBakrIbnAnbari.SharhQasaidSabc/0328AbuBakrIbnAnbari.SharhQasaidSabc.Sham19Y0124335-ara1"
+   },
+   {
+    "versionUri": "0380IbnCabdRahmanIsbahani.Wadih.Shamela0000779-ara1",
+    "sha256": "6b0808466b0ab26380b07351109bae294eb8d08f240fc89b853fe35cea16869b",
+    "path": "data/0380IbnCabdRahmanIsbahani/0380IbnCabdRahmanIsbahani.Wadih/0380IbnCabdRahmanIsbahani.Wadih.Shamela0000779-ara1"
+   },
+   {
+    "versionUri": "0441IbnIflili.SharhShicrMutanabbi.Shamela0037065-ara1",
+    "sha256": "b90969393685454cdbdac7416ac631d5def5fb9fa2fcc48c1149785a90aa92cd",
+    "path": "data/0441IbnIflili/0441IbnIflili.SharhShicrMutanabbi/0441IbnIflili.SharhShicrMutanabbi.Shamela0037065-ara1"
+   },
+   {
+    "versionUri": "0449AbuCalaMacarri.MucjizAhmad.Shamela0000753-ara1",
+    "sha256": "28d18bef00b6928706864f52cc8783ed5a0c371da5b6651718b1ac2eda78f27e",
+    "path": "data/0449AbuCalaMacarri/0449AbuCalaMacarri.MucjizAhmad/0449AbuCalaMacarri.MucjizAhmad.Shamela0000753-ara1"
+   },
+   {
+    "versionUri": "0458IbnSidaMursi.SharhMushkil.Shamela0000775-ara1",
+    "sha256": "ee781588386d97d94ecc78e0dfa242a941a9959263c6eacd54666c21fa0bee5a",
+    "path": "data/0458IbnSidaMursi/0458IbnSidaMursi.SharhMushkil/0458IbnSidaMursi.SharhMushkil.Shamela0000775-ara1"
+   },
+   {
+    "versionUri": "0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi.Shamela0000754-ara1",
+    "sha256": "4d92c13db1926e02b22c657b91c607a9e47d27705b544f8a41c72175d37e6295",
+    "path": "data/0468IbnAhmadWahidiNaysaburi/0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi/0468IbnAhmadWahidiNaysaburi.SharhDiwanMutanabbi.Shamela0000754-ara1"
+   },
+   {
+    "versionUri": "0486IbnAhmadZuzani.SharhMucallaqat.Shamela0011253-ara1",
+    "sha256": "5405086e3448b49ccfe2f8d73479a5ef7bad7ac20bc3656f0ba224ae06469329",
+    "path": "data/0486IbnAhmadZuzani/0486IbnAhmadZuzani.SharhMucallaqat/0486IbnAhmadZuzani.SharhMucallaqat.Shamela0011253-ara1"
+   },
+   {
+    "versionUri": "0492AbuMurshidMacarri.TafsirAbyat.Shamela0000780-ara1",
+    "sha256": "c128a47bf93302933fa3551ebe87f467b0d762ec4c55f24fb9b0f7c0321688b0",
+    "path": "data/0492AbuMurshidMacarri/0492AbuMurshidMacarri.TafsirAbyat/0492AbuMurshidMacarri.TafsirAbyat.Shamela0000780-ara1"
+   },
+   {
+    "versionUri": "0502IbnCaliTabriziShaybani.SharhQasaid.Shamela0037488-ara1",
+    "sha256": "4c79fd2b84af472a6ec457cc52ae2395cc53ec0ef75e13d14a164d5112759866",
+    "path": "data/0502IbnCaliTabriziShaybani/0502IbnCaliTabriziShaybani.SharhQasaid/0502IbnCaliTabriziShaybani.SharhQasaid.Shamela0037488-ara1"
+   }
+  ]
+ },
+ "wikisource": {
+  "pages": [
+   {
+    "title": "أأزمعت من آل ليلى ابتكارا",
+    "revid": 436544
+   },
+   {
+    "title": "أعيني هلا تبكيان على صخر",
+    "revid": 438805
+   },
+   {
+    "title": "أغالب فيك الشوق والشوق أغلب",
+    "revid": 478345
+   },
+   {
+    "title": "ألا من لهم آخر الليل منصب",
+    "revid": 436398
+   },
+   {
+    "title": "إذا كان يومي ليس يوما لقهوة",
+    "revid": 600300
+   },
+   {
+    "title": "إن الخليط أجد البين فانفرقا",
+    "revid": 436833
+   },
+   {
+    "title": "الحافظو عورة العشيرة لا",
+    "revid": 437454
+   },
+   {
+    "title": "القصيدة الحميرية",
+    "revid": 622074
+   },
+   {
+    "title": "ان بان خبني بلقياكم فلى زمن",
+    "revid": 463585
+   },
+   {
+    "title": "باتت سعاد وأمسى حبلها رابا",
+    "revid": 436257
+   },
+   {
+    "title": "باتوا على قلل الأجبال تحرسهم",
+    "revid": 478710
+   },
+   {
+    "title": "جمعت همي عليا",
+    "revid": 470745
+   },
+   {
+    "title": "دعي اللوم أو بيني كشق صديع",
+    "revid": 437553
+   },
+   {
+    "title": "ديوان الخنساء (مطبعة التقدم، 1930)",
+    "revid": 517255
+   },
+   {
+    "title": "ديوان حاتم الطائي",
+    "revid": 194406
+   },
+   {
+    "title": "ديوان شاعر الوطن الكبير- الفترة الثالثة",
+    "revid": 602777
+   },
+   {
+    "title": "سلي الرماح العوالي",
+    "revid": 435312
+   },
+   {
+    "title": "شعر المعتمد بن عباد",
+    "revid": 128506
+   },
+   {
+    "title": "طرق الخيال ولا كليلة مدلج",
+    "revid": 437582
+   },
+   {
+    "title": "طوى شجنا في الصبر فالدمع ناشره",
+    "revid": 600301
+   },
+   {
+    "title": "غشيت لليلى بليل خدورا",
+    "revid": 436618
+   },
+   {
+    "title": "كفى حزنا بالهائم الصب أن يرى",
+    "revid": 477950
+   },
+   {
+    "title": "لامية أبي طالب",
+    "revid": 598813
+   },
+   {
+    "title": "لخولة أطلال ببرقة ثهمد (معلقة)",
+    "revid": 437036
+   },
+   {
+    "title": "ليس الغريب",
+    "revid": 432692
+   },
+   {
+    "title": "ما تعيف اليوم في الطير الروح",
+    "revid": 436689
+   },
+   {
+    "title": "ما من عدو ويرى معنا بساحته",
+    "revid": 441171
+   },
+   {
+    "title": "نأتك أمامة إلا سؤالا",
+    "revid": 436886
+   },
+   {
+    "title": "نأتك أمامة إلا سؤالا 2",
+    "revid": 436887
+   },
+   {
+    "title": "هل تعرف الدار بسفح الشرببه",
+    "revid": 437169
+   },
+   {
+    "title": "وليسَ بنافعٍ ذا البخلِ مالٌ",
+    "revid": 437637
+   },
+   {
+    "title": "وليلة رائقة البهاء",
+    "revid": 492690
+   }
+  ],
+  "books": [
+   {
+    "index": "فهرس:ديوان الخنساء (مطبعة التقدم، 1930).pdf",
+    "pages": [
+     {
+      "page": 1,
+      "revid": 412257
+     },
+     {
+      "page": 2,
+      "revid": 412256
+     },
+     {
+      "page": 3,
+      "revid": 376498
+     },
+     {
+      "page": 4,
+      "revid": 376499
+     },
+     {
+      "page": 5,
+      "revid": 412246
+     },
+     {
+      "page": 6,
+      "revid": 412247
+     },
+     {
+      "page": 7,
+      "revid": 562516
+     },
+     {
+      "page": 8,
+      "revid": 531613
+     },
+     {
+      "page": 9,
+      "revid": 478145
+     },
+     {
+      "page": 10,
+      "revid": 517221
+     },
+     {
+      "page": 11,
+      "revid": 573197
+     },
+     {
+      "page": 12,
+      "revid": 574482
+     },
+     {
+      "page": 13,
+      "revid": 478150
+     },
+     {
+      "page": 14,
+      "revid": 574678
+     },
+     {
+      "page": 15,
+      "revid": 566068
+     },
+     {
+      "page": 16,
+      "revid": 574509
+     },
+     {
+      "page": 17,
+      "revid": 571703
+     },
+     {
+      "page": 18,
+      "revid": 377359
+     },
+     {
+      "page": 19,
+      "revid": 568267
+     },
+     {
+      "page": 20,
+      "revid": 577146
+     },
+     {
+      "page": 21,
+      "revid": 577147
+     },
+     {
+      "page": 22,
+      "revid": 568045
+     },
+     {
+      "page": 23,
+      "revid": 575228
+     },
+     {
+      "page": 24,
+      "revid": 576009
+     },
+     {
+      "page": 25,
+      "revid": 574483
+     },
+     {
+      "page": 26,
+      "revid": 571661
+     },
+     {
+      "page": 27,
+      "revid": 572744
+     },
+     {
+      "page": 28,
+      "revid": 571453
+     },
+     {
+      "page": 29,
+      "revid": 573110
+     },
+     {
+      "page": 30,
+      "revid": 564394
+     },
+     {
+      "page": 31,
+      "revid": 574878
+     },
+     {
+      "page": 32,
+      "revid": 571123
+     },
+     {
+      "page": 33,
+      "revid": 572859
+     },
+     {
+      "page": 34,
+      "revid": 569790
+     },
+     {
+      "page": 35,
+      "revid": 569392
+     },
+     {
+      "page": 36,
+      "revid": 568714
+     },
+     {
+      "page": 37,
+      "revid": 569169
+     },
+     {
+      "page": 38,
+      "revid": 572303
+     },
+     {
+      "page": 39,
+      "revid": 575054
+     },
+     {
+      "page": 40,
+      "revid": 574302
+     },
+     {
+      "page": 41,
+      "revid": 574709
+     },
+     {
+      "page": 42,
+      "revid": 576670
+     },
+     {
+      "page": 43,
+      "revid": 574074
+     },
+     {
+      "page": 44,
+      "revid": 377385
+     },
+     {
+      "page": 45,
+      "revid": 377386
+     },
+     {
+      "page": 46,
+      "revid": 575035
+     },
+     {
+      "page": 47,
+      "revid": 377388
+     },
+     {
+      "page": 48,
+      "revid": 377389
+     },
+     {
+      "page": 49,
+      "revid": 377390
+     },
+     {
+      "page": 50,
+      "revid": 377391
+     },
+     {
+      "page": 51,
+      "revid": 377392
+     },
+     {
+      "page": 52,
+      "revid": 377393
+     },
+     {
+      "page": 53,
+      "revid": 377394
+     },
+     {
+      "page": 54,
+      "revid": 568898
+     },
+     {
+      "page": 55,
+      "revid": 377395
+     },
+     {
+      "page": 56,
+      "revid": 575754
+     },
+     {
+      "page": 57,
+      "revid": 574608
+     },
+     {
+      "page": 58,
+      "revid": 577148
+     },
+     {
+      "page": 59,
+      "revid": 569276
+     },
+     {
+      "page": 60,
+      "revid": 377408
+     },
+     {
+      "page": 61,
+      "revid": 577149
+     },
+     {
+      "page": 62,
+      "revid": 573106
+     },
+     {
+      "page": 63,
+      "revid": 568527
+     },
+     {
+      "page": 64,
+      "revid": 377411
+     },
+     {
+      "page": 65,
+      "revid": 567270
+     },
+     {
+      "page": 66,
+      "revid": 577150
+     },
+     {
+      "page": 67,
+      "revid": 571025
+     },
+     {
+      "page": 68,
+      "revid": 377417
+     },
+     {
+      "page": 69,
+      "revid": 377418
+     },
+     {
+      "page": 70,
+      "revid": 571720
+     },
+     {
+      "page": 71,
+      "revid": 377413
+     },
+     {
+      "page": 72,
+      "revid": 377414
+     },
+     {
+      "page": 73,
+      "revid": 377415
+     },
+     {
+      "page": 74,
+      "revid": 575588
+     },
+     {
+      "page": 75,
+      "revid": 573684
+     },
+     {
+      "page": 76,
+      "revid": 576553
+     },
+     {
+      "page": 77,
+      "revid": 377446
+     },
+     {
+      "page": 78,
+      "revid": 377421
+     },
+     {
+      "page": 79,
+      "revid": 377422
+     },
+     {
+      "page": 80,
+      "revid": 571597
+     },
+     {
+      "page": 81,
+      "revid": 565489
+     },
+     {
+      "page": 82,
+      "revid": 377424
+     },
+     {
+      "page": 83,
+      "revid": 577151
+     },
+     {
+      "page": 84,
+      "revid": 572340
+     },
+     {
+      "page": 85,
+      "revid": 570377
+     },
+     {
+      "page": 86,
+      "revid": 572711
+     },
+     {
+      "page": 87,
+      "revid": 572018
+     },
+     {
+      "page": 88,
+      "revid": 377451
+     },
+     {
+      "page": 89,
+      "revid": 377427
+     },
+     {
+      "page": 90,
+      "revid": 377428
+     },
+     {
+      "page": 91,
+      "revid": 569781
+     },
+     {
+      "page": 92,
+      "revid": 377429
+     },
+     {
+      "page": 93,
+      "revid": 575699
+     },
+     {
+      "page": 94,
+      "revid": 569967
+     },
+     {
+      "page": 95,
+      "revid": 377431
+     },
+     {
+      "page": 96,
+      "revid": 377432
+     },
+     {
+      "page": 97,
+      "revid": 377454
+     },
+     {
+      "page": 98,
+      "revid": 377455
+     },
+     {
+      "page": 99,
+      "revid": 377433
+     },
+     {
+      "page": 100,
+      "revid": 377434
+     },
+     {
+      "page": 101,
+      "revid": 572821
+     },
+     {
+      "page": 102,
+      "revid": 569453
+     },
+     {
+      "page": 103,
+      "revid": 377436
+     },
+     {
+      "page": 104,
+      "revid": 573257
+     },
+     {
+      "page": 105,
+      "revid": 563933
+     },
+     {
+      "page": 106,
+      "revid": 565635
+     },
+     {
+      "page": 107,
+      "revid": 568277
+     },
+     {
+      "page": 108,
+      "revid": 573657
+     },
+     {
+      "page": 109,
+      "revid": 577145
+     },
+     {
+      "page": 110,
+      "revid": 573261
+     },
+     {
+      "page": 111,
+      "revid": 569965
+     },
+     {
+      "page": 112,
+      "revid": 573449
+     },
+     {
+      "page": 113,
+      "revid": 576389
+     },
+     {
+      "page": 114,
+      "revid": 564755
+     },
+     {
+      "page": 115,
+      "revid": 574767
+     },
+     {
+      "page": 116,
+      "revid": 574075
+     },
+     {
+      "page": 117,
+      "revid": 377404
+     },
+     {
+      "page": 118,
+      "revid": 377403
+     },
+     {
+      "page": 119,
+      "revid": 377402
+     },
+     {
+      "page": 120,
+      "revid": 377401
+     }
+    ]
+   },
+   {
+    "index": "فهرس:ديوان الصارم القرضاب في نحر من سب أكارم الاصحاب (مخطوطة، 1291 هـ).pdf",
+    "pages": [
+     {
+      "page": 2,
+      "revid": 644932
+     },
+     {
+      "page": 3,
+      "revid": 644366
+     },
+     {
+      "page": 4,
+      "revid": 644934
+     },
+     {
+      "page": 5,
+      "revid": 644935
+     },
+     {
+      "page": 6,
+      "revid": 644937
+     },
+     {
+      "page": 7,
+      "revid": 644941
+     },
+     {
+      "page": 8,
+      "revid": 644942
+     },
+     {
+      "page": 9,
+      "revid": 644945
+     },
+     {
+      "page": 10,
+      "revid": 644947
+     },
+     {
+      "page": 11,
+      "revid": 644948
+     },
+     {
+      "page": 12,
+      "revid": 639081
+     },
+     {
+      "page": 13,
+      "revid": 639084
+     },
+     {
+      "page": 14,
+      "revid": 638979
+     },
+     {
+      "page": 15,
+      "revid": 638982
+     },
+     {
+      "page": 16,
+      "revid": 638988
+     },
+     {
+      "page": 17,
+      "revid": 639672
+     },
+     {
+      "page": 18,
+      "revid": 639673
+     },
+     {
+      "page": 19,
+      "revid": 639002
+     },
+     {
+      "page": 20,
+      "revid": 639006
+     },
+     {
+      "page": 21,
+      "revid": 639008
+     },
+     {
+      "page": 22,
+      "revid": 638891
+     },
+     {
+      "page": 23,
+      "revid": 644949
+     },
+     {
+      "page": 24,
+      "revid": 643003
+     },
+     {
+      "page": 25,
+      "revid": 643004
+     },
+     {
+      "page": 26,
+      "revid": 643009
+     },
+     {
+      "page": 27,
+      "revid": 639576
+     },
+     {
+      "page": 28,
+      "revid": 643018
+     },
+     {
+      "page": 29,
+      "revid": 643029
+     },
+     {
+      "page": 30,
+      "revid": 643043
+     },
+     {
+      "page": 31,
+      "revid": 643052
+     },
+     {
+      "page": 32,
+      "revid": 639009
+     },
+     {
+      "page": 33,
+      "revid": 647918
+     },
+     {
+      "page": 34,
+      "revid": 647919
+     },
+     {
+      "page": 35,
+      "revid": 647920
+     },
+     {
+      "page": 36,
+      "revid": 647922
+     },
+     {
+      "page": 37,
+      "revid": 639026
+     },
+     {
+      "page": 38,
+      "revid": 647923
+     },
+     {
+      "page": 39,
+      "revid": 639031
+     },
+     {
+      "page": 40,
+      "revid": 639033
+     },
+     {
+      "page": 41,
+      "revid": 639082
+     },
+     {
+      "page": 42,
+      "revid": 647925
+     },
+     {
+      "page": 43,
+      "revid": 639037
+     },
+     {
+      "page": 44,
+      "revid": 639040
+     },
+     {
+      "page": 45,
+      "revid": 639042
+     },
+     {
+      "page": 46,
+      "revid": 639043
+     },
+     {
+      "page": 47,
+      "revid": 639044
+     },
+     {
+      "page": 48,
+      "revid": 639045
+     },
+     {
+      "page": 49,
+      "revid": 639046
+     },
+     {
+      "page": 50,
+      "revid": 639047
+     },
+     {
+      "page": 51,
+      "revid": 639048
+     },
+     {
+      "page": 52,
+      "revid": 639049
+     },
+     {
+      "page": 53,
+      "revid": 639050
+     },
+     {
+      "page": 54,
+      "revid": 639051
+     },
+     {
+      "page": 55,
+      "revid": 639052
+     },
+     {
+      "page": 56,
+      "revid": 639053
+     },
+     {
+      "page": 57,
+      "revid": 639054
+     },
+     {
+      "page": 58,
+      "revid": 639055
+     },
+     {
+      "page": 59,
+      "revid": 639056
+     },
+     {
+      "page": 60,
+      "revid": 639057
+     },
+     {
+      "page": 61,
+      "revid": 639058
+     },
+     {
+      "page": 62,
+      "revid": 639059
+     },
+     {
+      "page": 63,
+      "revid": 639060
+     },
+     {
+      "page": 64,
+      "revid": 639061
+     },
+     {
+      "page": 65,
+      "revid": 639062
+     },
+     {
+      "page": 66,
+      "revid": 639065
+     },
+     {
+      "page": 67,
+      "revid": 647926
+     }
+    ]
+   },
+   {
+    "index": "فهرس:القصيدة النونية.pdf",
+    "pages": [
+     {
+      "page": 1,
+      "revid": 299830
+     },
+     {
+      "page": 2,
+      "revid": 299831
+     },
+     {
+      "page": 3,
+      "revid": 299832
+     },
+     {
+      "page": 4,
+      "revid": 299840
+     },
+     {
+      "page": 6,
+      "revid": 299833
+     },
+     {
+      "page": 7,
+      "revid": 299834
+     },
+     {
+      "page": 8,
+      "revid": 299835
+     },
+     {
+      "page": 9,
+      "revid": 571658
+     },
+     {
+      "page": 10,
+      "revid": 573029
+     },
+     {
+      "page": 11,
+      "revid": 573042
+     },
+     {
+      "page": 12,
+      "revid": 477978
+     }
+    ]
+   },
+   {
+    "index": "فهرس:ديوان عنترة بن شداد.pdf",
+    "pages": [
+     {
+      "page": 2,
+      "revid": 400076
+     },
+     {
+      "page": 3,
+      "revid": 645432
+     },
+     {
+      "page": 4,
+      "revid": 645433
+     }
+    ]
+   }
+  ]
+ }
+}
