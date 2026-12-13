@@ -99,14 +99,16 @@
     "0001ImruQaysIbnHujr": "امرؤ القيس",
     "0638IbnCarabi": "محيي الدين بن عربي",
     "1264CaliNabhaniTanufi": "علي بن ناصر النبهاني التنوفي",
-    "0001Shanfara": "الشنفرى"
+    "0001Shanfara": "الشنفرى",
+    "0354Mutanabbi": "المتنبي"
   },
   "poetAliases": {
     "لبيد بن ربيعة العامري": "0041LabidIbnRabica",
     "الحارث بن حلزة": "0001HarithIbnHilliza",
     "طرفة بن العبد": "0001TarafaIbnCabd",
     "أبو طالب": "0001AbuTalibCabdManaf",
-    "محيي الدين بن عربي": "0638IbnCarabi"
+    "محيي الدين بن عربي": "0638IbnCarabi",
+    "أبو الطيب المتنبي": "0354Mutanabbi"
   },
   "core": [
     "0001ImruQaysIbnHujr",
@@ -288,7 +290,10 @@
   },
   "release": {
     "repo": "Denver6-d/mizan-alarood-library",
-    "tag": "v1",
-    "base": "https://github.com/Denver6-d/mizan-alarood-library/releases/download/v1/"
+    "tag": "v2",
+    "base": "https://github.com/Denver6-d/mizan-alarood-library/releases/download/v2/"
+  },
+  "poetKunyas": {
+    "0354Mutanabbi": "أبو الطيب"
   }
 }

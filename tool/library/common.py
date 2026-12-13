@@ -35,6 +35,17 @@ def strip_marks(text):
     return ''.join(ch for ch in text if ch not in MARKS and ch != TATWEEL)
 
 
+_SEARCH_FOLD = str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي'})
+_FINAL_TA = re.compile('ة(?![\u0621-\u064A])')
+
+
+def search_form(text):
+    """The text as the search reads it, and as the app writes a query: no
+    marks or tatweel, أ إ آ ٱ as ا, ى as ي, and ة at the end of a word as
+    ه. The app's normaliseArabic does the same; the two must agree."""
+    return _FINAL_TA.sub('ه', strip_marks(text).translate(_SEARCH_FOLD))
+
+
 def letter_counts(text):
     """(letters, letters carrying at least one mark)."""
     letters = marked = 0

@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 import openiti
 import wikisource
 from common import (MARKED_VERSE, TOOL_DIR, join_halves, letter_counts, mark_share,
-                    read_json, strip_marks, tidy, verse_key, write_json)
+                    read_json, search_form, strip_marks, tidy, verse_key, write_json)
 
 FORMAT = 1
 OPENITI_LICENCE = 'CC BY-NC-SA 4.0'
@@ -66,12 +66,15 @@ def name_key(name):
 # ---------------------------------------------------------------- poems
 
 class Poem:
-    __slots__ = ('title', 'verses', 'source', 'ref', 'version', 'licence', 'order')
+    __slots__ = ('title', 'verses', 'source', 'ref', 'version', 'licence', 'order', 'work')
 
-    def __init__(self, title, verses, source, ref, version, licence):
+    def __init__(self, title, verses, source, ref, version, licence, work=''):
         self.title = tidy(title or '')
         self.verses = [(tidy(s), tidy(a)) for s, a in verses if tidy(s) or tidy(a)]
         self.source, self.ref, self.version, self.licence = source, ref, version, licence
+        # The work the poem was taken from, as the reader names it:
+        # «ديوان أبي فراس الحمداني», «شرح ديوان المتنبي» للواحدي.
+        self.work = work
 
     def key(self):
         """What makes two copies the same poem of the same poet: the first
@@ -166,8 +169,9 @@ def openiti_poets(cache, selection, report):
                  next((s for s, _ in titles if s), None) or
                  next((m for _, m in titles if m), None))
         version = f'OpenITI {man["release"]} {v["versionUri"]} sha256:{v["sha256"][:16]}'
-        poems = [Poem(p['title'], p['verses'], 'openiti', v['versionUri'], version, OPENITI_LICENCE)
-                 for p in r['poems']]
+        work = f'«{title or v["title"]}»'
+        poems = [Poem(p['title'], p['verses'], 'openiti', v['versionUri'], version, OPENITI_LICENCE,
+                      work) for p in r['poems']]
         poems = [p for p in poems if p.verses]
         mucallaqa = book.endswith('.Mucallaqa')
         poet['books'].append({'title': title or v['title'], 'poems': poems,
@@ -203,7 +207,7 @@ def wikisource_poets(cache, selection, report):
         version = f'revision {page["revid"]} ({page["timestamp"][:10]})'
         for p in wikisource.poems_of(content, title):
             poem = Poem(p['title'] or title, p['verses'], 'wikisource', page['title'], version,
-                        WIKISOURCE_LICENCE)
+                        WIKISOURCE_LICENCE, f'«{page["title"]}»')
             if poem.verses:
                 loose[page['poet']].append(poem)
     for name, poems in loose.items():
@@ -242,7 +246,7 @@ def wikisource_poets(cache, selection, report):
         for target, ref, text, revs, suffix in parts:
             default = '' if suffix.startswith(('قافية', 'حرف')) else suffix
             poems = [Poem(p['title'] or default, p['verses'], 'wikisource', ref,
-                          f'pages {revs}', WIKISOURCE_LICENCE)
+                          f'pages {revs}', WIKISOURCE_LICENCE, f'«{target["title"]}»')
                      for p in wikisource.poems_of(text)]
             poems = [p for p in poems if p.verses]
             if poems:
@@ -353,7 +357,7 @@ SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
 CREATE TABLE source (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, licence TEXT NOT NULL,
-  ref TEXT NOT NULL, version TEXT NOT NULL);
+  ref TEXT NOT NULL, version TEXT NOT NULL, work TEXT NOT NULL);
 CREATE TABLE poem (
   id INTEGER PRIMARY KEY, title TEXT NOT NULL, source_id INTEGER NOT NULL,
   verse_count INTEGER NOT NULL);
@@ -361,7 +365,8 @@ CREATE TABLE verse (
   id INTEGER PRIMARY KEY, poem_id INTEGER NOT NULL, sadr TEXT NOT NULL,
   ajuz TEXT NOT NULL);
 CREATE INDEX verse_poem ON verse (poem_id);
--- The search: the verse as written (marks and all) and without its marks;
+-- The search: the verse as written (marks and all), and as the search
+-- reads it (no marks or tatweel, أ إ آ ٱ as ا, ى as ي, a final ة as ه);
 -- a word split across the halves (الـ / ـسوداء) is joined. Contentless:
 -- a match gives the verse's id.
 CREATE VIRTUAL TABLE verse_fts USING fts5 (text, plain, content='', tokenize='unicode61');
@@ -385,12 +390,12 @@ def write_pack(path, diwan, poet, poems, built):
     marked = verses = 0
     ids = []  # (poem id, verse id, sadr) of every verse, for the commentaries
     for n, poem in enumerate(poems, 1):
-        skey = (poem.source, poem.ref, poem.version)
+        skey = (poem.source, poem.ref, poem.version, poem.work)
         if skey not in sources:
             sources[skey] = len(sources) + 1
-            db.execute('INSERT INTO source VALUES (?, ?, ?, ?, ?)',
+            db.execute('INSERT INTO source VALUES (?, ?, ?, ?, ?, ?)',
                        (sources[skey], 'ويكي مصدر' if poem.source == 'wikisource' else 'OpenITI',
-                        poem.licence, poem.ref, poem.version))
+                        poem.licence, poem.ref, poem.version, poem.work))
         db.execute('INSERT INTO poem VALUES (?, ?, ?, ?)',
                    (n, poem.title, sources[skey], len(poem.verses)))
         rows, fts = [], []
@@ -399,7 +404,7 @@ def write_pack(path, diwan, poet, poems, built):
             rows.append((verse_id, n, sadr, ajuz))
             ids.append((n, verse_id, sadr))
             text = join_halves(sadr, ajuz)
-            fts.append((verse_id, text, strip_marks(text)))
+            fts.append((verse_id, text, search_form(text)))
             letters, with_marks = letter_counts(sadr + ' ' + ajuz)
             verses += 1
             if letters and with_marks / letters >= MARKED_VERSE:
@@ -418,7 +423,8 @@ def write_pack(path, diwan, poet, poems, built):
     with open(gz, 'rb') as f:
         digest = hashlib.sha256(f.read()).hexdigest()
     return {'bytes': os.path.getsize(gz), 'rawBytes': raw, 'sha256': digest,
-            'verses': verses, 'marked': marked, 'sources': sorted(sources), 'ids': ids}
+            'verses': verses, 'marked': marked, 'sources': sorted(s[:3] for s in sources),
+            'ids': ids}
 
 
 def _gzip(path):
@@ -471,13 +477,23 @@ def add_diwan_sources(poets, commentaries, selection, report):
         c = commentaries.get(rule['version'])
         if not c or key not in poets:
             continue
+        work = f'«{c["info"]["work"]}» {_of(c["info"]["commentator"])}'
         poems = [Poem(p['title'], p['verses'], 'openiti', rule['version'], c['version'],
-                      OPENITI_LICENCE) for p in c['poems']]
+                      OPENITI_LICENCE, work) for p in c['poems']]
         poems = [p for p in poems if p.verses]
         poets[key]['books'].append({'title': None, 'poems': poems, 'minor': False,
                                     'book': c['book']})
         report['diwanFromCommentary'][key] = {
             'version': rule['version'], 'verses': sum(len(p.verses) for p in poems)}
+
+
+def _of(name):
+    """«ل» before a name: للواحدي، لأبي العلاء المعري."""
+    if name.startswith('ال'):
+        return 'ل' + name[1:]
+    if name.startswith('أبو '):
+        return 'لأبي ' + name[4:]
+    return 'لـ' + name
 
 
 def link_commentary(c, key, ids, poets_of_book, matchers):
@@ -543,9 +559,10 @@ def licence_of(sources):
 
 CATALOG = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
+-- kunya: the poet's kunya when the name shown is not it («أبو الطيب»).
 CREATE TABLE poet (
-  id INTEGER PRIMARY KEY, name TEXT NOT NULL, died_ah INTEGER, died_ce INTEGER,
-  era TEXT NOT NULL);
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, kunya TEXT, died_ah INTEGER,
+  died_ce INTEGER, era TEXT NOT NULL);
 -- url: where the pack is downloaded from (null for the core, bundled);
 -- pack_bytes and pack_sha256 are of the gzip, for checking a download.
 CREATE TABLE diwan (
@@ -675,8 +692,9 @@ def build(cache, packs_dir, assets_dir, selection):
     for n, (poet, diwan, poems, info, is_core) in enumerate(catalog_rows, 1):
         pid = poet_ids.setdefault(poet['key'], len(poet_ids) + 1)
         if pid == len(poet_ids):
-            db.execute('INSERT OR IGNORE INTO poet VALUES (?, ?, ?, ?, ?)',
-                       (pid, poet['name'], poet['diedAh'], poet['diedCe'], poet['era']))
+            db.execute('INSERT OR IGNORE INTO poet VALUES (?, ?, ?, ?, ?, ?)',
+                       (pid, poet['name'], selection.get('poetKunyas', {}).get(poet['key']),
+                        poet['diedAh'], poet['diedCe'], poet['era']))
         db.execute('INSERT INTO diwan VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                    (n, diwan['id'], pid, diwan['title'], len(poems), info['verses'],
                     info['marked'], info['bytes'], info['sha256'],
