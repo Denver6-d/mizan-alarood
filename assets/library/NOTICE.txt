@@ -1,17 +1,22 @@
 مكتبة الدواوين: نصوص الشعر وتراخيصها
 The poetry library: its texts and their licences
 
-These licences cover the texts of the poems (the catalog and the content
-packs of the library) and nothing else. They are separate from the licence
-of the application's code.
+These licences cover the texts of the library (the catalog, the diwan
+packs and the commentary packs) and nothing else. They are separate from
+the licence of the application's code.
 
-The poems are by poets who died before 1900. The texts were taken from the
-two sources below, parsed into poems, verses and halves, cleared of
-editorial matter (page markers, verse numbers, the editors' meter labels,
-footnote numbers, variant readings), and duplicates across sources removed.
-Letters and marks are kept as the sources write them. Each poem in a
-content pack records its source, the page or file it comes from, and the
-revision or version taken.
+The application is free: it carries no advertising and sells nothing, as
+the non-commercial licence of the OpenITI texts below requires.
+
+The poems are by poets who died before 1900, and the commentaries by
+commentators who died before 1900. The texts were taken from the two
+sources below, parsed into poems, verses and halves (and, for the
+commentaries, the commentary of each verse), cleared of editorial matter
+(page markers, verse numbers, the editors' meter labels and footnotes), and
+duplicates across sources removed. Letters and marks are kept as the
+sources write them; nothing was added to them. Each poem in a diwan pack
+records its source, the page or file it comes from, and the revision or
+version taken; each commentary pack records the version it was read from.
 
 1. Arabic Wikisource (ويكي مصدر العربية), https://ar.wikisource.org
    Licence: Creative Commons Attribution-ShareAlike 4.0 International
@@ -28,5 +33,8 @@ revision or version taken.
    International (CC BY-NC-SA 4.0),
    https://creativecommons.org/licenses/by-nc-sa/4.0/
    This licence does not allow commercial use of these texts. Each poem
-   names the OpenITI text version it was taken from. The texts as changed
-   here (see above) are shared under the same licence.
+   and commentary names the OpenITI text version it was taken from. The
+   texts as changed here (see above) are shared under the same licence.
+
+The packs that are not bundled with the application are published at
+https://github.com/Denver6-d/mizan-alarood-library, each with its licence.
