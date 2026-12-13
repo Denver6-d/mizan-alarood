@@ -10,6 +10,7 @@ import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/core/widgets/app_top_bar.dart';
 import 'package:mizan_alarood/core/widgets/segmented_control.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/result_mapper.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
 import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
@@ -274,6 +275,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ResultView), findsOneWidget);
     expect(find.text('البحر ${top2[1]}'), findsOneWidget);
+  });
+
+  testWidgets('a reading adopted for the second meter is shown in that '
+      'meter, though its text scans in the first as well', (tester) async {
+    await start(tester);
+    // A verse of الرجز whose feet are all مُسْتَفْعِلُنْ: the same text
+    // scans as الكامل, which the engine ranks second.
+    final verse = FixtureDiacritizer.verse(20);
+    await analyze(tester, verse.sadr, verse.ajuz);
+    final control = tester.widget<SegmentedControl<int>>(
+      find.byKey(SuggestedTashkeelView.readingSwitch),
+    );
+    expect(control.segments.map((s) => s.$2), ['الرجز', 'الكامل']);
+    await tester.tap(find.text('الكامل'));
+    await tester.pumpAndSettle();
+    final card = tester.widget<SuggestedVerseCard>(
+      find.byType(SuggestedVerseCard),
+    );
+    // Left to itself, the engine reads that text as الرجز.
+    final reading = card.reading;
+    expect(analyzeToView(reading.sadr, reading.ajuz).fit!.meter, 'الرجز');
+
+    await tester.tap(find.byKey(SuggestedTashkeelView.adoptButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultView), findsOneWidget);
+    expect(find.text('البحر الكامل'), findsOneWidget);
+    expect(find.text('البحر الرجز'), findsNothing);
+    // And it is in the history under the meter it was adopted in.
+    final entry = containerOf(tester).read(historyProvider).single;
+    expect(entry.headline, 'الكامل');
+
+    // Opened again from the history, it is shown in that meter still.
+    await goBack(tester);
+    await tester.tap(find.text('الكامل').last);
+    await tester.pumpAndSettle();
+    expect(find.text('البحر الكامل'), findsOneWidget);
   });
 
   testWidgets('likely, one meter (the wider second search): never shown as '

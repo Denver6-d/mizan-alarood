@@ -19,7 +19,13 @@ import 'result_models.dart';
 /// Analyzes a verse and gives back what the result screen shows.
 ///
 /// It runs in the worker, so it has to be a top-level or a static function.
-typedef AnalysisFunction = AnalysisView Function(String sadr, String ajuz);
+///
+/// [meter] is the meter to show the verse in when it scans in several.
+typedef AnalysisFunction = AnalysisView Function(
+  String sadr,
+  String ajuz,
+  String? meter,
+);
 
 /// Suggests a diacritization of a verse. Runs in the worker, like
 /// [AnalysisFunction]; [modelBytes] is given with the first request only.
@@ -37,8 +43,8 @@ abstract interface class Analyzer {
   /// Gets ready to serve. Calling it again does nothing.
   void start();
 
-  /// The analysis of a verse.
-  Future<AnalysisView> analyze(String sadr, String ajuz);
+  /// The analysis of a verse; shown in [meter] if it scans in it.
+  Future<AnalysisView> analyze(String sadr, String ajuz, {String? meter});
 
   /// A diacritization of a verse typed without (all) its marks, found by
   /// the model and the guided search. The model is loaded the first time.
@@ -157,8 +163,12 @@ class AnalyzerService implements Analyzer {
   }
 
   @override
-  Future<AnalysisView> analyze(String sadr, String ajuz) async =>
-      (await _send((id) => _Request(id, sadr, ajuz))) as AnalysisView;
+  Future<AnalysisView> analyze(
+    String sadr,
+    String ajuz, {
+    String? meter,
+  }) async =>
+      (await _send((id) => _Request(id, sadr, ajuz, meter))) as AnalysisView;
 
   @override
   Future<SuggestionView> suggest(String sadr, String ajuz) async {
@@ -316,10 +326,11 @@ sealed class _Message {
 
 /// To the worker: analyze this verse.
 class _Request extends _Message {
-  const _Request(super.id, this.sadr, this.ajuz);
+  const _Request(super.id, this.sadr, this.ajuz, this.meter);
 
   final String sadr;
   final String ajuz;
+  final String? meter;
 }
 
 /// To the worker: suggest a diacritization of this verse, with the model
@@ -362,7 +373,7 @@ void _workerMain(_Setup setup) {
   final requests = ReceivePort('analyzer requests');
   final watch = Stopwatch()..start();
   try {
-    setup.analyze(setup.warmUpSadr, setup.warmUpAjuz);
+    setup.analyze(setup.warmUpSadr, setup.warmUpAjuz, null);
   } catch (_) {
     // A warm-up that throws is no reason not to serve.
   }
@@ -372,7 +383,7 @@ void _workerMain(_Setup setup) {
     if (message is! _Message) return;
     try {
       final Object value = switch (message) {
-        _Request() => setup.analyze(message.sadr, message.ajuz),
+        _Request() => setup.analyze(message.sadr, message.ajuz, message.meter),
         _SuggestRequest() => setup.suggest(
           message.sadr,
           message.ajuz,

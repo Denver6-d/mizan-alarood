@@ -21,7 +21,7 @@ const exit = 'exit';
 
 /// The analysis of the app, except that it fails on demand. It runs in the
 /// worker, so it is a top-level function.
-AnalysisView moody(String sadr, String ajuz) {
+AnalysisView moody(String sadr, String ajuz, String? meter) {
   if (sadr == boom) throw StateError('the engine fell over on "$ajuz"');
   if (sadr == exit) Isolate.exit();
   return analyzeToView(sadr, ajuz);
@@ -36,7 +36,11 @@ class HeldAnalyzer implements Analyzer {
   void start() => started = true;
 
   @override
-  Future<AnalysisView> analyze(String sadr, String ajuz) async {
+  Future<AnalysisView> analyze(
+    String sadr,
+    String ajuz, {
+    String? meter,
+  }) async {
     await release.future;
     return analyzeToView(sadr, ajuz);
   }
@@ -55,7 +59,7 @@ class FailingAnalyzer implements Analyzer {
   void start() {}
 
   @override
-  Future<AnalysisView> analyze(String sadr, String ajuz) =>
+  Future<AnalysisView> analyze(String sadr, String ajuz, {String? meter}) =>
       Future.error(const AnalyzerException('the engine fell over'));
 
   @override

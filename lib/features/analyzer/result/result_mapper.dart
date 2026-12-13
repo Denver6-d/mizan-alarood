@@ -11,8 +11,12 @@ import 'result_models.dart';
 
 /// Analyzes a verse and maps the result. This is what runs off the UI
 /// thread.
-AnalysisView analyzeToView(String sadr, String ajuz) =>
-    ResultMapper.map(sadr, ajuz, engine.analyzeVerse(sadr, ajuz));
+///
+/// With [meter], the verse is shown in that meter if it scans in it, though
+/// the engine may rank another first: the meter of a reading the user
+/// adopted.
+AnalysisView analyzeToView(String sadr, String ajuz, [String? meter]) =>
+    ResultMapper.map(sadr, ajuz, engine.analyzeVerse(sadr, ajuz), meter: meter);
 
 abstract final class ResultMapper {
   /// A verse to warm the engine with: analyzing it builds the tables every
@@ -25,9 +29,14 @@ abstract final class ResultMapper {
   static AnalysisView map(
     String sadr,
     String ajuz,
-    engine.VerseAnalysis analysis,
-  ) {
-    final best = analysis.best;
+    engine.VerseAnalysis analysis, {
+    String? meter,
+  }) {
+    // The first candidate of the meter asked for, if there is one.
+    final preferred = meter == null
+        ? null
+        : analysis.candidates.where((c) => c.meter.name == meter).firstOrNull;
+    final best = preferred ?? analysis.best;
     final report = analysis.breakReport;
     final hasAjuz = analysis.ajuz.units.isNotEmpty;
 

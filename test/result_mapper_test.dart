@@ -9,6 +9,20 @@ import 'helpers.dart';
 final _latin = RegExp('[A-Za-z]');
 
 void main() {
+  test('a verse that scans in two meters is shown in the one asked for, if '
+      'it scans in it', () {
+    // مُسْتَفْعِلُنْ throughout: الرجز, and الكامل with every foot مضمر.
+    const sadr = 'الْقَلْبُ مِنْهَا مُسْتَرِيحٌ سَالِمٌ';
+    const ajuz = 'وَالْقَلْبُ مِنِّي جَاهِدٌ مَجْهُودُ';
+    expect(analyzeToView(sadr, ajuz).fit!.meter, 'الرجز');
+    final asked = analyzeToView(sadr, ajuz, 'الكامل');
+    expect(asked.fit!.meter, 'الكامل');
+    expect(asked.headline, 'الكامل');
+    expect(asked.state, ResultState.valid);
+    // A meter it does not scan in is not made up.
+    expect(analyzeToView(sadr, ajuz, 'الطويل').fit!.meter, 'الرجز');
+  });
+
   group('a verse that fits', () {
     final view = analyzeToView(qifaSadr, qifaAjuz);
 

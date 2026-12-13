@@ -68,6 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             verse: VerseText(
               query[AppRoutes.sadrParameter] ?? '',
               query[AppRoutes.ajuzParameter] ?? '',
+              meter: query[AppRoutes.preferredMeterParameter],
             ),
           );
         },

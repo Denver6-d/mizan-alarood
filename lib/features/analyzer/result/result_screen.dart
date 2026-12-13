@@ -70,7 +70,11 @@ class ResultScreen extends ConsumerWidget {
             focus: false,
           ),
         );
-    context.pushReplacement(AppRoutes.result(reading.sadr, reading.ajuz));
+    // In the meter of the reading adopted, even where the text scans in
+    // another the engine would rank first.
+    context.pushReplacement(
+      AppRoutes.result(reading.sadr, reading.ajuz, meter: reading.meter),
+    );
   }
 
   @override

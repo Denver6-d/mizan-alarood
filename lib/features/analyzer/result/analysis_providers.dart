@@ -30,8 +30,9 @@ final analyzerServiceProvider = Provider<Analyzer>((ref) {
 /// The result for one verse.
 final analysisProvider = FutureProvider.autoDispose
     .family<AnalysisView, VerseText>(
-      (ref, verse) =>
-          ref.watch(analyzerServiceProvider).analyze(verse.sadr, verse.ajuz),
+      (ref, verse) => ref
+          .watch(analyzerServiceProvider)
+          .analyze(verse.sadr, verse.ajuz, meter: verse.meter),
     );
 
 /// A diacritization suggested for a verse typed without (all) its marks.
