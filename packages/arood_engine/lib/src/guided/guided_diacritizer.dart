@@ -9,13 +9,15 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../analysis.dart' show maxReadingsTried;
+import '../analysis.dart' show analyzeVerse, maxReadingsTried;
 import '../aroodi_writer.dart';
 import '../chars.dart' as ch;
 import '../meters/meter.dart';
 import '../meters/pattern_index.dart';
 import '../model.dart';
 import 'tashkeel_class.dart';
+
+part 'mark_repair.dart';
 
 /// The constants of the search.
 class GuidedSettings {
@@ -751,7 +753,10 @@ class _Half {
           : ch.alifHamzaAbove;
       // What the alif that opens a word is written as when it is read as a
       // hamza: before a moving letter it is one whatever the word.
-      if (i == start) _hamza[i] = _Option(0, vowel, letter);
+      // (Not where letters are kept as typed.)
+      if (i == start && settings.bareAlifCost != null) {
+        _hamza[i] = _Option(0, vowel, letter);
+      }
       final lam = role == AlifRole.afterArticle;
       final cost = switch (role) {
         AlifRole.none => null,
@@ -924,7 +929,7 @@ class _Half {
 
     if (typed == ch.alif || typed == ch.alifWasla) {
       final hamza = _hamza[i];
-      if (i == start && hamza != null && end - start >= 2) {
+      if (i == start && end - start >= 2) {
         // A hamzat al-wasl leans on a sakin letter (as it is written: a
         // letter may take its vowel from the long vowel after it), a
         // doubled one, or the bare lam of the article; before a moving
@@ -939,7 +944,13 @@ class _Half {
           TashkeelGroup.shaddaTanween => true,
           TashkeelGroup.moving || TashkeelGroup.tanween => false,
         };
-        if (!leans) return (hamza.letter!, hamza.cls.marks);
+        // Where letters are kept as typed, the alif takes the fatha the
+        // engine reads it with.
+        if (!leans) {
+          return hamza == null
+              ? (typed, ch.fatha)
+              : (hamza.letter!, hamza.cls.marks);
+        }
       }
       return (typed, '');
     }

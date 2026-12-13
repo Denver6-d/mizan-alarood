@@ -27,7 +27,10 @@ export 'src/guided/guided_diacritizer.dart'
         GuidedDiacritizer,
         GuidedMeter,
         GuidedResult,
-        GuidedSettings;
+        GuidedSettings,
+        MarkRepair,
+        MarkRepairer,
+        RepairSettings;
 export 'src/guided/tashkeel_class.dart';
 export 'src/meter_matcher.dart'
     show
