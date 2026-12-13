@@ -22,6 +22,10 @@ import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meter_mapper.dart';
+import 'package:mizan_alarood/features/library/library_providers.dart';
+import 'package:mizan_alarood/features/library/ui/library_screen.dart';
+import 'package:mizan_alarood/features/library/ui/library_search_screen.dart';
+import 'package:mizan_alarood/features/library/ui/poem_screen.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
 import 'package:mizan_alarood/features/settings/settings_screen.dart';
 
@@ -336,6 +340,100 @@ void main() {
           await sweep(tester, 'unmetered');
         });
 
+        testWidgets('the library: $where', (tester) async {
+          setScreen(tester, size);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final files = testLibraryFiles();
+          await pumpApp(
+            tester,
+            stored: _storedFor(mode),
+            libraryFiles: files,
+            // One download under way, one failed, and the commentary of
+            // al-Mutanabbi under way.
+            downloads: const {
+              '0001shanfara': DownloadRunning(0.42),
+              '0001awsibnhajar': DownloadFailed(),
+              mutanabbiCommentary: DownloadRunning(0.42),
+            },
+          );
+          final router = containerOf(tester).read(routerProvider);
+
+          /// Scrolls the screen on top to its end and back.
+          Future<void> sweepScreen(String screen) async {
+            final vertical = find.byWidgetPredicate(
+              (w) =>
+                  w is Scrollable &&
+                  axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+            );
+            final scrollable = vertical.last;
+            for (final step in [-30000.0, 30000.0]) {
+              await tester.drag(scrollable, Offset(0, step));
+              await tester.pumpAndSettle();
+            }
+            expect(tester.takeException(), isNull, reason: '$screen, $where');
+          }
+
+          router.go(AppRoutes.library);
+          await tester.pumpAndSettle();
+          expect(find.byType(LibraryScreen), findsOneWidget);
+          await sweepScreen('library');
+          await tester.ensureVisible(find.byKey(LibraryScreen.showAllLink));
+          await tester.tap(find.byKey(LibraryScreen.showAllLink));
+          await tester.pumpAndSettle();
+          await sweepScreen('library, all on the device');
+
+          // A diwan, its commentary downloading.
+          router.go(AppRoutes.diwan('0354mutanabbi'));
+          await tester.pumpAndSettle();
+          await sweepScreen('diwan');
+
+          // A poem, a verse, its commentary.
+          installCommentary(files, mutanabbiCommentary, azmComments);
+          containerOf(tester).read(packsOnDeviceProvider.notifier).refresh();
+          router.go(AppRoutes.poem('0354mutanabbi', azmPoem));
+          await tester.pumpAndSettle();
+          await sweepScreen('poem');
+          await tester.ensureVisible(
+            find.byKey(PoemScreen.verseKey(azmVerses[0])),
+          );
+          await tester.tap(find.byKey(PoemScreen.verseKey(azmVerses[0])));
+          await tester.pumpAndSettle();
+          expect(find.byType(VerseSheet), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'verse sheet, $where');
+          await tester.tap(find.byKey(VerseSheet.commentaryAction));
+          await tester.pumpAndSettle();
+          expect(find.byType(CommentarySheet), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'commentary sheet, $where',
+          );
+          await tester.tap(find.byKey(CommentarySheet.closeButton));
+          await tester.pumpAndSettle();
+
+          // The diwan with its commentary on the device.
+          router.go(AppRoutes.diwan('0354mutanabbi'));
+          await tester.pumpAndSettle();
+          await sweepScreen('diwan, commentary on the device');
+
+          // The search, with results.
+          router.go(AppRoutes.librarySearch);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byKey(LibrarySearchScreen.field), 'قلب');
+          await tester.pump(LibrarySearchScreen.pause);
+          await tester.pumpAndSettle();
+          expect(find.byKey(LibrarySearchScreen.countLine), findsOneWidget);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+          await sweepScreen('search');
+
+          // The sources and licences.
+          router.go(AppRoutes.sources);
+          await tester.pumpAndSettle();
+          await sweepScreen('sources');
+        });
+
         testWidgets('meters: $where', (tester) async {
           await start(tester);
           final router = containerOf(tester).read(routerProvider);
@@ -386,6 +484,8 @@ void main() {
           await tester.tap(find.text(Strings.cancel));
           await tester.pumpAndSettle();
 
+          await tester.ensureVisible(find.byKey(SettingsScreen.privacyTile));
+          await tester.pumpAndSettle();
           await tester.tap(find.byKey(SettingsScreen.privacyTile));
           await tester.pumpAndSettle();
           expect(find.byType(PrivacyScreen), findsOneWidget);

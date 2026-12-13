@@ -18,6 +18,7 @@ import 'package:mizan_alarood/app.dart';
 import 'package:mizan_alarood/core/router/app_router.dart';
 import 'package:mizan_alarood/core/router/app_routes.dart';
 import 'package:mizan_alarood/core/storage/preferences.dart';
+import 'package:mizan_alarood/core/strings.dart';
 import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
@@ -28,6 +29,13 @@ import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/core/widgets/segmented_control.dart';
 import 'package:mizan_alarood/features/history/history.dart';
+import 'package:mizan_alarood/features/library/data/library_files.dart';
+import 'package:mizan_alarood/features/library/library_providers.dart';
+import 'package:mizan_alarood/features/library/ui/diwan_screen.dart';
+import 'package:mizan_alarood/features/library/ui/library_screen.dart';
+import 'package:mizan_alarood/features/library/ui/library_search_screen.dart';
+import 'package:mizan_alarood/features/library/ui/poem_screen.dart';
+import 'package:mizan_alarood/features/library/ui/sources_screen.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
 import 'package:mizan_alarood/features/settings/settings_screen.dart';
 
@@ -91,6 +99,8 @@ Future<void> _start(
   ThemeMode mode, {
   bool withHistory = false,
   Analyzer? analyzer,
+  LibraryFiles? libraryFiles,
+  Map<String, DownloadState>? downloads,
 }) async {
   tester.view.devicePixelRatio = _pixelRatio;
   tester.view.physicalSize = _screen * _pixelRatio;
@@ -101,6 +111,8 @@ Future<void> _start(
   await pumpApp(
     tester,
     analyzer: analyzer,
+    libraryFiles: libraryFiles,
+    downloads: downloads,
     stored: {
       PreferenceKeys.themeMode: mode.name,
       if (withHistory)
@@ -274,6 +286,115 @@ void main() {
         await verdict(tester, proseVerse.sadr, proseVerse.ajuz);
         expect(find.byType(UnmeteredView), findsOneWidget);
         await _expectGolden(tester, 'unmetered_$theme');
+      });
+
+      Future<void> go(WidgetTester tester, String location) async {
+        containerOf(tester).read(routerProvider).go(location);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('library', (tester) async {
+        await _start(tester, mode);
+        await go(tester, AppRoutes.library);
+        expect(find.byType(LibraryScreen), findsOneWidget);
+        await _expectGolden(tester, 'library_home_$theme');
+      });
+
+      testWidgets('library, a download under way and one failed', (
+        tester,
+      ) async {
+        await _start(
+          tester,
+          mode,
+          downloads: const {
+            '0001shanfara': DownloadRunning(0.42),
+            '0001awsibnhajar': DownloadFailed(),
+          },
+        );
+        await go(tester, AppRoutes.library);
+        await tester.ensureVisible(find.text(Strings.toDownload));
+        await tester.pumpAndSettle();
+        await _expectGolden(tester, 'library_downloads_$theme');
+      });
+
+      for (final (name, state) in [
+        ('', null),
+        ('_downloading', const DownloadRunning(0.42)),
+        ('_failed', const DownloadFailed()),
+      ]) {
+        testWidgets('diwan, its commentary${name.replaceAll('_', ' ')}', (
+          tester,
+        ) async {
+          await _start(tester, mode, downloads: {mutanabbiCommentary: ?state});
+          await go(tester, AppRoutes.diwan('0354mutanabbi'));
+          expect(find.byType(DiwanScreen), findsOneWidget);
+          await _expectGolden(tester, 'diwan${name}_$theme');
+        });
+      }
+
+      testWidgets('diwan, its commentary on the device', (tester) async {
+        final files = testLibraryFiles();
+        installCommentary(files, mutanabbiCommentary, azmComments);
+        await _start(tester, mode, libraryFiles: files);
+        await go(tester, AppRoutes.diwan('0354mutanabbi'));
+        await _expectGolden(tester, 'diwan_commentary_on_device_$theme');
+      });
+
+      testWidgets('poem', (tester) async {
+        await _start(tester, mode);
+        await go(tester, AppRoutes.poem('0354mutanabbi', azmPoem));
+        expect(find.byType(PoemScreen), findsOneWidget);
+        await _expectGolden(tester, 'poem_$theme');
+      });
+
+      for (final (name, onDevice) in [('', false), ('_commentary', true)]) {
+        testWidgets(
+          'verse sheet${onDevice ? ', commentary on the device' : ''}',
+          (tester) async {
+            final files = testLibraryFiles();
+            if (onDevice) {
+              installCommentary(files, mutanabbiCommentary, azmComments);
+            }
+            await _start(tester, mode, libraryFiles: files);
+            await go(tester, AppRoutes.poem('0354mutanabbi', azmPoem));
+            await tester.tap(find.byKey(PoemScreen.verseKey(azmVerses[1])));
+            await tester.pumpAndSettle();
+            expect(find.byType(VerseSheet), findsOneWidget);
+            await _expectGolden(tester, 'verse_sheet${name}_$theme');
+          },
+        );
+      }
+
+      testWidgets('commentary sheet', (tester) async {
+        final files = testLibraryFiles();
+        installCommentary(files, mutanabbiCommentary, azmComments);
+        await _start(tester, mode, libraryFiles: files);
+        await go(tester, AppRoutes.poem('0354mutanabbi', azmPoem));
+        await tester.tap(find.byKey(PoemScreen.verseKey(azmVerses[1])));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(VerseSheet.commentaryAction));
+        await tester.pumpAndSettle();
+        expect(find.byType(CommentarySheet), findsOneWidget);
+        await _expectGolden(tester, 'commentary_sheet_$theme');
+      });
+
+      testWidgets('search', (tester) async {
+        await _start(tester, mode);
+        await go(tester, AppRoutes.librarySearch);
+        await tester.enterText(find.byKey(LibrarySearchScreen.field), 'قلب');
+        await tester.pump(LibrarySearchScreen.pause);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.withAffixes));
+        await tester.pumpAndSettle();
+        expect(find.byKey(LibrarySearchScreen.countLine), findsOneWidget);
+        await _expectGolden(tester, 'search_$theme');
+      });
+
+      testWidgets('sources and licences', (tester) async {
+        await _start(tester, mode);
+        await go(tester, AppRoutes.sources);
+        expect(find.byType(SourcesScreen), findsOneWidget);
+        await _expectGolden(tester, 'sources_$theme');
       });
 
       testWidgets('meters', (tester) async {
