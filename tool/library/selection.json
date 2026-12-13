@@ -1,0 +1,153 @@
+{
+  "description": "What the library takes from each source. Poets who died up to 1317 AH (before 1900 CE) only; poetry diwans of one poet only (no commentaries, anthologies of many poets, criticism, or books called diwan that are not poetry).",
+  "maxDiedAh": 1317,
+  "maxDiedCe": 1899,
+  "openiti": {
+    "release": "v2025.1.9",
+    "zenodoRecord": "https://doi.org/10.5281/zenodo.17767721",
+    "metadataFile": "OpenITI_metadata_2025-1-9.tsv",
+    "metadataUrl": "https://zenodo.org/records/17767721/files/OpenITI_metadata_2025-1-9.tsv?download=1",
+    "rawBase": "https://raw.githubusercontent.com/OpenITI/RELEASE/v2025.1.9/",
+    "rule": "Arabic texts whose title begins with ديوان, plus includeBooks, minus excludeBooks.",
+    "includeBooks": [
+      "0001CamrIbnKulthum.Mucallaqa",
+      "0001CantaraIbnShaddad.Mucallaqa",
+      "0001HarithIbnHilliza.Mucallaqa",
+      "0001ZuhayrIbnAbiSulma.Mucallaqa",
+      "0041LabidIbnRabica.Mucallaqa",
+      "0183AbuHayyaNumayri.Shicr",
+      "0400IbnMuhammadBusti.QasidatCunwanHukm"
+    ],
+    "excludeBooks": {
+      "0231AbuNasrBahili.SharhDiwanDhiRumma": "commentary",
+      "0395AbuHilalCaskari.DiwanMacani": "prose anthology and criticism",
+      "0486AbuAsbaghGharnati.DiwanAhkamKubra": "law",
+      "0502IbnCaliTabriziShaybani.DiwanHamasa": "commentary on an anthology of many poets",
+      "0616MuhibbDinCukbari.SharhDiwanMutanabbi": "commentary",
+      "0725Anonymous.DiwanHudhaliyyin": "anthology of many poets",
+      "0748Dhahabi.DiwanDucafa": "biographical dictionary",
+      "0776IbnAbiHajala.DiwanSababa": "prose anthology",
+      "1167IbnCabdRahmanGhazzi.DiwanIslam": "biographical dictionary",
+      "0001CamrIbnKulthum.Diwan": "a few broken lines in both versions (halves of different verses run together); his معلقة is kept"
+    },
+    "poetOfBook": {
+      "0275Sukkari.DiwanAbiAswadDuali": {
+        "name": "أبو الأسود الدؤلي",
+        "diedAh": 69,
+        "note": "compiled by al-Sukkari (d. 275)"
+      }
+    }
+  },
+  "wikisource": {
+    "api": "https://ar.wikisource.org/w/api.php",
+    "poemCategory": "تصنيف:شعر",
+    "unknownSourceCategory": "تصنيف:نصوص مجهولة المصدر",
+    "unknownSourceRule": "Pages tagged as of unknown source are the 2014 bot import from adab.com (its operator said so on نقاش المستخدم:مخنف, 21 Nov 2014), which this library does not take. Such a page is kept only when its header names a source (المصدر or مصدر) that is neither adab.com nor aldiwan.net.",
+    "excludedSources": [
+      "adab.com",
+      "aldiwan.net"
+    ],
+    "books": [
+      {
+        "index": "فهرس:ديوان الخنساء (مطبعة التقدم، 1930).pdf",
+        "root": "ديوان الخنساء (مطبعة التقدم، 1930)",
+        "poet": "الخنساء",
+        "title": "ديوان الخنساء",
+        "subpages": {
+          "ديوان حاتم الطائي": {
+            "poet": "حاتم الطائي",
+            "title": "ديوان حاتم الطائي"
+          },
+          "مقدمة": null,
+          "الخنساء": null
+        }
+      },
+      {
+        "index": "فهرس:ديوان الصارم القرضاب في نحر من سب أكارم الاصحاب (مخطوطة، 1291 هـ).pdf",
+        "poet": "عثمان بن سند",
+        "title": "ديوان الصارم القرضاب في نحر من سب أكارم الأصحاب"
+      },
+      {
+        "index": "فهرس:القصيدة النونية.pdf",
+        "poet": "ابن قيم الجوزية",
+        "title": "القصيدة النونية"
+      },
+      {
+        "index": "فهرس:ديوان عنترة بن شداد.pdf",
+        "poet": "عنترة بن شداد",
+        "title": "ديوان عنترة بن شداد"
+      }
+    ],
+    "notPoetry": [
+      "العقد الفريد (1953)",
+      "العقد الفريد (1953)/الجزء الأول",
+      "مقدمة في النحو (1961)",
+      "المقنع في علم الجبر والمقابلة",
+      "نظم السوسي في علم الفلك",
+      "ألفية ابن مالك",
+      "الحماسة البصرية",
+      "رسائل الأحزان/بعدما كنت وكنا"
+    ],
+    "minQuality": 3,
+    "excludePages": {
+      "رباعيات الخيام (ترجمة الصافي النجفي)": "translation by al-Safi al-Najafi, who died in 1977",
+      "آنابيل لي": "a translation of Poe made after 1900"
+    },
+    "minQualityNote": "Only pages proofread against the scan (level 3 or 4): the others are raw OCR."
+  },
+  "poetNames": {
+    "0001ImruQaysIbnHujr": "امرؤ القيس",
+    "0638IbnCarabi": "محيي الدين بن عربي",
+    "1264CaliNabhaniTanufi": "علي بن ناصر النبهاني التنوفي",
+    "0001Shanfara": "الشنفرى"
+  },
+  "poetAliases": {
+    "لبيد بن ربيعة العامري": "0041LabidIbnRabica",
+    "الحارث بن حلزة": "0001HarithIbnHilliza",
+    "طرفة بن العبد": "0001TarafaIbnCabd",
+    "أبو طالب": "0001AbuTalibCabdManaf",
+    "محيي الدين بن عربي": "0638IbnCarabi"
+  },
+  "core": [
+    "0001ImruQaysIbnHujr",
+    "0001TarafaIbnCabd",
+    "0001ZuhayrIbnAbiSulma",
+    "0041LabidIbnRabica",
+    "0001CamrIbnKulthum",
+    "0001CantaraIbnShaddad",
+    "0001HarithIbnHilliza",
+    "0007MaymunIbnQaysAcsha",
+    "0001NabighaDhubyani",
+    "0354Mutanabbi",
+    "0231AbuTamam",
+    "0284Buhturi",
+    "0198AbuNuwasShacir",
+    "0357AbuFirasHamdani",
+    "0449AbuCalaMacarri",
+    "0463IbnZaydun",
+    "0024TumadirBinCamrKhansa",
+    "0054HassanIbnThabit",
+    "0068QaysMajnunLayla",
+    "0632SharafDinIbnFarid"
+  ],
+  "poetDates": {
+    "نشوان بن سعيد الحميري": {
+      "diedAh": 573,
+      "note": "standard date; no death category on the Wikisource author page"
+    },
+    "الإمام علي الهادي": {
+      "diedAh": 254,
+      "note": "standard date; no death category on the Wikisource author page"
+    },
+    "علي بن الحسين (زين العابدين)": {
+      "diedAh": 95,
+      "note": "standard date; no death category on the Wikisource author page"
+    },
+    "ابن قيم الجوزية": {
+      "diedAh": 751,
+      "note": "standard date; no death category on the Wikisource author page"
+    }
+  },
+  "diwanTitles": {},
+  "catalogPoems": false
+}
