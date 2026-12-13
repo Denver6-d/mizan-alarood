@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:arood_engine/arood_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/app.dart';
@@ -18,7 +19,12 @@ import 'package:mizan_alarood/features/analyzer/suggest/repair.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/suggestion.dart';
 import 'package:mizan_alarood/features/analyzer/verse_text.dart';
+import 'package:mizan_alarood/features/library/data/downloader.dart';
+import 'package:mizan_alarood/features/library/data/library_files.dart';
+import 'package:mizan_alarood/features/library/data/packs.dart';
+import 'package:mizan_alarood/features/library/library_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 /// Verses the tests type in.
 const qifaSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ';
@@ -204,6 +210,9 @@ Future<void> pumpApp(
   List<Override> overrides = const [],
   Analyzer? analyzer,
   Map<String, Object> stored = const {},
+  LibraryFiles? libraryFiles,
+  PackFetcher? fetcher,
+  Map<String, DownloadState>? downloads,
 }) async {
   final preferences = await memoryPreferences(stored);
   await tester.pumpWidget(
@@ -215,6 +224,11 @@ Future<void> pumpApp(
           ref.onDispose(service.dispose);
           return service;
         }),
+        ...libraryOverrides(
+          files: libraryFiles,
+          fetcher: fetcher,
+          downloads: downloads,
+        ),
         ...overrides,
       ],
       child: const MizanAlaroodApp(),
@@ -416,4 +430,105 @@ class KnownMarks implements Diacritizer {
         ],
     ];
   }
+}
+
+/// The files of the library for a test: a folder of its own, gone after
+/// the test, with the app's assets read as the app reads them.
+LibraryFiles testLibraryFiles() {
+  final root = Directory.systemTemp.createTempSync('mizan-library');
+  addTearDown(() {
+    try {
+      root.deleteSync(recursive: true);
+    } on FileSystemException {
+      // A file still held open on Windows: the folder is the system's to
+      // clear.
+    }
+  });
+  return LibraryFiles(root, rootBundle.load);
+}
+
+/// A fetcher that serves [packs] (by the last part of the URL), all at
+/// once; any other URL fails as a server would.
+class TestFetcher implements PackFetcher {
+  TestFetcher([this.packs = const {}]);
+
+  final Map<String, List<int>> packs;
+  final List<Uri> asked = [];
+
+  @override
+  Future<FetchResponse> open(Uri url) async {
+    asked.add(url);
+    final body = packs[url.pathSegments.last];
+    if (body == null) throw const DownloadFailure('HTTP 404');
+    return FetchResponse(Stream.value(body), length: body.length);
+  }
+}
+
+/// Downloads frozen in [states], for pictures of a download under way or
+/// failed.
+class FrozenDownloads extends Downloads {
+  FrozenDownloads(this.states);
+
+  final Map<String, DownloadState> states;
+
+  @override
+  Map<String, DownloadState> build() => states;
+}
+
+/// The library of a test: its own files, nothing downloaded from the
+/// network, the search run in place.
+List<Override> libraryOverrides({
+  LibraryFiles? files,
+  PackFetcher? fetcher,
+  Map<String, DownloadState>? downloads,
+}) => [
+  libraryFilesProvider.overrideWithValue(files ?? testLibraryFiles()),
+  packFetcherProvider.overrideWithValue(fetcher ?? TestFetcher()),
+  searchRunnerProvider.overrideWithValue((job) async => runSearch(job)),
+  if (downloads != null)
+    downloadsProvider.overrideWith(() => FrozenDownloads(downloads)),
+];
+
+/// The pack of al-Wahidi's commentary on al-Mutanabbi.
+const String mutanabbiCommentary =
+    '0354mutanabbi.sharh-ibnahmadwahidinaysaburi';
+
+/// The poem of al-Mutanabbi that opens «على قدر أهل العزم», and the ids of
+/// its first verses.
+const int azmPoem = 208;
+const List<int> azmVerses = [3123, 3124, 3125];
+
+/// Al-Wahidi on those verses, as his commentary has it.
+const Map<int, String> azmComments = {
+  3123:
+      'العزيمة ما يعزم عليه من الأمر يقول العزائم إنما تكون على قدر أصحاب '
+      'العزم فمن كان كبير الهمة قوي العزم عظم الأمر الذي يعزم عليه وكذلك '
+      'المكارم إنما تكون على قدر أهلها فمن كان أكرم كان ما يأتيه من المكرمات '
+      'أعظم والمعنى أن الرجال قوالب الأحوال فإذا صغروا صغرت وإذا كبروا كبرت',
+  3124:
+      'يكلف جيشه ما في همته من الغزوات والغارات ولا يقوم بتحمل ذلك الجيوش '
+      'الكثيرة لأن ما في همته ليس في طاقة البشر تحمله والخضرم الكثير العظيم',
+  3125:
+      'يطلب عند الناس ما عنده من الشجاعة والبأس والأسود لا تعدي ذلك الذي '
+      'عنده من الشجاعة',
+};
+
+/// Puts a commentary pack [pack] on the device, explaining the verses of
+/// [comments].
+void installCommentary(
+  LibraryFiles files,
+  String pack,
+  Map<int, String> comments, {
+  int poem = azmPoem,
+}) {
+  files.packs.createSync(recursive: true);
+  final db = sqlite3.open(files.packFile(pack).path);
+  db.execute(
+    'CREATE TABLE comment (verse_id INTEGER PRIMARY KEY, poem_id INTEGER '
+    'NOT NULL, text TEXT NOT NULL)',
+  );
+  for (final MapEntry(:key, :value) in comments.entries) {
+    db.execute('INSERT INTO comment VALUES (?, ?, ?)', [key, poem, value]);
+  }
+  db.close();
 }

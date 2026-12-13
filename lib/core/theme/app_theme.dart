@@ -49,6 +49,9 @@ abstract final class AppSpacing {
   /// Above and below the verse in its card.
   static const double verseCard = x20;
 
+  /// Beside the word of a chip.
+  static const double chip = 14;
+
   /// Beside each word of a verse: two marked words side by side stay two.
   static const double wordMargin = x2;
 
@@ -72,6 +75,15 @@ abstract final class AppRadii {
 
   /// A highlighted word of a verse.
   static const double word = 4;
+
+  /// A word found by a search, marked in its verse.
+  static const double mark = 3;
+
+  /// The tile of a poet's letter in the library.
+  static const double tile = 10;
+
+  /// The ends of the handle at the top of a sheet.
+  static const double handle = 2;
 
   /// Chips and pills.
   static const double pill = 999;
@@ -123,6 +135,37 @@ abstract final class AppSizes {
 
   /// The widest the content of a screen grows on a large display.
   static const double maxContentWidth = 640;
+
+  /// A row of the library: a diwan, with its letter and its line.
+  static const double diwanRow = 64;
+
+  /// The tile of a poet's letter.
+  static const double letterTile = 40;
+
+  /// A chip of the era filter, and a badge.
+  static const double chip = 34;
+  static const double badge = 22;
+
+  /// A field to type a verse to look for.
+  static const double verseField = 48;
+
+  /// The ring of a download, with its stop square inside.
+  static const double progressRing = 30;
+  static const double progressStroke = 3;
+  static const double stopSquare = 10;
+
+  /// The column of a verse's number in a poem.
+  static const double verseNumber = 24;
+
+  /// The handle at the top of a sheet.
+  static const double handleWidth = 36;
+  static const double handleHeight = 4;
+
+  /// A button at the foot of a sheet.
+  static const double sheetButton = 44;
+
+  /// The focused field's border.
+  static const double focusBorder = 1.5;
 }
 
 /// How strongly a press shows on what is pressed.
@@ -281,6 +324,13 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required this.verseCell,
     required this.mnemonic,
     required this.tashkeelKey,
+    required this.verseReader,
+    required this.verseRow,
+    required this.verseResult,
+    required this.verseField,
+    required this.letterTile,
+    required this.commentary,
+    required this.note,
   });
 
   factory AppTypography.of(AppPalette palette) {
@@ -320,6 +370,13 @@ class AppTypography extends ThemeExtension<AppTypography> {
       verseCell: verse(16, 26),
       mnemonic: verse(20, 36),
       tashkeelKey: verse(26, 32),
+      verseReader: verse(19, 34),
+      verseRow: verse(18, 30),
+      verseResult: verse(18, 32),
+      verseField: verse(18, 24),
+      letterTile: verse(22, 22),
+      commentary: ui(16, 30, FontWeight.w400),
+      note: ui(12, 18, FontWeight.w400),
     );
   }
 
@@ -361,6 +418,27 @@ class AppTypography extends ThemeExtension<AppTypography> {
 
   /// A mark on a key of the tashkeel bar.
   final TextStyle tashkeelKey;
+
+  /// A verse of a poem being read.
+  final TextStyle verseReader;
+
+  /// The first half of a poem, in the list of a diwan's poems.
+  final TextStyle verseRow;
+
+  /// A verse found by a search.
+  final TextStyle verseResult;
+
+  /// What is typed to look for in the verses.
+  final TextStyle verseField;
+
+  /// The letter of a poet, on its tile.
+  final TextStyle letterTile;
+
+  /// The text of a commentary.
+  final TextStyle commentary;
+
+  /// The source and licence of a text.
+  final TextStyle note;
 
   @override
   AppTypography copyWith() => this;

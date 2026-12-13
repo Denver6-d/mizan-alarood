@@ -134,13 +134,15 @@ abstract final class Strings {
   /// Kept in Western digits, as the stores and the pubspec write it.
   static const String appVersion = '1.0.0';
   static const String copyright = 'ميزان العروض · © ٢٠٢٦ Denver';
-  static const String offlineNote = 'يعمل كله على هاتفك، دون إنترنت ودون حساب.';
+  static const String offlineNote =
+      'يعمل على هاتفك دون حساب، ولا يتصل بالإنترنت إلا لتنزيل دواوين المكتبة.';
   static const List<String> privacyParagraphs = [
     'لا يجمع ميزان العروض أيّ بيانات عنك، ولا يرسل شيئاً ممّا تكتبه إلى أيّ '
         'جهة.',
     'لا يحتاج إلى حساب ولا إلى تسجيل.',
-    'يعمل كله على هاتفك دون اتصال بالإنترنت: الأبيات التي تكتبها تُوزن على '
-        'الجهاز ولا تغادره.',
+    'يعمل على هاتفك: الأبيات التي تكتبها تُوزن على الجهاز ولا تغادره. ولا '
+        'يتصل بالإنترنت إلا حين تطلب تنزيل ديوان أو شرح من المكتبة، فيجلبه من '
+        'مستودع المكتبة على GitHub دون أن يرسل شيئاً عنك.',
     'سجل الأبيات والأبيات المحفوظة والمظهر الذي تختاره تبقى على هاتفك وحده، '
         'ولك أن تمسح السجل من الإعدادات متى شئت.',
     'إذا شاركتَ نتيجة فأنت من يختار التطبيق الذي تُرسَل به، وما يُرسَل هو نصّ '
@@ -176,4 +178,61 @@ abstract final class Strings {
     'الضرب الرابع',
     'الضرب الخامس',
   ];
+
+  // المكتبة
+  static const String libraryTab = 'المكتبة';
+  static const String libraryTitle = 'المكتبة';
+  static const String searchVerses = 'ابحث في الأبيات';
+  static const String allEras = 'الكل';
+  static const String onDevice = 'على جهازك';
+  static const String showAll = 'الكل';
+  static const String toDownload = 'دواوين للتنزيل';
+  static const String downloadOnce = 'تُنزَّل مرة واحدة، ثم تعمل بلا إنترنت.';
+  static const String withCommentary = 'مع شرح';
+  static const String downloading = 'يُنزَّل…';
+  static const String downloadFailed = 'تعذّر التنزيل. اضغط لإعادة المحاولة.';
+  static const String deleteDiwan = 'احذف الديوان من الجهاز';
+  static const String diwanDeleted = 'حُذف الديوان من الجهاز';
+  static const String died = 'ت';
+  static const String hijri = 'هـ';
+  static const String diwanOf = 'ديوان';
+  static const String commentaryBy = 'مع شرح';
+  static const String searchDiwan = 'ابحث في هذا الديوان';
+  static const String poems = 'القصائد';
+  static const String noPoemFound = 'لا قصيدة فيها ما تبحث عنه.';
+  static const String verseHint = 'المس أي بيت لتزنه أو تقرأ شرحه.';
+  static const String sourceLabel = 'المصدر';
+  static const String licenceLabel = 'الرخصة';
+  static const String from = 'من';
+  static const String weighVerse = 'زِن هذا البيت';
+  static const String weighVerseLine = 'يفتحه في الميزان ويقترح تشكيله';
+  static const String commentary = 'الشرح';
+  static const String commentaryOf = 'شرح';
+  static const String forThisVerse = 'لهذا البيت';
+  static const String downloadCommentary = 'نزّل الشرح';
+  static const String copyVerse = 'انسخ البيت';
+  static const String verseCopied = 'نُسخ البيت';
+  static const String shareVerse = 'شارك';
+  static const String close = 'أغلق';
+  static const String previousVerse = 'البيت السابق';
+  static const String nextVerse = 'البيت التالي';
+  static const String noCommentary = 'لم يشرح هذا البيت.';
+  static const String exactWord = 'الكلمة نفسها';
+  static const String withAffixes = 'مع السوابق واللواحق';
+  static const String inDiwansOnDevice = 'في الدواوين التي على جهازك';
+  static const String noResults = 'لا نتائج';
+  static const String downloadMoreToSearch =
+      'نزّل دواوين أخرى من المكتبة لتشملها نتائج البحث.';
+  static const String librarySettings = 'المكتبة';
+  static const String spaceUsed = 'المساحة التي تشغلها';
+  static const String deleteDownloaded = 'احذف الدواوين المنزّلة';
+  static const String deleteDownloadedQuestion =
+      'أتحذف كل ما نزّلته من دواوين وشروح؟ تبقى الدواوين المضمّنة في التطبيق.';
+  static const String downloadedDeleted = 'حُذفت الدواوين المنزّلة';
+  static const String sourcesAndLicences = 'المصادر والتراخيص';
+  static const String networkNote =
+      'تنزيل الدواوين والشروح هو كل ما يفعله التطبيق بالإنترنت.';
+  static const String downloadLabel = 'نزّل';
+  static const String stopDownload = 'أوقف التنزيل';
+  static const String retryDownload = 'أعد تنزيل';
 }

@@ -14,6 +14,7 @@ class AppShell extends StatelessWidget {
   /// The places of the bar, in order.
   static const List<BottomBarItem> items = [
     BottomBarItem(icon: Icons.balance_outlined, label: Strings.analyzerTab),
+    BottomBarItem(icon: Icons.menu_book_outlined, label: Strings.libraryTab),
     BottomBarItem(
       icon: Icons.format_list_bulleted_outlined,
       label: Strings.metersTab,
