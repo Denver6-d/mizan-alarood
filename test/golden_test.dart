@@ -25,6 +25,7 @@ import 'package:mizan_alarood/features/analyzer/result/result_widgets.dart';
 import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
+import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/core/widgets/segmented_control.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
@@ -214,6 +215,59 @@ void main() {
         await analyze(tester, noMeterVerse.sadr, noMeterVerse.ajuz);
         expect(find.byKey(UndiacritizedView.noMeterLine), findsOneWidget);
         await _expectGolden(tester, 'suggestion_none_$theme');
+      });
+
+      Future<void> verdict(
+        WidgetTester tester,
+        String sadr,
+        String ajuz,
+      ) async {
+        await _start(
+          tester,
+          mode,
+          analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+        );
+        await analyze(tester, sadr, ajuz);
+      }
+
+      testWidgets('mark error, as typed', (tester) async {
+        await verdict(tester, markErrorSadr, markErrorAjuz);
+        expect(find.byType(MarkErrorView), findsOneWidget);
+        await _expectGolden(tester, 'mark_error_$theme');
+      });
+
+      testWidgets('mark error, corrected', (tester) async {
+        await verdict(tester, markErrorSadr, markErrorAjuz);
+        await tester.tap(find.byKey(MarkErrorView.repairButton));
+        await tester.pumpAndSettle();
+        expect(find.byKey(MarkErrorView.adoptButton), findsOneWidget);
+        await _expectGolden(tester, 'mark_error_corrected_$theme');
+      });
+
+      // An error in the words, each way a verse leaves its meter.
+      for (final (n, name) in [
+        'extra_moving',
+        'missing_moving',
+        'extra_sakin',
+        'missing_sakin',
+        'sakin_for_moving',
+        'moving_for_sakin',
+      ].indexed) {
+        testWidgets('word error, $name', (tester) async {
+          // With no model there is no repair of the marks to offer.
+          await _start(tester, mode);
+          final (sadr, sentence) = breakExamples[n];
+          await analyze(tester, sadr, qifaAjuz);
+          expect(find.byType(BreakCard), findsOneWidget);
+          expect(find.textContaining(sentence), findsOneWidget);
+          await _expectGolden(tester, 'word_error_${name}_$theme');
+        });
+      }
+
+      testWidgets('unmetered', (tester) async {
+        await verdict(tester, proseVerse.sadr, proseVerse.ajuz);
+        expect(find.byType(UnmeteredView), findsOneWidget);
+        await _expectGolden(tester, 'unmetered_$theme');
       });
 
       testWidgets('meters', (tester) async {

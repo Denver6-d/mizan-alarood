@@ -18,6 +18,7 @@ import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/core/widgets/segmented_control.dart';
 import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
+import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meter_mapper.dart';
@@ -281,6 +282,50 @@ void main() {
           await analyze(tester, none.sadr, none.ajuz);
           expect(find.byKey(UndiacritizedView.noMeterLine), findsOneWidget);
           await sweep(tester, 'no suggestion');
+        });
+
+        testWidgets('the verdicts on a marked verse: $where', (tester) async {
+          await start(
+            tester,
+            analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+          );
+          Future<void> onScreen(List<Key> keys) async {
+            for (final key in keys) {
+              final rect = tester.getRect(find.byKey(key));
+              expect(
+                rect.bottom,
+                lessThanOrEqualTo(size.height),
+                reason: where,
+              );
+              expect(rect.top, greaterThan(0), reason: where);
+            }
+          }
+
+          // An error in the marks of two words, before and after the
+          // correction.
+          await analyze(tester, markErrorSadr, markErrorAjuz);
+          expect(find.byType(MarkErrorView), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'marks, $where');
+          await onScreen([MarkErrorView.repairButton]);
+          await sweep(tester, 'mark error');
+          await tester.tap(find.byKey(MarkErrorView.repairButton));
+          await tester.pumpAndSettle();
+          await onScreen([MarkErrorView.adoptButton, MarkErrorView.undoButton]);
+          await sweep(tester, 'mark error, corrected');
+          await goBack(tester);
+
+          // An error in the words.
+          await analyze(tester, wordErrorSadr, qifaAjuz);
+          expect(find.byType(ResultView), findsOneWidget);
+          expect(find.byType(BreakCard), findsOneWidget);
+          await sweep(tester, 'word error');
+          await goBack(tester);
+
+          // No meter at all.
+          await analyze(tester, proseVerse.sadr, proseVerse.ajuz);
+          expect(find.byType(UnmeteredView), findsOneWidget);
+          await onScreen([UnmeteredView.metersLink]);
+          await sweep(tester, 'unmetered');
         });
 
         testWidgets('meters: $where', (tester) async {

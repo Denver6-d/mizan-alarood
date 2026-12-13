@@ -21,6 +21,7 @@ import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
 import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
+import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
@@ -316,6 +317,58 @@ void main() {
         );
       });
     }
+  });
+
+  group('an error in the marks', () {
+    Future<void> open(WidgetTester tester, {required bool corrected}) async {
+      await start(
+        tester,
+        analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+      );
+      await analyze(tester, markErrorSadr, qifaAjuz);
+      expect(find.byType(MarkErrorView), findsOneWidget);
+      if (corrected) {
+        await tester.tap(find.byKey(MarkErrorView.repairButton));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('its one action stands above the inset', (tester) async {
+      await open(tester, corrected: false);
+      expectStrip(tester, AppPalette.light);
+      final actions = tester.getRect(find.byKey(MarkErrorView.actions));
+      expect(actions.bottom, _limit);
+      final repair = tester.getRect(find.byKey(MarkErrorView.repairButton));
+      expect(_size.height - repair.bottom, AppSpacing.stack + _inset);
+    });
+
+    testWidgets('corrected: its two actions stand above the inset, and its '
+        'content above them', (tester) async {
+      await open(tester, corrected: true);
+      final actions = tester.getRect(find.byKey(MarkErrorView.actions));
+      expect(actions.bottom, _limit);
+      final undo = tester.getRect(find.byKey(MarkErrorView.undoButton));
+      final adopt = tester.getRect(find.byKey(MarkErrorView.adoptButton));
+      expect(adopt.bottom, lessThan(undo.top + 0.01));
+      expect(_size.height - undo.bottom, AppSpacing.stack + _inset);
+      await expectContentAboveInset(
+        tester,
+        padding: AppSpacing.section,
+        viewBottom: actions.top,
+      );
+    });
+  });
+
+  group('a verse near no meter', () {
+    testWidgets('its content ends above the inset', (tester) async {
+      await start(
+        tester,
+        analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+      );
+      await analyze(tester, proseVerse.sadr, proseVerse.ajuz);
+      expect(find.byType(UnmeteredView), findsOneWidget);
+      await expectFullScreen(tester);
+    });
   });
 
   group('a verse without its tashkeel', () {
