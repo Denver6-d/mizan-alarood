@@ -48,6 +48,11 @@ flutter:
     - assets/models/LICENSE-shakkala.txt
     - assets/models/LICENSE-litert.txt
     - assets/models/NOTICE-litert.txt
+    # The poetry library: the catalog of every diwan, the packs of the core
+    # diwans, and the licences of the texts (see tool/library).
+    - assets/library/catalog.db
+    - assets/library/core/
+    - assets/library/NOTICE.txt
 
   fonts:
     # Verses.
