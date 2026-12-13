@@ -294,7 +294,16 @@ void main() {
       }
 
       testWidgets('library', (tester) async {
-        await _start(tester, mode);
+        // Two diwans downloaded: «الدواوين المنزّلة» above the core ones.
+        final files = testLibraryFiles();
+        for (final (n, pack) in ['0001shanfara', '0110jarirshacir'].indexed) {
+          files.packs.createSync(recursive: true);
+          File('assets/library/core/0001tarafaibncabd.db.gz')
+              .copySync(files.packFile(pack).path);
+          // Jarir the newer.
+          files.packFile(pack).setLastModifiedSync(DateTime(2026, 12, 1 + n));
+        }
+        await _start(tester, mode, libraryFiles: files);
         await go(tester, AppRoutes.library);
         expect(find.byType(LibraryScreen), findsOneWidget);
         await _expectGolden(tester, 'library_home_$theme');
@@ -366,11 +375,17 @@ void main() {
       }
 
       testWidgets('commentary sheet', (tester) async {
+        // A commentary that quotes a verse: set as a verse, in Amiri.
         final files = testLibraryFiles();
-        installCommentary(files, mutanabbiCommentary, azmComments);
+        installCommentary(files, mutanabbiCommentary, {
+          quotedVerse: quotedComment,
+        }, poem: quotedPoem);
         await _start(tester, mode, libraryFiles: files);
-        await go(tester, AppRoutes.poem('0354mutanabbi', azmPoem));
-        await tester.tap(find.byKey(PoemScreen.verseKey(azmVerses[1])));
+        await go(
+          tester,
+          AppRoutes.poem('0354mutanabbi', quotedPoem, verse: quotedVerse),
+        );
+        await tester.tap(find.byKey(PoemScreen.verseKey(quotedVerse)));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(VerseSheet.commentaryAction));
         await tester.pumpAndSettle();
