@@ -59,7 +59,7 @@ void main() {
       for (final word in [
         'الكتاب', 'الله', 'اليوم', 'الذي', 'الانام', //
         'ابن', 'ابنه', 'ابنة', 'اسم', 'اسمها', 'امرؤ', 'امراة', 'اثنان',
-        'استغفر', 'استقبال', 'انتظار', 'اجتماع', 'انكسار',
+        'استقبال', 'استقامة', 'انتظار', 'اجتماع', 'انكسار',
       ]) {
         expect(startsWithWasl(word), isTrue, reason: word);
       }
@@ -79,7 +79,7 @@ void main() {
       // Known to: the article, the nouns, استفعل, the masdars and what
       // follows them.
       for (final word in [
-        'الكتاب', 'ابن', 'اسمها', 'استغفر', 'اجتماع', 'انتظار', 'انسجامها', //
+        'الكتاب', 'ابن', 'اسمها', 'استغفار', 'اجتماع', 'انتظار', 'انسجامها', //
         'ابتساما', 'ازدحام', 'اضطراب',
       ]) {
         expect(waslOf(word), Wasl.always, reason: word);
@@ -87,7 +87,14 @@ void main() {
       // A verb of the wasl by its letters, or a word with a hamza: انفعل،
       // افتعل، افعوعل، افعلّ، افعللّ and the imperative of the bare verb.
       for (final word in [
-        'انطلق', 'انطلقوا', 'اجتمع', 'ارتحلوا', 'ازدهر', 'اصطبر', 'اخشوشن', //
+        'استغفر',
+        'استطاعوا',
+        'انطلق',
+        'انطلقوا',
+        'اجتمع',
+        'ارتحلوا',
+        'ازدهر', //
+        'اصطبر', 'اخشوشن',
         'احمرت', 'اطمان', 'اكتب', 'اكتبوا', 'اذهبي', 'ارم', 'اصبح', 'انزلت',
         'اتصال',
       ]) {
@@ -108,7 +115,8 @@ void main() {
       expect(alifRole('اصبحت', 0), AlifRole.hamza);
       expect(alifRole('ان', 0), AlifRole.hamza);
       expect(alifRole('الكتاب', 0), AlifRole.none);
-      expect(alifRole('استغفر', 0), AlifRole.none);
+      expect(alifRole('استغفر', 0), AlifRole.initial);
+      expect(alifRole('استغفار', 0), AlifRole.none);
       // After the article, with or without what comes before it.
       expect(alifRole('الانام', 2), AlifRole.afterArticle);
       expect(alifRole('بالاندلس', 3), AlifRole.afterArticle);

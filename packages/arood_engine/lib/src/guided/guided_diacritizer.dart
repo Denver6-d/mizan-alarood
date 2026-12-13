@@ -459,16 +459,17 @@ const int _ya = 0x064A;
 const String _suffix = '(?:ي|ك|ه|ها|هم|هما|هن|كم|كما|كن|نا)';
 
 /// Words that begin with a hamzat al-wasl, as far as their letters tell:
-/// the nouns ابن، اسم، امرؤ، اثنان and theirs, the verbs of استفعل with
-/// their masdar (but أستاذ), and the masdars انفعال and افتعال, with what
-/// follows them (انسجامها، ابتساما).
+/// the nouns ابن، اسم، امرؤ، اثنان and theirs, and the masdars انفعال،
+/// افتعال and استفعال, with what follows them (انسجامها، ابتساما). A
+/// verb is not among them: its letters are also those of the first person
+/// of another (استغفر: اِسْتَغْفَرَ or أَسْتَغْفِرُ).
 final RegExp _waslWord = RegExp(
   '^ا(?:بن(?:ة|ت)?$_suffix?|بن(?:ان|ين|تان|تين)|سم$_suffix?|سم(?:ان|ين)'
   '|مر[ؤأئ]$_suffix?|مر[أا]ة|مر[أا]ت$_suffix|ثن(?:ا|ي|ان|ين|تا|تي|تان|تين)'
-  '|ست[^ا].+'
-  // The masdars انفعال and افتعال (its ta as it is, or د، ط), with what a
-  // noun ends in.
-  '|(?:ن[^ا][^ا]ا.|[^ا][تدط][^ا]ا.)(?:ا|ة|ات|$_suffix)?'
+  // The masdars انفعال، افتعال (its ta as it is, or د، ط) and استفعال
+  // (استقامة for a hollow verb), with what a noun ends in.
+  '|(?:ن[^ا][^ا]ا.|[^ا][تدط][^ا]ا.|ست[^ا][^ا]ا.|ست[^ا]ا.ة)'
+  '(?:ا|ة|ات|$_suffix)?'
   r')$',
 );
 
@@ -539,13 +540,15 @@ const String _verbEnd =
     '(?:ت|تا|ا|وا|ن|نا|تم|تما|تن)?(?:ني|نا|ك|ه|ها|هم|هما|هن|كم|كما|كن)?';
 
 /// The verbs of the wasl, as far as letters tell: the past and the
-/// imperative of انفعل، افتعل (its ta as it is, or د، ط after ز، ص، ض، ط),
+/// imperative of استفعل، انفعل، افتعل (its ta as it is, or د، ط after ز، ص، ض، ط),
 /// افعوعل; افعلّ and افعللّ of the roots that have them, with their masdars;
 /// and the imperative of the bare verb, اِفْعَلْ, with ي، ا، وا، ن or a
 /// pronoun after it, or short of its weak last letter (ارمِ، ادعُ).
 final RegExp _waslVerb = RegExp(
   '^ا(?:'
-  'ن.{3}$_verbEnd'
+  // استفعل (اِسْتَغْفَرَ), which is spelled as أَسْتَغْفِرُ is; not أستاذ.
+  'ست[^ا].+'
+  '|ن.{3}$_verbEnd'
   '|.[تدط].{1,2}$_verbEnd'
   r'|(.)(.)و\2.'
   '$_verbEnd'
