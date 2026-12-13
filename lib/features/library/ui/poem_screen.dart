@@ -15,6 +15,7 @@ import '../../analyzer/verse_text.dart';
 import '../data/catalog.dart';
 import '../data/packs.dart';
 import '../library_providers.dart';
+import 'commentary_text.dart';
 import 'library_widgets.dart';
 
 /// A poem of a diwan, verse by verse; a verse tapped opens what can be done
@@ -589,13 +590,13 @@ class _CommentarySheetState extends ConsumerState<CommentarySheet> {
                 child: SingleChildScrollView(
                   controller: _scroll,
                   padding: const EdgeInsets.only(top: AppSpacing.x16),
-                  child: Text(
-                    comment ?? Strings.noCommentary,
-                    key: CommentarySheet.text,
-                    style: typography.commentary.colored(
-                      comment == null ? palette.text2 : palette.text,
-                    ),
-                  ),
+                  child: comment == null
+                      ? Text(
+                          Strings.noCommentary,
+                          key: CommentarySheet.text,
+                          style: typography.commentary.colored(palette.text2),
+                        )
+                      : CommentaryText(comment, key: CommentarySheet.text),
                 ),
               ),
               const SizedBox(height: AppSpacing.x8),
