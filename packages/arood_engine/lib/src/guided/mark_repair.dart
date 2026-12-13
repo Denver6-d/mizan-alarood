@@ -49,6 +49,7 @@ class MarkRepair {
     required List<int> ajuzWords,
     required this.sadrSymbols,
     required this.ajuzSymbols,
+    required this.gain,
   }) : sadrWords = List.unmodifiable(sadrWords),
        ajuzWords = List.unmodifiable(ajuzWords);
 
@@ -70,6 +71,24 @@ class MarkRepair {
   /// How each half of the repaired verse scans.
   final String sadrSymbols;
   final String ajuzSymbols;
+
+  /// How much more probable the diacritizer finds the marks of the repair
+  /// than those typed, over the words changed: the log of the ratio.
+  final double gain;
+
+  /// The [gain] from which a repair is taken to be one of marks typed
+  /// wrongly, in nats. Below it the repair may be marks bent to make up
+  /// for a letter that is not there (a «الشُّعْرَءُ» for a «الشُّعَرَءُ»
+  /// short of its alif, at 3.6): the verse may be short of a letter, not
+  /// wrongly marked, and both should be said. Calibrated on set A: below 4,
+  /// 77% of the verses short of a letter that are repaired, and 20% of
+  /// those with the marks of one or two words wrong.
+  static const double confidentGain = 4;
+
+  /// Whether the diacritizer finds the repair likely enough for the verse
+  /// to be taken as wrongly marked, and nothing else: [gain] is at least
+  /// [confidentGain].
+  bool get isConfident => gain >= confidentGain;
 
   /// How many words the repair changes.
   int get wordsChanged => sadrWords.length + ajuzWords.length;
@@ -97,7 +116,8 @@ abstract final class MarkRepairer {
   ///
   /// Only marks change, never letters; and what is returned is what was
   /// scanned: the engine reads [MarkRepair.sadr] and [MarkRepair.ajuz] in
-  /// [MarkRepair.meter].
+  /// [MarkRepair.meter]. How likely the diacritizer finds it is
+  /// [MarkRepair.gain].
   static MarkRepair? find(
     String sadr,
     String ajuz,
@@ -171,6 +191,9 @@ abstract final class MarkRepairer {
           ajuzWords: r.ajuz?.words ?? const [],
           sadrSymbols: match.sadrReading.symbols,
           ajuzSymbols: match.ajuzReading?.symbols ?? '',
+          gain:
+              s.gainOf(r.sadr.text, probs) +
+              (r.ajuz == null ? 0 : a!.gainOf(r.ajuz!.text, probs)),
         );
       }
       if (best != null) return best;
@@ -226,7 +249,25 @@ class _RepairHalf {
   static final _search = _Search(GuidedSettings.standard);
   final Map<int, List<_Changed>> _memo = {};
 
+  /// Where the rows of this half begin in the rows of the verse.
+  int _offset = 0;
+
+  /// How much more probable the diacritizer finds the marks of [text]
+  /// (this half with some words marked otherwise) than those typed.
+  double gainOf(String text, List<List<double>> probs) {
+    double log(double p) => math.log(p < 1e-12 ? 1e-12 : p);
+    final now = TashkeelClass.split(text).classes;
+    var gain = 0.0;
+    for (var i = 0; i < classes.length; i++) {
+      if (now[i] == classes[i]) continue;
+      final row = probs[_offset + i];
+      gain += log(row[now[i].index]) - log(row[classes[i].index]);
+    }
+    return gain;
+  }
+
   void prepare(List<List<double>> probs, int offset, RepairSettings settings) {
+    _offset = offset;
     const marking = GuidedSettings(
       bareAlifCost: null,
       articleAlifCost: null,

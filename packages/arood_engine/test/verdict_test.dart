@@ -22,6 +22,15 @@ final Map<String, Object?> _cases = jsonDecode(
   File('test/fixtures/verdict_set_a.json').readAsStringSync(),
 ) as Map<String, Object?>;
 
+final Map<String, Object?> _pinned = jsonDecode(
+  File('test/fixtures/verdict_pinned.json').readAsStringSync(),
+) as Map<String, Object?>;
+
+List<List<double>> rowsFrom(Object? rows) => [
+  for (final row in rows! as List)
+    [for (final p in row as List) (p as num).toDouble()],
+];
+
 List<List<double>> probsOf(int verse) => [
   for (final row in verses[verse]['probs']! as List)
     [for (final p in row as List) (p as num).toDouble()],
@@ -119,6 +128,74 @@ void main() {
       expect(MeterBreak.nearDistance, 3);
       expect(MeterBreak.nearHalfDistance, 2);
       expect(RepairSettings.standard.maxWords, 2);
+    });
+  });
+
+  group('how sure a repair of the marks is', () {
+    // هل غادر الشعراء, verse 45 of set A.
+    final verse = verses[45];
+    final sadr = verse['sadrText']! as String;
+    final ajuz = verse['ajuzText']! as String;
+
+    test('the verse of these tests', () {
+      expect(sadr, 'هَلْ غَادَرَ الشُّعَرَاءُ مِنْ مُتَرَدَّمِ');
+      expect(analyzeVerse(sadr, ajuz).best!.meter.name, 'الكامل');
+    });
+
+    test('a letter missing: repaired, but not surely, and the break says '
+        'where the letter is missing', () {
+      // The alif of الشعراء deleted; what the diacritizer makes of the
+      // letters that are left.
+      final pinned = (_pinned['verses']! as List).single as Map;
+      final typed = pinned['sadr']! as String;
+      expect(typed, 'هَلْ غَادَرَ الشُّعَرَءُ مِنْ مُتَرَدَّمِ');
+      expect(pinned['ajuz'], ajuz);
+      final analysis = analyzeVerse(typed, ajuz);
+      final report = analysis.breakReport!;
+      final r = MarkRepairer.find(
+        typed,
+        ajuz,
+        rowsFrom(pinned['probs']),
+        nearest: report.meter,
+      )!;
+      // The marks bent to make up for the alif: «الشُّعْرَءُ», no word.
+      final written = TashkeelClass.split(r.sadr);
+      final expected = TashkeelClass.split(
+        'هَلْ غَادَرَ الشُّعْرَءُ مِنْ مُتَرَدَّمِ',
+      );
+      expect(written.base, expected.base);
+      expect(written.classes, expected.classes);
+      expect(r.meter.name, 'الكامل');
+      expect(r.gain, closeTo(3.58, 0.01));
+      expect(r.isConfident, isFalse);
+      // The other explanation, in the same meter: a sakin missing in
+      // «الشُّعَرَءُ».
+      expect(identical(report.meter, r.meter), isTrue);
+      expect(report.isFar, isFalse);
+      final mismatch = report.sadr.mismatch!;
+      expect(mismatch.kind, MismatchKind.missingSakin);
+      expect(analysis.sadr.words[mismatch.sourceWordIndex], 'الشُّعَرَءُ');
+    });
+
+    test('a mark wrong: repaired, surely', () {
+      // A sukun on the dal of غادر.
+      final typed = sadr.replaceFirst('غَادَرَ', 'غَادْرَ');
+      expect(analyzeVerse(typed, ajuz).best, isNull);
+      final r = MarkRepairer.find(
+        typed,
+        ajuz,
+        probsOf(45),
+        nearest: analyzeVerse(typed, ajuz).breakReport!.meter,
+      )!;
+      expect(r.sadrWords, [1]);
+      expect(r.ajuzWords, isEmpty);
+      expect(r.meter.name, 'الكامل');
+      expect(r.gain, closeTo(9.20, 0.01));
+      expect(r.isConfident, isTrue);
+    });
+
+    test('the threshold', () {
+      expect(MarkRepair.confidentGain, 4);
     });
   });
 
