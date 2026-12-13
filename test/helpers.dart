@@ -338,9 +338,48 @@ const List<(String, String)> breakExamples = [
   ),
 ];
 
+/// «هل غادر الشعراء» short of the alif of الشعراء: its marks bent into
+/// «الشُّعْرَءُ» make it scan, but the model does not find them much likelier
+/// than those typed.
+const VerseText shuaraaVerse = VerseText(
+  'هَلْ غَادَرَ الشُّعَرَءُ مِنْ مُتَرَدَّمِ',
+  'أَمْ هَلْ عَرَفْتَ الدَّارَ بَعْدَ تَوَهُّمِ',
+);
+
+/// The same verse with all its letters and a sukun on the dal of غادر: a
+/// mark wrong, which the model is sure of.
+const VerseText ghadarVerse = VerseText(
+  'هَلْ غَادْرَ الشُّعَرَاءُ مِنْ مُتَرَدَّمِ',
+  'أَمْ هَلْ عَرَفْتَ الدَّارَ بَعْدَ تَوَهُّمِ',
+);
+
+const _fixtures = 'packages/arood_engine/test/fixtures';
+
+/// What the model makes of the letters of [shuaraaVerse] and of
+/// [ghadarVerse], as the engine's fixtures keep it.
+final Map<String, List<List<double>>> modelRows = () {
+  List<List<double>> rows(Object? list) => [
+    for (final row in list! as List)
+      [for (final p in row as List) (p as num).toDouble()],
+  ];
+  Map<String, Object?> read(String name) =>
+      jsonDecode(File('$_fixtures/$name').readAsStringSync())
+          as Map<String, Object?>;
+  final pinned = (read('verdict_pinned.json')['verses']! as List).single as Map;
+  final setA = (read('guided_set_a.json')['verses']! as List)[45] as Map;
+  return {
+    suggestionLine(pinned['sadr'] as String, pinned['ajuz'] as String): rows(
+      pinned['probs'],
+    ),
+    suggestionLine(setA['sadrText'] as String, setA['ajuzText'] as String):
+        rows(setA['probs']),
+  };
+}();
+
 /// A diacritizer that knows the marks of some verses: asked for the
-/// letters of one of them, it is all but sure of its marks; of anything
-/// else it knows nothing.
+/// letters of one of them, it is all but sure of its marks; for those of
+/// [modelRows] it says what the model says; of anything else it knows
+/// nothing.
 class KnownMarks implements Diacritizer {
   KnownMarks(List<VerseText> verses)
     : _known = {
@@ -363,6 +402,8 @@ class KnownMarks implements Diacritizer {
 
   @override
   List<List<double>> classProbabilities(String line) {
+    final rows = modelRows[line];
+    if (rows != null) return rows;
     final classes = _known[line];
     final n = TashkeelClass.values.length;
     return [

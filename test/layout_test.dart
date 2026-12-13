@@ -314,6 +314,14 @@ void main() {
           await sweep(tester, 'mark error, corrected');
           await goBack(tester);
 
+          // A repair the model is not sure of, with the other explanation.
+          await analyze(tester, shuaraaVerse.sadr, shuaraaVerse.ajuz);
+          expect(find.byKey(MarkErrorView.alternative), findsOneWidget);
+          expect(tester.takeException(), isNull, reason: 'not sure, $where');
+          await onScreen([MarkErrorView.repairButton]);
+          await sweep(tester, 'mark error, not sure');
+          await goBack(tester);
+
           // An error in the words.
           await analyze(tester, wordErrorSadr, qifaAjuz);
           expect(find.byType(ResultView), findsOneWidget);

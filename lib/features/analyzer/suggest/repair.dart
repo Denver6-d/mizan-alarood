@@ -17,6 +17,7 @@ class RepairView {
     required this.ajuz,
     required this.sadrWords,
     required this.ajuzWords,
+    this.confident = true,
   });
 
   /// No marking of the same letters, changed in few enough words, scans; or
@@ -28,7 +29,8 @@ class RepairView {
       sadr = '',
       ajuz = '',
       sadrWords = const [],
-      ajuzWords = const [];
+      ajuzWords = const [],
+      confident = true;
 
   /// The meter the repaired verse scans in, and its form.
   final String meter;
@@ -42,6 +44,12 @@ class RepairView {
   /// The words whose marks the repair changes, by their place in each half.
   final List<int> sadrWords;
   final List<int> ajuzWords;
+
+  /// Whether the diacritizer finds the repair likely enough for the verse to
+  /// be taken as wrongly marked, and nothing else (see
+  /// [MarkRepair.isConfident]). When not, it may as well be short of a
+  /// letter, or have one too many, and that is said too.
+  final bool confident;
 
   /// Whether there is a repair.
   bool get found => meter.isNotEmpty;
@@ -74,5 +82,6 @@ RepairView repairMarks(Diacritizer diacritizer, String sadr, String ajuz) {
     ajuz: repair.ajuz,
     sadrWords: repair.sadrWords,
     ajuzWords: repair.ajuzWords,
+    confident: repair.isConfident,
   );
 }

@@ -236,6 +236,12 @@ void main() {
         await _expectGolden(tester, 'mark_error_$theme');
       });
 
+      testWidgets('mark error, not sure', (tester) async {
+        await verdict(tester, shuaraaVerse.sadr, shuaraaVerse.ajuz);
+        expect(find.byKey(MarkErrorView.alternative), findsOneWidget);
+        await _expectGolden(tester, 'mark_error_not_sure_$theme');
+      });
+
       testWidgets('mark error, corrected', (tester) async {
         await verdict(tester, markErrorSadr, markErrorAjuz);
         await tester.tap(find.byKey(MarkErrorView.repairButton));

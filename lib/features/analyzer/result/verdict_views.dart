@@ -37,6 +37,23 @@ class MarkErrorView extends StatefulWidget {
   static const Key adoptButton = Key('adopt-repair');
   static const Key undoButton = Key('undo-repair');
   static const Key actions = Key('mark-error-actions');
+  static const Key alternative = Key('mark-error-alternative');
+
+  /// What else may be wrong with the verse, when the repair is not a sure
+  /// one: the break, as it would be said of the verse were its marks right.
+  /// Only a break in the meter of the repair is said; none when the repair
+  /// is sure.
+  static String? alternativeOf(BreakView? breakInfo, RepairView repair) {
+    if (repair.confident ||
+        breakInfo == null ||
+        breakInfo.isFar ||
+        breakInfo.meter != repair.meter ||
+        breakInfo.mismatches.isEmpty) {
+      return null;
+    }
+    final plain = breakInfo.mismatches.first.plain;
+    return plain.isEmpty ? null : plain;
+  }
 
   @override
   State<MarkErrorView> createState() => _MarkErrorViewState();
@@ -51,6 +68,9 @@ class _MarkErrorViewState extends State<MarkErrorView> {
     final palette = context.palette;
     final view = widget.view;
     final repair = widget.repair;
+    final alternative = _corrected
+        ? null
+        : MarkErrorView.alternativeOf(view.breakInfo, repair);
     return Column(
       children: [
         Expanded(
@@ -103,6 +123,13 @@ class _MarkErrorViewState extends State<MarkErrorView> {
                         ],
                   corrected: _corrected,
                 ),
+                if (alternative != null) ...[
+                  const SizedBox(height: AppSpacing.stack),
+                  AlternativeCard(
+                    key: MarkErrorView.alternative,
+                    sentence: alternative,
+                  ),
+                ],
                 if (_corrected) ...[
                   const SizedBox(height: AppSpacing.titleGap),
                   Text(
@@ -136,6 +163,42 @@ class _MarkErrorViewState extends State<MarkErrorView> {
               : null,
         ),
       ],
+    );
+  }
+}
+
+/// The other explanation of a verse that does not scan, under a repair of
+/// its marks that is not a sure one: if the marks are right, the verse is
+/// broken there. Quiet: on the second surface, in no colour of its own.
+class AlternativeCard extends StatelessWidget {
+  const AlternativeCard({super.key, required this.sentence});
+
+  /// What is wrong and where, as the break says it.
+  final String sentence;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final typography = context.typography;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface2,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              Strings.ifMarksRight,
+              style: typography.bodySmall.colored(palette.text2),
+            ),
+            const SizedBox(height: AppSpacing.x4),
+            Text(sentence, style: typography.bodySmall),
+          ],
+        ),
+      ),
     );
   }
 }

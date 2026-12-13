@@ -208,6 +208,134 @@ void main() {
       ]);
     });
 
+    testWidgets('a repair the model is not sure of: the other explanation '
+        'under it, quietly; not in the preview', (tester) async {
+      await start(tester);
+      await analyze(tester, shuaraaVerse.sadr, shuaraaVerse.ajuz);
+
+      expect(find.byType(MarkErrorView), findsOneWidget);
+      expect(find.text('قريب من البحر الكامل'), findsOneWidget);
+      expect(markedWords(tester).where((w) => w.amber).map((w) => w.text), [
+        'الشُّعَرَءُ',
+      ]);
+      final card = find.byKey(MarkErrorView.alternative);
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('أو، إن كان تشكيلك صحيحاً:'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.text('ينقصه حرف ساكن في «الشُّعَرَءُ».'),
+        ),
+        findsOneWidget,
+      );
+      // On the second surface, in no colour of its own.
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(of: card, matching: find.byType(DecoratedBox)).first,
+      );
+      expect((box.decoration as BoxDecoration).color, _light.surface2);
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: card, matching: find.byType(Text)),
+      )) {
+        expect(text.style!.color, anyOf(_light.text, _light.text2));
+      }
+      // Under the verse.
+      expect(
+        tester.getRect(card).top,
+        greaterThan(tester.getRect(find.byType(MarkedVerseCard)).bottom),
+      );
+
+      // Not in the preview; back with «تراجع».
+      await tester.tap(find.byKey(MarkErrorView.repairButton));
+      await tester.pumpAndSettle();
+      expect(find.byKey(MarkErrorView.alternative), findsNothing);
+      await tester.tap(find.byKey(MarkErrorView.undoButton));
+      await tester.pumpAndSettle();
+      expect(find.byKey(MarkErrorView.alternative), findsOneWidget);
+    });
+
+    testWidgets('a repair the model is sure of: no other explanation', (
+      tester,
+    ) async {
+      await start(tester);
+      await analyze(tester, ghadarVerse.sadr, ghadarVerse.ajuz);
+      expect(find.byType(MarkErrorView), findsOneWidget);
+      expect(markedWords(tester).where((w) => w.amber).map((w) => w.text), [
+        'غَادْرَ',
+      ]);
+      expect(find.byKey(MarkErrorView.alternative), findsNothing);
+      expect(find.text(Strings.ifMarksRight), findsNothing);
+
+      await goBack(tester);
+      await analyze(tester, markErrorSadr, qifaAjuz);
+      expect(find.byType(MarkErrorView), findsOneWidget);
+      expect(find.byKey(MarkErrorView.alternative), findsNothing);
+    });
+
+    test('the other explanation is given only for the meter of the repair, '
+        'and only when the repair is not sure', () {
+      const mismatch = MismatchView(
+        halfIndex: 0,
+        halfTitle: 'الصدر',
+        word: 'نَبَكِ',
+        footName: 'مفاعيلن',
+        expectedSymbols: '',
+        actualSymbols: '',
+        kind: '',
+        plain: 'فيه متحرك في موضع ساكن في «نَبَكِ».',
+      );
+      BreakView viewOf(String meter, {bool far = false}) => BreakView(
+        meter: meter,
+        form: 'تام',
+        halfCount: 2,
+        mismatches: const [mismatch],
+        isFar: far,
+      );
+      RepairView repairIn(String meter, {required bool confident}) =>
+          RepairView(
+            meter: meter,
+            form: 'تام',
+            sadr: qifaSadr,
+            ajuz: qifaAjuz,
+            sadrWords: const [1],
+            ajuzWords: const [],
+            confident: confident,
+          );
+      expect(
+        MarkErrorView.alternativeOf(
+          viewOf('الطويل'),
+          repairIn('الطويل', confident: false),
+        ),
+        mismatch.plain,
+      );
+      expect(
+        MarkErrorView.alternativeOf(
+          viewOf('الطويل'),
+          repairIn('الطويل', confident: true),
+        ),
+        isNull,
+      );
+      expect(
+        MarkErrorView.alternativeOf(
+          viewOf('البسيط'),
+          repairIn('الطويل', confident: false),
+        ),
+        isNull,
+      );
+      expect(
+        MarkErrorView.alternativeOf(
+          viewOf('الطويل', far: true),
+          repairIn('الطويل', confident: false),
+        ),
+        isNull,
+      );
+    });
+
     test('the count of words, in Arabic', () {
       expect(wordsToRepair(1), 'كلمة واحدة');
       expect(wordsToRepair(2), 'كلمتين');

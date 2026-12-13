@@ -359,6 +359,26 @@ void main() {
     });
   });
 
+  group('a repair not sure of', () {
+    testWidgets('the other explanation ends above the actions', (tester) async {
+      await start(
+        tester,
+        analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+      );
+      await analyze(tester, shuaraaVerse.sadr, shuaraaVerse.ajuz);
+      expect(find.byKey(MarkErrorView.alternative), findsOneWidget);
+      final actions = tester.getRect(find.byKey(MarkErrorView.actions));
+      expect(actions.bottom, _limit);
+      final repair = tester.getRect(find.byKey(MarkErrorView.repairButton));
+      expect(_size.height - repair.bottom, AppSpacing.stack + _inset);
+      await expectContentAboveInset(
+        tester,
+        padding: AppSpacing.section,
+        viewBottom: actions.top,
+      );
+    });
+  });
+
   group('a verse near no meter', () {
     testWidgets('its content ends above the inset', (tester) async {
       await start(
