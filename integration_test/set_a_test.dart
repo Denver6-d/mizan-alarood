@@ -2,8 +2,10 @@
 // marks, on the same verses typed the casual way (a bare alif for a hamza,
 // ه for a final ة, ي for a final ى) and on a verse only the second search
 // can read: how long it takes to load, to run, and to run with the guided
-// search after it; whether it chooses what the reference chose; and what
-// the second search costs the verses that need it.
+// search after it; whether it chooses what the reference chose; what the
+// second search costs the verses that need it; and, for verses of set A
+// marked in full with the marks of one word wrong, how long the repair of
+// the marks takes and what it finds.
 //
 // Run on a phone, in profile mode so that the timings are those of a
 // release build:
@@ -42,6 +44,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
+import 'package:mizan_alarood/features/analyzer/suggest/repair.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/shakkala_model.dart';
 import 'package:mizan_alarood/features/analyzer/suggest/suggestion.dart';
@@ -91,12 +94,24 @@ void timingWorker((SendPort, TransferableTypedData) setup) {
   );
   replies.send((requests.sendPort, watch.elapsedMicroseconds));
   requests.listen((message) {
-    if (message is! (String, String)) {
+    if (message is! (String, String, String)) {
       requests.close();
       return;
     }
-    final (sadr, ajuz) = message;
+    final (what, sadr, ajuz) = message;
     final total = Stopwatch()..start();
+    if (what == 'repair') {
+      // A verse marked in full that does not scan: the repair of its marks.
+      final r = repairMarks(model, sadr, ajuz);
+      replies.send((
+        model.lastMicroseconds,
+        total.elapsedMicroseconds,
+        r.found ? 'repaired ${r.wordCount}' : 'none',
+        r.found ? r.meter : null,
+        false,
+      ));
+      return;
+    }
     final s = suggestTashkeel(model, sadr, ajuz);
     final totalMicroseconds = total.elapsedMicroseconds;
     // Whether the verse needed the second search: the first one alone, on
@@ -209,7 +224,7 @@ void main() {
     );
 
     // The first run, on its own: the runtime prepares itself on it.
-    requests.send((setA[0].sadr, setA[0].ajuz));
+    requests.send(('suggest', setA[0].sadr, setA[0].ajuz));
     final (firstInference, _, _, _, _) = await next(
       verseTimeout,
       'the first run',
@@ -227,7 +242,7 @@ void main() {
       String sadr,
       String ajuz,
     ) async {
-      requests.send((sadr, ajuz));
+      requests.send(('suggest', sadr, ajuz));
       final (model, total, confidence, meter, second) =
           await next(verseTimeout, label) as (int, int, String, String?, bool);
       modelTimes.add(model);
@@ -291,6 +306,32 @@ void main() {
       kafkif.sadr,
       kafkif.ajuz,
     );
+
+    // Verses marked in full with the marks of one word wrong: the model,
+    // then the search for the fewest words to mark otherwise.
+    final repairTotals = <int>[];
+    final repairSearch = <int>[];
+    var repaired = 0;
+    var repairedToMeter = 0;
+    var slowestRepair = (label: '', total: 0);
+    for (final (n, v) in markErrors.indexed) {
+      requests.send(('repair', v.sadr, v.ajuz));
+      final (model, total, outcome, meter, _) = await next(
+        verseTimeout,
+        'marks ${n + 1}',
+      ) as (int, int, String, String?, bool);
+      repairTotals.add(total);
+      repairSearch.add(total - model);
+      if (meter != null) repaired++;
+      if (meter == setA[v.verse].meter) repairedToMeter++;
+      if (total > slowestRepair.total) {
+        slowestRepair = (label: '${v.sadr} / ${v.ajuz}', total: total);
+      }
+      show(
+        'marks ${n + 1}/${markErrors.length}: model ${ms(model).round()} ms, '
+        'total ${ms(total).round()} ms, $outcome ${meter ?? '-'}',
+      );
+    }
     requests.send(null);
 
     // The same through the analyzer's worker, as the app runs it: the first
@@ -338,6 +379,17 @@ void main() {
       'maxRssMb': ProcessInfo.maxRss / (1 << 20),
       'rightMeter': rightMeter,
       'mismatchesWithReference': mismatches,
+      'markErrors': {
+        'verses': markErrors.length,
+        'repaired': repaired,
+        'repairedToTheMeter': repairedToMeter,
+        'total': stats(repairTotals),
+        'search': stats(repairSearch),
+        'slowest': {
+          'verse': slowestRepair.label,
+          'ms': ms(slowestRepair.total),
+        },
+      },
       'casualRightMeter': casualRight,
       'casualNone': casualNone,
       'kafkif': '$kafkifConfidence $kafkifMeter',
@@ -354,6 +406,9 @@ void main() {
     // 58 of the 69 on the machine the rules were measured on.
     expect(casualRight, greaterThanOrEqualTo(56));
     expect(kafkifMeter, kafkif.meter);
+    // 96% at the calibration, 93% to the meter of the verse.
+    expect(repaired / markErrors.length, greaterThanOrEqualTo(0.9));
+    expect(repairedToMeter / markErrors.length, greaterThanOrEqualTo(0.85));
     expect(kafkifConfidence, isNot('none'));
   }, timeout: const Timeout(Duration(minutes: 15)));
 }

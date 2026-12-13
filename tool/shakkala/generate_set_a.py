@@ -11,6 +11,7 @@ import json
 import re
 
 FIXTURE = 'packages/arood_engine/test/fixtures/guided_set_a.json'
+VERDICTS = 'packages/arood_engine/test/fixtures/verdict_set_a.json'
 OUT = 'integration_test/set_a.dart'
 
 
@@ -55,6 +56,23 @@ for v in verses:
         % (lit(v['sadr']), lit(v['ajuz']), lit(casual(v['sadr'])),
            lit(casual(v['ajuz'])), lit(v['meter']),
            lit(spike['confidence']), lit(top) if top else 'null'))
+lines.append('];')
+
+# One verse in each: set A marked in full, the marks of one word changed so
+# that the meter breaks (the first such case of each verse in the fixture).
+lines += [
+    '',
+    '/// Verses of set A marked in full, with the marks of one word wrong:',
+    '/// none scans as it is marked. [verse] is its place in [setA].',
+    'const List<({int verse, String sadr, String ajuz})> markErrors = [',
+]
+seen = set()
+for c in json.load(io.open(VERDICTS, encoding='utf-8'))['marks']:
+    if c['words'] != 1 or c['verse'] in seen:
+        continue
+    seen.add(c['verse'])
+    lines.append('  (verse: %d, sadr: %s, ajuz: %s),'
+                 % (c['verse'], lit(c['sadr']), lit(c['ajuz'])))
 lines.append('];')
 io.open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
 print(len(verses), 'verses')
