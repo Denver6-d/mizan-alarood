@@ -235,7 +235,7 @@ void main() {
       );
     });
 
-    testWidgets('ends with who made it and that it works offline', (
+    testWidgets('ends with who made it and what it does on the network', (
       tester,
     ) async {
       setScreen(tester, const Size(412, 915));
@@ -243,14 +243,18 @@ void main() {
       await openSettings(tester);
       for (final line in [
         'ميزان العروض · © ٢٠٢٦ Denver',
-        'يعمل كله على هاتفك، دون إنترنت ودون حساب.',
+        'يعمل على هاتفك دون حساب، ولا يتصل بالإنترنت إلا لتنزيل دواوين المكتبة.',
       ]) {
         final text = tester.widget<Text>(find.text(line));
         expect(text.textAlign, TextAlign.center);
         expect(text.style!.fontSize, 12);
       }
       expect(Strings.copyright, 'ميزان العروض · © ٢٠٢٦ Denver');
-      expect(Strings.offlineNote, 'يعمل كله على هاتفك، دون إنترنت ودون حساب.');
+      // Nothing but the library's downloads goes on the network.
+      expect(
+        Strings.offlineNote,
+        'يعمل على هاتفك دون حساب، ولا يتصل بالإنترنت إلا لتنزيل دواوين المكتبة.',
+      );
     });
   });
 
@@ -302,6 +306,8 @@ void main() {
       setScreen(tester, const Size(412, 915));
       await pumpApp(tester);
       await openSettings(tester);
+      await tester.ensureVisible(find.byKey(SettingsScreen.privacyTile));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(SettingsScreen.privacyTile));
       await tester.pumpAndSettle();
 
@@ -317,7 +323,8 @@ void main() {
       final page = Strings.privacyParagraphs.join(' ');
       expect(page, contains('لا يجمع'));
       expect(page, contains('لا يحتاج إلى حساب'));
-      expect(page, contains('دون اتصال بالإنترنت'));
+      expect(page, contains('ولا يتصل بالإنترنت إلا حين تطلب تنزيل ديوان'));
+      expect(page, contains('دون أن يرسل شيئاً عنك'));
       for (final paragraph in Strings.privacyParagraphs) {
         expect(find.text(paragraph), findsOneWidget);
       }

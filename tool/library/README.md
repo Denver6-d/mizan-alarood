@@ -63,7 +63,7 @@ in `selection.json`); the catalog gives each its URL, size and sha256.
 `publish` writes the repository's list of packs and their licences
 (`PACKS.md`, `packs.json`) and its notice; then:
 
-    gh release create v1 --repo Denver6-d/mizan-alarood-library <packs>/*.db.gz ...
+    gh release create <tag> --repo Denver6-d/mizan-alarood-library <packs>/*.db.gz ...
 
 The Wikisource User-Agent names the data repository (`contact` in
 `selection.json`).

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/arabic_text.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import '../../core/widgets/segmented_control.dart';
 import '../../core/widgets/system_inset_strip.dart';
 import '../../core/widgets/texts.dart';
 import '../history/history.dart';
+import '../library/library_providers.dart';
 import 'theme_mode.dart';
 
 /// الإعدادات: the look of the app, the history, and what the app is.
@@ -23,6 +25,34 @@ class SettingsScreen extends ConsumerWidget {
   static const Key versionTile = Key('version');
   static const Key licensesTile = Key('licenses');
   static const Key privacyTile = Key('privacy');
+  static const Key librarySpaceTile = Key('library-space');
+  static const Key deleteDownloadedTile = Key('delete-downloaded');
+  static const Key sourcesTile = Key('library-sources');
+
+  /// The packs downloaded: those on the device that are not bundled.
+  static Set<String> downloaded(WidgetRef ref) {
+    final core = {
+      for (final d in ref.watch(catalogProvider).value?.diwans ?? const [])
+        if (d.core) d.pack,
+    };
+    return ref.watch(packsOnDeviceProvider).difference(core);
+  }
+
+  Future<void> _deleteDownloaded(BuildContext context, WidgetRef ref) async {
+    final confirmed = await confirmDestructive(
+      context,
+      question: Strings.deleteDownloadedQuestion,
+      confirmLabel: Strings.delete,
+    );
+    if (!confirmed) return;
+    final packs = ref.read(packsOnDeviceProvider.notifier);
+    for (final pack in downloaded(ref)) {
+      packs.delete(pack);
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text(Strings.downloadedDeleted)));
+  }
 
   Future<void> _clearHistory(BuildContext context, WidgetRef ref) async {
     final confirmed = await confirmDestructive(
@@ -42,6 +72,11 @@ class SettingsScreen extends ConsumerWidget {
     final palette = context.palette;
     final typography = context.typography;
     final hasHistory = ref.watch(historyProvider).isNotEmpty;
+    final hasDownloaded = downloaded(ref).isNotEmpty;
+    // Watched so the space is measured again after a download or a
+    // deletion.
+    ref.watch(packsOnDeviceProvider);
+    final libraryBytes = ref.watch(libraryFilesProvider).bytesUsed();
     final caption = typography.caption.colored(palette.text2);
     return Scaffold(
       appBar: const AppTopBar(title: Strings.settings),
@@ -75,6 +110,37 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SectionGap(),
+          Section(
+            title: Strings.librarySettings,
+            child: RowsCard(
+              rows: [
+                _Row(
+                  key: librarySpaceTile,
+                  label: Strings.spaceUsed,
+                  trailing: Text(
+                    arabicFileSize(libraryBytes),
+                    style: typography.bodySmall.colored(palette.text2),
+                  ),
+                ),
+                _Row(
+                  key: deleteDownloadedTile,
+                  label: Strings.deleteDownloaded,
+                  color: hasDownloaded ? palette.danger : palette.text3,
+                  onTap: hasDownloaded
+                      ? () => _deleteDownloaded(context, ref)
+                      : null,
+                ),
+                _Row(
+                  key: sourcesTile,
+                  label: Strings.sourcesAndLicences,
+                  onTap: () => context.push(AppRoutes.sources),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.x8),
+          Text(Strings.networkNote, style: caption),
           const SectionGap(),
           Section(
             title: Strings.about,
