@@ -258,6 +258,7 @@ class MeterBreak {
     required this.distance,
     required this.sadr,
     required this.ajuz,
+    this.isFar = false,
   });
 
   /// The meter the verse is nearest to.
@@ -269,6 +270,21 @@ class MeterBreak {
 
   /// The sum of the distances of both halves.
   final int distance;
+
+  /// The most symbols to add, drop or swap, over both halves, for a verse
+  /// to be called near a meter whatever its halves.
+  static const int nearDistance = 3;
+
+  /// A verse is near a meter as well when one meter has each of its halves
+  /// within this many symbols: a slip in each half is still a verse of
+  /// that meter.
+  static const int nearHalfDistance = 2;
+
+  /// Whether the verse is near no meter at all: none has it within
+  /// [nearDistance] symbols, nor each of its halves within
+  /// [nearHalfDistance]. It is then not a verse of [meter] with a fault in
+  /// it, and [meter] is only the least far.
+  final bool isFar;
 
   final HalfBreak sadr;
 
@@ -295,10 +311,16 @@ MeterBreak? locateBreak({
   final second = singleLine ? null : _Probe(ajuzReadings);
 
   _Choice? best;
+  // Whether some meter has each half within reach.
+  var nearInHalves = false;
   void consider(FormPatterns form, _Fit? s, _Fit? a, {required bool musarra}) {
     if (s == null || (second != null && a == null)) return;
     final choice = _Choice(form, s, a, musarra);
     if (best == null || choice.compareTo(best!) < 0) best = choice;
+    if (s.distance <= MeterBreak.nearHalfDistance &&
+        (a == null || a.distance <= MeterBreak.nearHalfDistance)) {
+      nearInHalves = true;
+    }
   }
 
   for (final form in PatternIndex.instance.forms) {
@@ -334,6 +356,7 @@ MeterBreak? locateBreak({
     form: chosen.form.form,
     isMusarra: chosen.musarra,
     distance: chosen.distance,
+    isFar: chosen.distance > MeterBreak.nearDistance && !nearInHalves,
     sadr: first.report(chosen.sadr),
     ajuz: chosen.ajuz == null ? null : second!.report(chosen.ajuz!),
   );

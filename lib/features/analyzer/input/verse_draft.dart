@@ -10,6 +10,7 @@ class VerseDraft {
     required this.verse,
     required this.half,
     required this.cursor,
+    this.focus = true,
   });
 
   /// The verse with the cursor in the word [word] of its half [half]
@@ -28,6 +29,10 @@ class VerseDraft {
 
   /// The offset of the cursor in that half, in UTF-16 code units.
   final int cursor;
+
+  /// Whether that half takes the focus (and the keyboard comes up). A verse
+  /// put back only to be there when the user returns does not.
+  final bool focus;
 }
 
 /// The draft the input screen is asked to show next; null once it has.

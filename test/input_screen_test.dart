@@ -240,6 +240,8 @@ void main() {
     final cursor = field.controller!.selection.baseOffset;
     expect(verse.sadr.substring(cursor - 1, cursor + 1), 'من');
     expect(containerOf(tester).read(verseDraftProvider), isNull);
+    // The keyboard comes up with the focus, and the toolbar with it.
+    await openKeyboard(tester);
     expect(find.byType(TashkeelToolbar), findsOneWidget);
   });
 
@@ -268,12 +270,16 @@ void main() {
   });
 
   group('the tashkeel toolbar', () {
-    testWidgets('shows only while a verse field has the focus', (tester) async {
+    testWidgets('shows while a verse field has the focus and the keyboard '
+        'is up', (tester) async {
       await pumpApp(tester);
       expect(find.byType(TashkeelToolbar), findsNothing);
 
       await tester.tap(find.byKey(InputScreen.sadrField));
       await tester.pumpAndSettle();
+      // The focus alone is not enough: the keyboard is not up yet.
+      expect(find.byType(TashkeelToolbar), findsNothing);
+      await openKeyboard(tester);
       expect(find.byType(TashkeelToolbar), findsOneWidget);
 
       await tester.tap(find.byKey(InputScreen.ajuzField));
@@ -285,6 +291,28 @@ void main() {
       expect(find.byType(TashkeelToolbar), findsNothing);
     });
 
+    testWidgets("goes with the keyboard when Android's back button closes "
+        'it, the field keeping the focus, and comes back with it', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.byKey(InputScreen.sadrField));
+      await tester.pumpAndSettle();
+      await openKeyboard(tester);
+      expect(find.byType(TashkeelToolbar), findsOneWidget);
+
+      // The keyboard closes; the field still has the focus.
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byKey(InputScreen.sadrField));
+      expect(field.focusNode!.hasFocus, isTrue);
+      expect(find.byType(TashkeelToolbar), findsNothing);
+
+      // A tap on the field brings the keyboard back, and the toolbar with it.
+      await openKeyboard(tester);
+      expect(find.byType(TashkeelToolbar), findsOneWidget);
+    });
+
     testWidgets('has eight labeled keys of equal width, 48 high', (
       tester,
     ) async {
@@ -292,6 +320,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byKey(InputScreen.sadrField));
       await tester.pumpAndSettle();
+      await openKeyboard(tester);
 
       expect(TashkeelMark.values, hasLength(8));
       for (final mark in TashkeelMark.values) {
@@ -323,6 +352,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byKey(InputScreen.sadrField));
       await tester.pumpAndSettle();
+      await openKeyboard(tester);
       await tester.enterText(find.byKey(InputScreen.sadrField), 'مد');
 
       Color? background(TashkeelMark mark) => tester
@@ -377,6 +407,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byKey(InputScreen.sadrField));
       await tester.pumpAndSettle();
+      await openKeyboard(tester);
       await tester.enterText(find.byKey(InputScreen.sadrField), 'مد');
 
       await tester.tap(find.byKey(const ValueKey(TashkeelMark.fatha)));
@@ -408,6 +439,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byKey(InputScreen.ajuzField));
       await tester.pumpAndSettle();
+      await openKeyboard(tester);
       await tester.tap(find.byKey(const ValueKey(TashkeelMark.kasra)));
       await tester.pump();
       expect(textOf(tester, InputScreen.ajuzField), isEmpty);

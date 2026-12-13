@@ -18,7 +18,10 @@ import 'package:mizan_alarood/core/widgets/page_scroll.dart';
 import 'package:mizan_alarood/core/widgets/system_inset_strip.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
 import 'package:mizan_alarood/features/analyzer/result/result_screen.dart';
+import 'package:mizan_alarood/features/analyzer/result/analyzer_service.dart';
+import 'package:mizan_alarood/features/analyzer/result/suggestion_view.dart';
 import 'package:mizan_alarood/features/analyzer/result/undiacritized_view.dart';
+import 'package:mizan_alarood/features/analyzer/result/verdict_views.dart';
 import 'package:mizan_alarood/features/analyzer/tashkeel/tashkeel_toolbar.dart';
 import 'package:mizan_alarood/features/history/history.dart';
 import 'package:mizan_alarood/features/meters/meters_screen.dart';
@@ -50,6 +53,7 @@ Future<void> start(
   WidgetTester tester, {
   Map<String, Object> stored = const {},
   ThemeMode mode = ThemeMode.light,
+  Analyzer? analyzer,
 }) async {
   setScreen(tester, _size);
   tester.view.padding = const FakeViewPadding(bottom: _inset);
@@ -59,6 +63,7 @@ Future<void> start(
   await pumpApp(
     tester,
     stored: {PreferenceKeys.themeMode: mode.name, ...stored},
+    analyzer: analyzer,
   );
 }
 
@@ -264,6 +269,124 @@ void main() {
       containerOf(tester).read(routerProvider).go(AppRoutes.privacy);
       await tester.pumpAndSettle();
       expect(find.byType(PrivacyScreen), findsOneWidget);
+      await expectFullScreen(tester);
+    });
+  });
+
+  group('a suggested tashkeel', () {
+    for (final (name, n) in [('certain', 0), ('likely', 13)]) {
+      Future<void> open(WidgetTester tester) async {
+        await start(
+          tester,
+          analyzer: InPlaceAnalyzer(diacritizer: FixtureDiacritizer()),
+        );
+        final verse = FixtureDiacritizer.verse(n);
+        await analyze(tester, verse.sadr, verse.ajuz);
+        expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+      }
+
+      testWidgets('$name: its two actions stand above the inset', (
+        tester,
+      ) async {
+        await open(tester);
+        expectStrip(tester, AppPalette.light);
+        final actions = tester.getRect(
+          find.byKey(SuggestedTashkeelView.actions),
+        );
+        expect(actions.bottom, _limit);
+        final mine = tester.getRect(
+          find.byKey(SuggestedTashkeelView.markMyselfButton),
+        );
+        final adopt = tester.getRect(
+          find.byKey(SuggestedTashkeelView.adoptButton),
+        );
+        expect(mine.bottom, lessThanOrEqualTo(_limit));
+        expect(adopt.bottom, lessThan(mine.top + 0.01));
+        expect(_size.height - mine.bottom, AppSpacing.stack + _inset);
+      });
+
+      testWidgets('$name: its content ends above its actions', (tester) async {
+        await open(tester);
+        final actions = tester.getRect(
+          find.byKey(SuggestedTashkeelView.actions),
+        );
+        await expectContentAboveInset(
+          tester,
+          padding: AppSpacing.section,
+          viewBottom: actions.top,
+        );
+      });
+    }
+  });
+
+  group('an error in the marks', () {
+    Future<void> open(WidgetTester tester, {required bool corrected}) async {
+      await start(
+        tester,
+        analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+      );
+      await analyze(tester, markErrorSadr, qifaAjuz);
+      expect(find.byType(MarkErrorView), findsOneWidget);
+      if (corrected) {
+        await tester.tap(find.byKey(MarkErrorView.repairButton));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('its one action stands above the inset', (tester) async {
+      await open(tester, corrected: false);
+      expectStrip(tester, AppPalette.light);
+      final actions = tester.getRect(find.byKey(MarkErrorView.actions));
+      expect(actions.bottom, _limit);
+      final repair = tester.getRect(find.byKey(MarkErrorView.repairButton));
+      expect(_size.height - repair.bottom, AppSpacing.stack + _inset);
+    });
+
+    testWidgets('corrected: its two actions stand above the inset, and its '
+        'content above them', (tester) async {
+      await open(tester, corrected: true);
+      final actions = tester.getRect(find.byKey(MarkErrorView.actions));
+      expect(actions.bottom, _limit);
+      final undo = tester.getRect(find.byKey(MarkErrorView.undoButton));
+      final adopt = tester.getRect(find.byKey(MarkErrorView.adoptButton));
+      expect(adopt.bottom, lessThan(undo.top + 0.01));
+      expect(_size.height - undo.bottom, AppSpacing.stack + _inset);
+      await expectContentAboveInset(
+        tester,
+        padding: AppSpacing.section,
+        viewBottom: actions.top,
+      );
+    });
+  });
+
+  group('a repair not sure of', () {
+    testWidgets('the other explanation ends above the actions', (tester) async {
+      await start(
+        tester,
+        analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+      );
+      await analyze(tester, shuaraaVerse.sadr, shuaraaVerse.ajuz);
+      expect(find.byKey(MarkErrorView.alternative), findsOneWidget);
+      final actions = tester.getRect(find.byKey(MarkErrorView.actions));
+      expect(actions.bottom, _limit);
+      final repair = tester.getRect(find.byKey(MarkErrorView.repairButton));
+      expect(_size.height - repair.bottom, AppSpacing.stack + _inset);
+      await expectContentAboveInset(
+        tester,
+        padding: AppSpacing.section,
+        viewBottom: actions.top,
+      );
+    });
+  });
+
+  group('a verse near no meter', () {
+    testWidgets('its content ends above the inset', (tester) async {
+      await start(
+        tester,
+        analyzer: InPlaceAnalyzer(diacritizer: KnownMarks.standard()),
+      );
+      await analyze(tester, proseVerse.sadr, proseVerse.ajuz);
+      expect(find.byType(UnmeteredView), findsOneWidget);
       await expectFullScreen(tester);
     });
   });

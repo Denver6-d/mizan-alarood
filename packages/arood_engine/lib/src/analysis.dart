@@ -105,7 +105,9 @@ class VerseAnalysis {
 /// Give both halves, or only [sadr] for a single-line form (مشطور، منهوك).
 /// Every reading of each half is tried, up to [maxReadingsTried] per half.
 ///
-/// Candidates are ordered by cost, then by the rank of the meter. When there
+/// Candidates are ordered by cost, then by the rank of the meter; one whose
+/// reading needs a last resort ([AroodReading.fallbacks]) comes after every
+/// one that does not. When there
 /// is none, [VerseAnalysis.breakReport] names the nearest form and the first
 /// place where each broken half leaves it.
 VerseAnalysis analyzeVerse(String sadr, [String ajuz = '']) {
@@ -184,9 +186,15 @@ VerseAnalysis analyzeVerse(String sadr, [String ajuz = '']) {
 }
 
 int _compare(MeterCandidate a, MeterCandidate b) {
-  var order = MeterMatch.compare(a.match, b.match);
+  // A reading that needs a last resort comes after every one that does not.
+  var order = _fallbacks(a).compareTo(_fallbacks(b));
+  if (order != 0) return order;
+  order = MeterMatch.compare(a.match, b.match);
   if (order != 0) return order;
   order = a.sadrReadingIndex.compareTo(b.sadrReadingIndex);
   if (order != 0) return order;
   return a.ajuzReadingIndex.compareTo(b.ajuzReadingIndex);
 }
+
+int _fallbacks(MeterCandidate c) =>
+    c.sadrReading.fallbacks + (c.ajuzReading?.fallbacks ?? 0);

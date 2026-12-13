@@ -11,11 +11,27 @@
 ///
 /// Beside the stages, [missingTashkeelWords] names the words of a half that
 /// were typed without their harakat.
+///
+/// [GuidedDiacritizer] goes the other way: given the probabilities a
+/// diacritizer gives the marks of each letter of a verse typed without them,
+/// it finds the most probable readings that scan, ranked, with how sure the
+/// answer is.
 library;
 
 export 'src/analysis.dart'
     show MeterCandidate, VerseAnalysis, analyzeVerse, maxReadingsTried;
 export 'src/aroodi_writer.dart' show AroodiWriter;
+export 'src/guided/guided_diacritizer.dart'
+    show
+        GuidedConfidence,
+        GuidedDiacritizer,
+        GuidedMeter,
+        GuidedResult,
+        GuidedSettings,
+        MarkRepair,
+        MarkRepairer,
+        RepairSettings;
+export 'src/guided/tashkeel_class.dart';
 export 'src/meter_matcher.dart'
     show
         HalfBreak,
@@ -29,9 +45,11 @@ export 'src/meter_matcher.dart'
 export 'src/meters/change.dart';
 export 'src/meters/foot.dart';
 export 'src/meters/meter.dart';
+export 'src/meters/meter_patterns.dart';
 export 'src/meters/meters.dart' show meters;
 export 'src/missing_tashkeel.dart' show missingTashkeelWords;
 export 'src/model.dart';
+export 'src/meters/pattern_index.dart' show PatternRole;
 export 'src/normalizer.dart' show normalizeArabic;
 export 'src/sample_verses.dart';
 export 'src/qafiya.dart'

@@ -15,9 +15,14 @@ class VerseWord extends StatelessWidget {
     this.highlighted = false,
     this.broken = false,
     this.missing = false,
+    this.spans,
   });
 
   final String word;
+
+  /// The word cut into spans, when some of its letters are drawn their own
+  /// way; together they spell [word].
+  final List<InlineSpan>? spans;
 
   /// The foot that was tapped covers this word.
   final bool highlighted;
@@ -60,10 +65,14 @@ class VerseWord extends StatelessWidget {
               ),
             )
           : null,
-      child: Text(
-        word,
-        style: context.typography.verseCard.colored(foreground),
-      ),
+      child: spans == null
+          ? Text(word, style: context.typography.verseCard.colored(foreground))
+          : Text.rich(
+              TextSpan(
+                style: context.typography.verseCard.colored(foreground),
+                children: spans,
+              ),
+            ),
     );
   }
 }
@@ -165,6 +174,34 @@ class StatusLine extends StatelessWidget {
             sound ? Strings.soundVerse : Strings.brokenVerse,
             style: context.typography.label.colored(color),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What was found of a verse, in a line: an icon and a few words, in the
+/// colour of the verdict.
+class VerdictStatus extends StatelessWidget {
+  const VerdictStatus({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: AppSizes.statusIcon, color: color),
+        const SizedBox(width: AppSpacing.x8),
+        Flexible(
+          child: Text(text, style: context.typography.label.colored(color)),
         ),
       ],
     );
@@ -676,6 +713,55 @@ class _NotesCardState extends State<NotesCard> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The actions at the bottom of a full-screen state: a primary button and,
+/// under it, a text button. They stay in view while the content above them
+/// scrolls.
+class BottomActions extends StatelessWidget {
+  const BottomActions({
+    super.key,
+    this.actionsKey,
+    required this.primary,
+    this.secondary,
+  });
+
+  /// Given to the padded box that holds the two.
+  final Key? actionsKey;
+  final Widget primary;
+
+  /// Null when there is the one action.
+  final Widget? secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+        child: Padding(
+          key: actionsKey,
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.stack,
+            AppSpacing.page,
+            AppSpacing.stack + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              primary,
+              if (secondary != null) ...[
+                const SizedBox(height: AppSpacing.x4),
+                Center(child: secondary),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

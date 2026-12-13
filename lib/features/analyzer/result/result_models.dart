@@ -127,6 +127,7 @@ class MismatchView {
     required this.halfTitle,
     required this.word,
     required this.kind,
+    required this.plain,
     required this.footName,
     required this.expectedSymbols,
     required this.actualSymbols,
@@ -141,6 +142,10 @@ class MismatchView {
 
   /// What is wrong: a letter too many, a letter missing ...
   final String kind;
+
+  /// What is wrong and where, in one plain sentence: ينقصه حرف متحرك في
+  /// «حبيب».
+  final String plain;
 
   /// The foot the meter expects there, and its symbols.
   final String footName;
@@ -212,6 +217,7 @@ class BreakView {
     required this.form,
     required this.halfCount,
     required this.mismatches,
+    this.isFar = false,
   });
 
   /// The meter the verse is nearest to, and the form of it.
@@ -222,6 +228,10 @@ class BreakView {
   final int halfCount;
 
   final List<MismatchView> mismatches;
+
+  /// The verse is too far from every meter to be called near one: no meter
+  /// is shown for it.
+  final bool isFar;
 
   /// Which half is sound and which is not.
   String get summary {

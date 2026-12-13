@@ -102,6 +102,7 @@ class AroodUnit {
     this.isLongVowel = false,
     this.isOptional = false,
     this.isOnByDefault = true,
+    this.isFallback = false,
     this.origin = UnitOrigin.written,
   });
 
@@ -125,6 +126,12 @@ class AroodUnit {
   /// letter that is not optional.
   final bool isOnByDefault;
 
+  /// True for an optional letter whose other state is a last resort: a
+  /// reading that switches it counts only when no reading that leaves it
+  /// alone scans. The hamza of a word-initial alif written with a vowel is
+  /// one: it is a hamzat al-qat' unless nothing else fits.
+  final bool isFallback;
+
   /// Where the letter comes from.
   final UnitOrigin origin;
 
@@ -141,10 +148,16 @@ class AroodUnit {
 
 /// One way of reading a half: a choice made for each optional letter.
 class AroodReading {
-  AroodReading(List<AroodUnit> units) : units = List.unmodifiable(units);
+  AroodReading(List<AroodUnit> units, {this.fallbacks = 0})
+    : units = List.unmodifiable(units);
 
   /// The letters pronounced in this reading, in order.
   final List<AroodUnit> units;
+
+  /// How many last-resort choices the reading makes (see
+  /// [AroodUnit.isFallback]). A reading with fewer comes first, whatever
+  /// the meters they fit.
+  final int fallbacks;
 
   /// The letters written out with their marks.
   late final String aroodiText = _write(units);
@@ -241,16 +254,18 @@ class HalfResult {
     final result = <AroodReading>[];
     for (var flips = 0; flips < count && result.length < max; flips++) {
       final silent = <int>{};
+      var fallbacks = 0;
       for (var bit = 0; bit < optional.length; bit++) {
         final flipped = bit < combined && (flips >> bit) & 1 == 1;
         final index = optional[bit];
         if (units[index].isOnByDefault == flipped) silent.add(index);
+        if (flipped && units[index].isFallback) fallbacks++;
       }
       result.add(
         AroodReading([
           for (var i = 0; i < units.length; i++)
             if (!silent.contains(i)) units[i],
-        ]),
+        ], fallbacks: fallbacks),
       );
     }
     return result;

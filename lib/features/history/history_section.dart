@@ -42,7 +42,14 @@ class HistorySection extends ConsumerWidget {
                     key: HistorySection.rowKey(entry),
                     entry: entry,
                     onOpen: () =>
-                        context.push(AppRoutes.result(entry.sadr, entry.ajuz)),
+                        // In the meter it was shown in.
+                        context.push(
+                          AppRoutes.result(
+                            entry.sadr,
+                            entry.ajuz,
+                            meter: entry.fits ? entry.headline : null,
+                          ),
+                        ),
                     onDelete: () =>
                         ref.read(historyProvider.notifier).remove(entry),
                   ),

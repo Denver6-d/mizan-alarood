@@ -43,6 +43,38 @@ Fonts are bundled, not downloaded: Amiri for verses, IBM Plex Sans Arabic
 for the interface and IBM Plex Mono for the symbols, all under the SIL Open
 Font License (`assets/fonts/`).
 
+### Diacritization model
+
+A verse typed without its marks is given to **Shakkala** (v3, by Ahmad
+Barqawi; <https://github.com/Barqawiz/Shakkala>, MIT, "Copyright (c) 2017
+Shakkala Project"), the base model of the suggestion. Its original Keras
+file (`shakkala/model/second_model6.h5`) is converted to TensorFlow Lite with
+builtin ops only and float16 weights (`tool/shakkala/convert_tflite.py`) and
+bundled as `assets/models/shakkala_v3_f16.tflite`. It runs on the device
+with **LiteRT** (TensorFlow Lite, Apache 2.0, Google) through the
+`flutter_litert` package. The licenses of Shakkala and of LiteRT, with the
+third-party notices of the code compiled into LiteRT, are shown on the
+licenses page. `tool/shakkala/` has the scripts that made the model file,
+the vocabulary constants and the reference outputs the app is tested
+against.
+
+The model is loaded the first time a suggestion is needed, in the analyzer's
+worker isolate, never at start. `integration_test/set_a_test.dart` runs it on
+a phone on the 69 verses of set A and reports its timings (see the comment at
+its top for the phone settings it needs):
+
+    flutter drive --profile -d <device> \
+      --driver=test_driver/integration_test.dart \
+      --target=integration_test/set_a_test.dart
+
+On Android, debug and profile builds are an app of their own,
+`com.zulfiqarhashim.mizanalarood.dev`, named «ميزان (تطوير)»: running or
+testing one installs beside the release build
+(`com.zulfiqarhashim.mizanalarood`) and never replaces it or its data.
+
+LiteRT needs Android 7.0 (API 24) and iOS 15.0 or newer; `flutter_litert`
+downloads its iOS frameworks during the build.
+
 ### The design
 
 Every color, text style, gap, radius and size is a token in
@@ -173,6 +205,29 @@ fault. What is left is: the first letter of a word, a letter after a sakin
 or another bare letter, a bare letter before a sakin one, and a doubled
 letter with no vowel.
 
+`GuidedDiacritizer` goes the other way, for a verse typed without its
+marks. It knows no model: it takes, for each character of
+`sadr + ' ' + ajuz`, the probabilities a diacritizer gives the fifteen
+`TashkeelClass`es (none, the seven harakat, shadda, and shadda with each
+vowel), and returns the meters the verse can be read in, best first, each
+with its best fully marked reading:
+
+```dart
+final result = GuidedDiacritizer.analyze(sadrBase, ajuzBase, probs);
+result.confidence; // certain, likely (show the first two) or none
+result.best?.meter.name; // الطويل
+result.best?.sadr; // the first half, marked
+```
+
+Each letter keeps its three most probable prosodic groups (sakin, moving,
+tanween, and each with a shadda); the readings of each half are enumerated
+from the most probable down, at most 2,000 per half, and the five most
+probable pairs the engine scans are ranked by log-probability less a quarter
+of the engine's cost for their زحافات and علل. The answer is certain when it
+leads the next meter by 6 or more. `MeterPatterns` gives the patterns behind
+this: the shapes a first half, a second half or a single line can take, by
+their symbols.
+
 ## Running the tests
 
 Engine:
@@ -208,6 +263,13 @@ is meant to be seen with:
 ```sh
 flutter test --update-goldens test/golden_test.dart
 ```
+
+`packages/arood_engine/test/fixtures/guided_set_a.json` holds the verses of
+the engine's tests and the sixteen mnemonics with the probabilities a
+diacritizer gave their letters once the marks were taken away, and what the
+reference implementation of the guided search chose from them; the engine's
+search must choose the same. `dart compile exe tool/guided_benchmark.dart` in
+the engine times it on those verses.
 
 The verse tests in `packages/arood_engine/test/verses.dart` take their
 expected symbols from the feet (تفعيلات) of each verse's meter, not from the
