@@ -47,6 +47,12 @@ class LibraryFiles {
     };
   }
 
+  /// When the pack [pack] came onto the device; null when it is not there.
+  DateTime? installedAt(String pack) {
+    final file = packFile(pack);
+    return file.existsSync() ? file.statSync().modified : null;
+  }
+
   /// The catalog, copied out of the assets when it is not there yet or has
   /// changed.
   Future<File> catalog() async {

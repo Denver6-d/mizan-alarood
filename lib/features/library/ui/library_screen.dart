@@ -14,20 +14,23 @@ import '../data/catalog.dart';
 import '../library_providers.dart';
 import 'library_widgets.dart';
 
-/// المكتبة: the diwans on the device and those to download, by era.
+/// المكتبة: the diwans downloaded, the core ones bundled with the app, and
+/// those to download, by era.
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   static const Key searchLauncher = Key('library-search');
-  static const Key onDeviceCard = Key('library-on-device');
+  static const Key downloadedCard = Key('library-downloaded');
+  static const Key coreCard = Key('library-core');
   static const Key showAllLink = Key('library-show-all');
+  static const Key openAction = Key('library-open-downloaded');
   static const Key deleteAction = Key('library-delete');
 
   static Key eraChip(String? era) => ValueKey('era-${era ?? 'all'}');
   static Key diwanRow(String pack) => ValueKey('diwan-$pack');
   static Key downloadRow(String pack) => ValueKey('download-$pack');
 
-  /// How many diwans on the device are shown before «الكل».
+  /// How many core diwans are shown before «الكل».
   static const int firstFew = 4;
 
   /// The bundled diwans shown first, before the others by date.
@@ -38,11 +41,10 @@ class LibraryScreen extends ConsumerStatefulWidget {
     '0449abucalamacarri',
   ];
 
-  /// The diwans on the device in the order shown: those downloaded, the
-  /// featured ones, then the rest by date.
-  static List<LibraryDiwan> onDeviceOrder(Iterable<LibraryDiwan> diwans) {
+  /// The core diwans in the order shown: the featured ones, then the rest
+  /// by date.
+  static List<LibraryDiwan> coreOrder(Iterable<LibraryDiwan> diwans) {
     int rank(LibraryDiwan d) {
-      if (!d.core) return -1;
       final n = featured.indexOf(d.pack);
       return n < 0 ? featured.length : n;
     }
@@ -62,6 +64,36 @@ class LibraryScreen extends ConsumerStatefulWidget {
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   String? _era;
   bool _showAll = false;
+
+  /// The diwans just downloaded, their rows on the way out of the list to
+  /// download.
+  final Set<String> _leaving = {};
+
+  /// A diwan downloaded: its row leaves the list to download, and a
+  /// snackbar offers to open it.
+  void _downloaded(Set<String>? before, Set<String> now) {
+    final catalog = ref.read(catalogProvider).value;
+    if (before == null || catalog == null) return;
+    for (final pack in now.difference(before)) {
+      final diwan = catalog.byPack(pack);
+      if (diwan == null || diwan.core) continue;
+      setState(() => _leaving.add(pack));
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${Strings.diwanDownloaded} ${Strings.diwanOf} ${diwan.poet.name}',
+          ),
+          action: SnackBarAction(
+            key: LibraryScreen.openAction,
+            label: Strings.open,
+            onPressed: () => context.go(AppRoutes.diwan(pack)),
+          ),
+        ),
+      );
+    }
+  }
 
   Future<void> _offerDelete(LibraryDiwan diwan) async {
     final delete = await showModalBottomSheet<bool>(
@@ -128,7 +160,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final commentary = diwan.commentary?.pack;
     if (commentary != null) packs.delete(commentary);
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(Strings.diwanDeleted)));
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(Strings.diwanDeleted)));
   }
 
   void _download(LibraryDiwan diwan) {
@@ -149,6 +182,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final palette = context.palette;
     final typography = context.typography;
     final catalog = ref.watch(catalogProvider);
+    ref.listen(packsOnDeviceProvider, _downloaded);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -171,21 +205,43 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final typography = context.typography;
     final packs = ref.watch(packsOnDeviceProvider);
     final downloads = ref.watch(downloadsProvider);
+    final files = ref.watch(libraryFilesProvider);
+    String deviceLine(LibraryDiwan d) =>
+        [d.poet.era, ?diedLine(d.poet), verseCount.count(d.verses)].join(' · ');
     bool shown(LibraryDiwan d) => _era == null || d.poet.era == _era;
-    final onDevice = LibraryScreen.onDeviceOrder([
+    // The diwans downloaded, the newest first.
+    final installed = {
       for (final d in catalog.diwans)
-        if (d.isOnDevice(packs) && shown(d)) d,
+        if (!d.core && packs.contains(d.pack))
+          d.pack: files.installedAt(d.pack) ?? DateTime(0),
+    };
+    final downloaded = [
+      for (final d in catalog.diwans)
+        if (installed.containsKey(d.pack) && shown(d)) d,
+    ]..sort((a, b) => installed[b.pack]!.compareTo(installed[a.pack]!));
+    final core = LibraryScreen.coreOrder([
+      for (final d in catalog.diwans)
+        if (d.core && shown(d)) d,
     ]);
     final toDownload = [
       for (final d in catalog.diwans)
-        if (!d.isOnDevice(packs) && shown(d)) d,
+        if ((!d.isOnDevice(packs) || _leaving.contains(d.pack)) && shown(d)) d,
     ];
-    final listed = _showAll
-        ? onDevice
-        : onDevice.take(LibraryScreen.firstFew).toList();
+    final listed = _showAll ? core : core.take(LibraryScreen.firstFew).toList();
 
-    String deviceLine(LibraryDiwan d) =>
-        [d.poet.era, ?diedLine(d.poet), verseCount.count(d.verses)].join(' · ');
+    Widget deviceRow(LibraryDiwan d) => DiwanRow(
+      key: LibraryScreen.diwanRow(d.pack),
+      letter: poetLetter(d.poet.name),
+      name: d.poet.name,
+      line: deviceLine(d),
+      trailing: [
+        if (d.commentary != null) const CommentaryBadge(),
+        const OnwardArrow(),
+      ],
+      onTap: () => context.go(AppRoutes.diwan(d.pack)),
+      onLongPress: d.core ? null : () => _offerDelete(d),
+    );
+
     String downloadIdleLine(LibraryDiwan d) =>
         '${diedLine(d.poet) ?? d.poet.era} · ${arabicFileSize(d.bytes)}';
 
@@ -209,21 +265,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           selected: _era,
           onSelected: (era) => setState(() => _era = era),
         ),
-        if (onDevice.isNotEmpty) ...[
+        if (downloaded.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.x16),
+          const SectionTitle(Strings.downloadedDiwans),
+          RowsCard(
+            key: LibraryScreen.downloadedCard,
+            rows: [for (final d in downloaded) deviceRow(d)],
+          ),
+        ],
+        if (core.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.x16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Expanded(child: SectionTitle(Strings.onDevice)),
-              if (!_showAll && onDevice.length > LibraryScreen.firstFew)
+              const Expanded(child: SectionTitle(Strings.coreDiwans)),
+              if (!_showAll && core.length > LibraryScreen.firstFew)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.titleGap),
                   child: InkWell(
                     key: LibraryScreen.showAllLink,
                     onTap: () => setState(() => _showAll = true),
                     child: Text(
-                      '${Strings.showAll} (${arabicNumber(onDevice.length)})',
+                      '${Strings.showAll} (${arabicNumber(core.length)})',
                       style: typography.label.colored(palette.primary),
                     ),
                   ),
@@ -231,22 +295,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ],
           ),
           RowsCard(
-            key: LibraryScreen.onDeviceCard,
-            rows: [
-              for (final d in listed)
-                DiwanRow(
-                  key: LibraryScreen.diwanRow(d.pack),
-                  letter: poetLetter(d.poet.name),
-                  name: d.poet.name,
-                  line: deviceLine(d),
-                  trailing: [
-                    if (d.commentary != null) const CommentaryBadge(),
-                    const OnwardArrow(),
-                  ],
-                  onTap: () => context.go(AppRoutes.diwan(d.pack)),
-                  onLongPress: d.core ? null : () => _offerDelete(d),
-                ),
-            ],
+            key: LibraryScreen.coreCard,
+            rows: [for (final d in listed) deviceRow(d)],
           ),
         ],
         if (toDownload.isNotEmpty) ...[
@@ -275,7 +325,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 rows: [
                   for (final d in toDownload)
                     if (d.poet.era == era)
-                      _downloadRow(d, downloads[d.pack], downloadIdleLine(d)),
+                      _leaving.contains(d.pack)
+                          ? _LeavingRow(
+                              key: ValueKey('leaving-${d.pack}'),
+                              onGone: () =>
+                                  setState(() => _leaving.remove(d.pack)),
+                              child: _downloadRow(
+                                d,
+                                const DownloadRunning(1),
+                                downloadIdleLine(d),
+                              ),
+                            )
+                          : _downloadRow(
+                              d,
+                              downloads[d.pack],
+                              downloadIdleLine(d),
+                            ),
                 ],
               ),
             ],
@@ -302,6 +367,46 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           onCancel: () => ref.read(downloadsProvider.notifier).cancel(d.pack),
         ),
       ],
+    );
+  }
+}
+
+/// A row on its way out of its list: it fades and folds away, then is
+/// gone.
+class _LeavingRow extends StatefulWidget {
+  const _LeavingRow({super.key, required this.child, required this.onGone});
+
+  final Widget child;
+  final VoidCallback onGone;
+
+  @override
+  State<_LeavingRow> createState() => _LeavingRowState();
+}
+
+class _LeavingRowState extends State<_LeavingRow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _out = AnimationController(
+    vsync: this,
+    duration: AppMotion.leave,
+  )..forward().whenComplete(widget.onGone);
+
+  @override
+  void dispose() {
+    _out.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = CurvedAnimation(
+      parent: ReverseAnimation(_out),
+      curve: Curves.easeInOut,
+    );
+    return ExcludeSemantics(
+      child: SizeTransition(
+        sizeFactor: left,
+        child: FadeTransition(opacity: left, child: widget.child),
+      ),
     );
   }
 }

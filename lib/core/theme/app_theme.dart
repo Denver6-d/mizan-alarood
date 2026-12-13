@@ -60,6 +60,12 @@ abstract final class AppSpacing {
   static const double cellHorizontal = x4;
 }
 
+/// How long the app's few motions take.
+abstract final class AppMotion {
+  /// A row leaving a list (a diwan downloaded, out of the list to download).
+  static const Duration leave = Duration(milliseconds: 300);
+}
+
 /// Corner radii.
 abstract final class AppRadii {
   static const double card = 16;
@@ -330,6 +336,8 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required this.verseField,
     required this.letterTile,
     required this.commentary,
+    required this.verseQuote,
+    required this.quran,
     required this.note,
   });
 
@@ -376,6 +384,8 @@ class AppTypography extends ThemeExtension<AppTypography> {
       verseField: verse(18, 24),
       letterTile: verse(22, 22),
       commentary: ui(16, 30, FontWeight.w400),
+      verseQuote: verse(17, 28),
+      quran: verse(17, 30),
       note: ui(12, 18, FontWeight.w400),
     );
   }
@@ -436,6 +446,12 @@ class AppTypography extends ThemeExtension<AppTypography> {
 
   /// The text of a commentary.
   final TextStyle commentary;
+
+  /// A verse quoted in a commentary: a step below the verse it explains.
+  final TextStyle verseQuote;
+
+  /// The Qur'an quoted in a commentary, within its line.
+  final TextStyle quran;
 
   /// The source and licence of a text.
   final TextStyle note;

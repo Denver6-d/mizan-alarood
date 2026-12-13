@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mizan_alarood/core/router/app_router.dart';
 import 'package:mizan_alarood/core/router/app_routes.dart';
 import 'package:mizan_alarood/core/strings.dart';
+import 'package:mizan_alarood/core/theme/app_theme.dart';
 import 'package:mizan_alarood/core/widgets/app_bottom_bar.dart';
 import 'package:mizan_alarood/core/router/app_shell.dart';
 import 'package:mizan_alarood/features/analyzer/input/input_screen.dart';
@@ -32,7 +33,8 @@ import 'helpers.dart';
 const _phone = Size(412, 915);
 
 /// A pack to download in the tests: the gzip of a core pack, served as the
-/// pack of al-Shanfara, the catalog changed to agree with it.
+/// pack of al-Shanfara (and of others, [_catalog]'s also), the catalog
+/// changed to agree with it.
 final Uint8List _gz = File('assets/library/core/0001tarafaibncabd.db.gz')
     .readAsBytesSync();
 final String _gzSha = crypto.sha256.convert(_gz).toString();
@@ -58,11 +60,12 @@ LibraryDiwan _withPack(LibraryDiwan d, int bytes, String sha) => LibraryDiwan(
 Future<LibraryCatalog> _catalog(
   LibraryFiles files, {
   (int, String)? commentary,
+  Set<String> also = const {},
 }) async {
   final real = LibraryCatalog.read((await files.catalog()).path);
   return LibraryCatalog([
     for (final d in real.diwans)
-      if (d.pack == _shanfara)
+      if (d.pack == _shanfara || also.contains(d.pack))
         _withPack(d, _gz.length, _gzSha)
       else if (d.pack == '0354mutanabbi' && commentary != null)
         LibraryDiwan(
@@ -117,11 +120,12 @@ Future<LibraryFiles> _start(
   LibraryFiles? files,
   PackFetcher? fetcher,
   (int, String)? commentary,
+  Set<String> also = const {},
   String location = AppRoutes.library,
 }) async {
   setScreen(tester, size);
   final library = files ?? testLibraryFiles();
-  final catalog = await _catalog(library, commentary: commentary);
+  final catalog = await _catalog(library, commentary: commentary, also: also);
   await pumpApp(
     tester,
     libraryFiles: library,
@@ -172,8 +176,12 @@ void main() {
       for (final era in catalog.eras) {
         expect(find.byKey(LibraryScreen.eraChip(era)), findsOneWidget);
       }
-      // The first four on the device, then «الكل (٢٠)».
-      final card = find.byKey(LibraryScreen.onDeviceCard);
+      // Nothing downloaded yet: no «الدواوين المنزّلة».
+      expect(find.text(Strings.downloadedDiwans), findsNothing);
+      expect(find.byKey(LibraryScreen.downloadedCard), findsNothing);
+      // The first four core diwans, then «الكل (٢٠)».
+      expect(find.text(Strings.coreDiwans), findsOneWidget);
+      final card = find.byKey(LibraryScreen.coreCard);
       expect(
         find.descendant(of: card, matching: find.byType(DiwanRow)),
         findsNWidgets(4),
@@ -183,7 +191,7 @@ void main() {
         [
           'م',
           'المتنبي',
-          'عباسي · ت ٣٥٤ هـ · ٤٬٨١٧ بيتاً',
+          'عباسي · ت ٣٥٤ هـ · ٥٬٢٩٣ بيتاً',
           Strings.withCommentary,
         ],
       );
@@ -257,15 +265,84 @@ void main() {
       await tester.ensureVisible(button(_shanfara, DownloadButton.startKey));
       await tester.tap(button(_shanfara, DownloadButton.startKey));
       await tester.pumpAndSettle();
-      expect(fetcher.asked.single.toString(), endsWith('/v2/$_shanfara.db.gz'));
+      final catalog = await containerOf(tester).read(catalogProvider.future);
+      expect(fetcher.asked.single.toString(), catalog.byPack(_shanfara)!.url);
       expect(files.isOnDevice(_shanfara), isTrue);
-      // Moved to «على جهازك», first.
+      // Out of the list to download, into «الدواوين المنزّلة».
       expect(find.byKey(LibraryScreen.downloadRow(_shanfara)), findsNothing);
+      expect(find.text(Strings.downloadedDiwans), findsOneWidget);
       final rows = find.descendant(
-        of: find.byKey(LibraryScreen.onDeviceCard),
+        of: find.byKey(LibraryScreen.downloadedCard),
         matching: find.byType(DiwanRow),
       );
-      expect((rows.evaluate().first.widget as DiwanRow).name, 'الشنفرى');
+      expect((rows.evaluate().single.widget as DiwanRow).name, 'الشنفرى');
+      // The core diwans are where they were.
+      expect(
+        find.descendant(
+          of: find.byKey(LibraryScreen.coreCard),
+          matching: find.byKey(LibraryScreen.diwanRow(_shanfara)),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('done: the row leaves the list, and a snackbar opens the '
+        'diwan', (tester) async {
+      await _start(tester, fetcher: TestFetcher({'$_shanfara.db.gz': _gz}));
+      await tester.ensureVisible(button(_shanfara, DownloadButton.startKey));
+      await tester.tap(button(_shanfara, DownloadButton.startKey));
+      // The download ends; the row is on its way out, folding and fading.
+      await tester.pump();
+      await tester.pump();
+      final leaving = find.ancestor(
+        of: find.byKey(LibraryScreen.downloadRow(_shanfara)),
+        matching: find.byType(SizeTransition),
+      );
+      expect(leaving, findsOneWidget);
+      final full = tester.getSize(leaving).height;
+      await tester.pump(AppMotion.leave ~/ 2);
+      final half = tester.getSize(leaving).height;
+      expect(half, lessThan(full));
+      expect(half, greaterThan(0));
+      await tester.pump(AppMotion.leave);
+      await tester.pump();
+      expect(find.byKey(LibraryScreen.downloadRow(_shanfara)), findsNothing);
+      // «نُزِّل ديوان الشنفرى», and «افتح».
+      expect(find.text('نُزِّل ديوان الشنفرى'), findsOneWidget);
+      await tester.tap(find.byKey(LibraryScreen.openAction));
+      await tester.pumpAndSettle();
+      expect(find.byType(DiwanScreen), findsOneWidget);
+      expect(find.text('ديوان الشنفرى'), findsOneWidget);
+    });
+
+    testWidgets('the diwans downloaded, the newest first', (tester) async {
+      const other = '0001awsibnhajar';
+      final files = await _start(
+        tester,
+        fetcher: TestFetcher({'$_shanfara.db.gz': _gz, '$other.db.gz': _gz}),
+        also: {other},
+      );
+      for (final pack in [_shanfara, other]) {
+        await tester.ensureVisible(button(pack, DownloadButton.startKey));
+        await tester.tap(button(pack, DownloadButton.startKey));
+        await tester.pumpAndSettle();
+        // The first a day older than the second.
+        if (pack == _shanfara) {
+          files
+              .packFile(pack)
+              .setLastModifiedSync(
+                DateTime.now().subtract(const Duration(days: 1)),
+              );
+        }
+      }
+      final rows = find.descendant(
+        of: find.byKey(LibraryScreen.downloadedCard),
+        matching: find.byType(DiwanRow),
+      );
+      expect(rows.evaluate().map((e) => (e.widget as DiwanRow).name).toList(), [
+        'أوس بن حجر',
+        'الشنفرى',
+      ]);
     });
 
     testWidgets('failed: said so, and tried again', (tester) async {
@@ -359,11 +436,11 @@ void main() {
       await _start(tester, location: AppRoutes.diwan('0354mutanabbi'));
       expect(find.text('ديوان المتنبي'), findsOneWidget);
       expect(
-        find.text('أبو الطيب · عباسي · ت ٣٥٤ هـ · ٤٬٨١٧ بيتاً'),
+        find.text('أبو الطيب · عباسي · ت ٣٥٤ هـ · ٥٬٢٩٣ بيتاً'),
         findsOneWidget,
       );
       final card = find.byKey(DiwanScreen.commentaryCard);
-      expect(_texts(tester, card), ['مع شرح الواحدي', '٥٩٧ ك.ب']);
+      expect(_texts(tester, card), ['مع شرح الواحدي', '٥٨٥ ك.ب']);
       expect(
         find.descendant(
           of: card,
@@ -462,7 +539,7 @@ void main() {
       expect(find.text(Strings.weighVerse), findsOneWidget);
       expect(find.text(Strings.weighVerseLine), findsOneWidget);
       // The commentary is not on the device: to download.
-      expect(find.text('نزّل الشرح · ٥٩٧ ك.ب'), findsOneWidget);
+      expect(find.text('نزّل الشرح · ٥٨٥ ك.ب'), findsOneWidget);
       expect(find.text(Strings.copyVerse), findsOneWidget);
       expect(find.text(Strings.shareVerse), findsOneWidget);
     });

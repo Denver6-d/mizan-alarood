@@ -185,6 +185,10 @@ abstract final class Strings {
   static const String searchVerses = 'ابحث في الأبيات';
   static const String allEras = 'الكل';
   static const String onDevice = 'على جهازك';
+  static const String downloadedDiwans = 'الدواوين المنزّلة';
+  static const String coreDiwans = 'الدواوين الأساسية';
+  static const String diwanDownloaded = 'نُزِّل';
+  static const String open = 'افتح';
   static const String showAll = 'الكل';
   static const String toDownload = 'دواوين للتنزيل';
   static const String downloadOnce = 'تُنزَّل مرة واحدة، ثم تعمل بلا إنترنت.';
