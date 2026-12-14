@@ -264,12 +264,14 @@ const List<Meter> meters = [
           ]),
         ],
       ),
+      // الخبن is allowed in the last foot of the مشطور: «يا ربِّ إن أخطأتُ
+      // أو نسيتُ» ends in فعولن (al-Damamini, al-ʿUyun al-ghamiza).
       MeterForm(
         _mashtur,
         hashw: [_z, _z],
         finals: [
-          Slot(Feet.mafulatu, ['وقف']),
-          Slot(Feet.mafulatu, ['كشف']),
+          Slot(Feet.mafulatu, ['وقف', 'خبن+وقف']),
+          Slot(Feet.mafulatu, ['كشف', 'خبن+كشف']),
         ],
       ),
     ],
