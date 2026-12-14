@@ -172,6 +172,107 @@ List<MeterMatch> matchSymbols(String sadr, [String ajuz = '']) {
   return matches;
 }
 
+/// What a half typed on its own can be.
+enum HalfRole {
+  /// The whole line of a single-line form (مشطور، منهوك).
+  line,
+
+  /// The first half of a verse: حشو + عروض.
+  sadr,
+
+  /// The second half of a verse: حشو + ضرب.
+  ajuz,
+}
+
+/// One way a half typed on its own fits a form of a meter: as the one line
+/// of a single-line form, or as one half of a form of two.
+class HalfMatch {
+  HalfMatch._(HalfPattern pattern, this.role)
+    : meter = pattern.meter,
+      form = pattern.form,
+      formIndex = pattern.formIndex,
+      feet = MeterMatch._scan(pattern),
+      arudNumber = pattern.role == PatternRole.single ? 0 : pattern.group + 1,
+      darbNumber = pattern.entry + 1,
+      cost = pattern.cost,
+      _key = '${pattern.formId}/${pattern.feetKey}/${role.name}';
+
+  final Meter meter;
+  final MeterForm form;
+
+  /// The position of [form] among the forms of [meter].
+  final int formIndex;
+
+  final HalfRole role;
+
+  /// The feet of the half.
+  final List<ScannedFoot> feet;
+
+  /// Which عروض of the form, counting from 1 in table order; 0 for a
+  /// single line.
+  final int arudNumber;
+
+  /// Which ضرب of that عروض, counting from 1; 0 for a first half, which
+  /// ends in its عروض.
+  final int darbNumber;
+
+  /// The sum of the ranking costs of the feet.
+  final int cost;
+
+  final String _key;
+
+  /// The last foot: the عروض of a first half, the ضرب of a second half or
+  /// of a single line.
+  ScannedFoot get last => feet.last;
+
+  /// Orders matches by cost, then by the rank of the meter, the order of
+  /// the forms, a first half before a second, and the order of the tables.
+  static int compare(HalfMatch a, HalfMatch b) {
+    var order = a.cost.compareTo(b.cost);
+    if (order != 0) return order;
+    order = a.meter.rank.compareTo(b.meter.rank);
+    if (order != 0) return order;
+    order = a.formIndex.compareTo(b.formIndex);
+    if (order != 0) return order;
+    order = a.role.index.compareTo(b.role.index);
+    if (order != 0) return order;
+    order = a.arudNumber.compareTo(b.arudNumber);
+    if (order != 0) return order;
+    return a.darbNumber.compareTo(b.darbNumber);
+  }
+
+  @override
+  String toString() =>
+      '${meter.name} ${form.name} ${role.name} (cost $cost): ${feet.join(' ')}';
+}
+
+/// Every way [symbols], one half on its own, fits a meter in one of
+/// [roles], cheapest first: as the line of a single-line form, as a first
+/// half (it ends in an عروض) or as a second half (it ends in a ضرب).
+List<HalfMatch> matchHalf(
+  String symbols, {
+  Set<HalfRole> roles = const {HalfRole.line, HalfRole.sadr, HalfRole.ajuz},
+}) {
+  final index = PatternIndex.instance;
+  const none = <HalfPattern>[];
+  final matches = <HalfMatch>[
+    if (roles.contains(HalfRole.line))
+      for (final p in index.single[symbols] ?? none)
+        HalfMatch._(p, HalfRole.line),
+    if (roles.contains(HalfRole.sadr))
+      for (final p in index.arud[symbols] ?? none)
+        HalfMatch._(p, HalfRole.sadr),
+    if (roles.contains(HalfRole.ajuz))
+      for (final p in index.darb[symbols] ?? none)
+        HalfMatch._(p, HalfRole.ajuz),
+  ];
+  // The same feet can be reached through two عروض groups: keep the first.
+  final seen = <String>{};
+  matches.retainWhere((match) => seen.add(match._key));
+  matches.sort(HalfMatch.compare);
+  return matches;
+}
+
 /// The number of patterns built for [meter], or for all meters.
 int patternCount([Meter? meter]) => meter == null
     ? PatternIndex.instance.totalPatternCount
@@ -259,6 +360,7 @@ class MeterBreak {
     required this.sadr,
     required this.ajuz,
     this.isFar = false,
+    this.role,
   });
 
   /// The meter the verse is nearest to.
@@ -290,6 +392,10 @@ class MeterBreak {
 
   /// Null for a single line.
   final HalfBreak? ajuz;
+
+  /// For a half typed on its own (see [locateHalfBreak]): what it was set
+  /// against, a line, a first half or a second half. Null for a verse.
+  final HalfRole? role;
 }
 
 /// Finds the form nearest to a verse that fits none.
@@ -359,6 +465,82 @@ MeterBreak? locateBreak({
     isFar: chosen.distance > MeterBreak.nearDistance && !nearInHalves,
     sadr: first.report(chosen.sadr),
     ajuz: chosen.ajuz == null ? null : second!.report(chosen.ajuz!),
+  );
+}
+
+/// Finds the pattern nearest to a half typed on its own that fits none:
+/// the line of a single-line form, a first half or a second half.
+///
+/// [asSadr] and [asAjuz] are the readings of the half written as a first
+/// half and as a second half (they differ only in a tanween at the end),
+/// default first. A first-half pattern is set against [asSadr], the others
+/// against [asAjuz]. Patterns are ordered by distance, then by ranking
+/// cost, the rank of the meter, the order of the forms and the role (a
+/// line first).
+///
+/// The half is near a meter when its distance is at most
+/// [MeterBreak.nearHalfDistance], the limit each half of a verse is held
+/// to. (The limit of a whole verse, [MeterBreak.nearDistance], would call
+/// half the short prose of the calibration near a meter: a half is short,
+/// and the patterns of all the halves of all the forms are many.)
+MeterBreak? locateHalfBreak({
+  required List<AroodReading> asSadr,
+  required List<AroodReading> asAjuz,
+}) {
+  if (asSadr.isEmpty || asAjuz.isEmpty) return null;
+  final first = _Probe(asSadr);
+  final second = _Probe(asAjuz);
+
+  ({FormPatterns form, _Fit fit, HalfRole role, _Probe probe})? best;
+  void consider(FormPatterns form, _Fit? fit, HalfRole role, _Probe probe) {
+    if (fit == null) return;
+    final b = best;
+    if (b != null) {
+      var order = fit.distance.compareTo(b.fit.distance);
+      if (order == 0) order = fit.pattern.cost.compareTo(b.fit.pattern.cost);
+      if (order == 0) order = form.meter.rank.compareTo(b.form.meter.rank);
+      if (order == 0) order = form.formIndex.compareTo(b.form.formIndex);
+      if (order == 0) order = role.index.compareTo(b.role.index);
+      if (order >= 0) return;
+    }
+    best = (form: form, fit: fit, role: role, probe: probe);
+  }
+
+  for (final form in PatternIndex.instance.forms) {
+    if (form.form.isSingleLine) {
+      consider(
+        form,
+        second.closest(form.singleByEntry.expand((e) => e)),
+        HalfRole.line,
+        second,
+      );
+      continue;
+    }
+    consider(
+      form,
+      first.closest(form.arudByGroup.expand((e) => e)),
+      HalfRole.sadr,
+      first,
+    );
+    consider(
+      form,
+      second.closest(form.darbByGroup.expand((g) => g.expand((e) => e))),
+      HalfRole.ajuz,
+      second,
+    );
+  }
+
+  final chosen = best;
+  if (chosen == null) return null;
+  return MeterBreak(
+    meter: chosen.form.meter,
+    form: chosen.form.form,
+    isMusarra: false,
+    distance: chosen.fit.distance,
+    isFar: chosen.fit.distance > MeterBreak.nearHalfDistance,
+    sadr: chosen.probe.report(chosen.fit),
+    ajuz: null,
+    role: chosen.role,
   );
 }
 

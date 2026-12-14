@@ -9,6 +9,9 @@
 /// Stage 3, [analyzeQafiya], reads the قافية of the verse and its letters; its
 /// result is part of what [analyzeVerse] returns.
 ///
+/// [analyzeHalf] weighs one half on its own: the line of a مشطور or a
+/// منهوك, or a sadr or an ajuz before the other half is written.
+///
 /// Beside the stages, [missingTashkeelWords] names the words of a half that
 /// were typed without their harakat.
 ///
@@ -21,6 +24,7 @@ library;
 export 'src/analysis.dart'
     show MeterCandidate, VerseAnalysis, analyzeVerse, maxReadingsTried;
 export 'src/aroodi_writer.dart' show AroodiWriter;
+export 'src/half_analysis.dart' show HalfAnalysis, HalfCandidate, analyzeHalf;
 export 'src/guided/guided_diacritizer.dart'
     show
         GuidedConfidence,
@@ -35,11 +39,15 @@ export 'src/guided/tashkeel_class.dart';
 export 'src/meter_matcher.dart'
     show
         HalfBreak,
+        HalfMatch,
+        HalfRole,
         MeterBreak,
         MeterMatch,
         Mismatch,
         MismatchKind,
         ScannedFoot,
+        locateHalfBreak,
+        matchHalf,
         matchSymbols,
         patternCount;
 export 'src/meters/change.dart';
