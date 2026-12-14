@@ -167,6 +167,25 @@ class MismatchView {
       '$kind.';
 }
 
+/// What a fit is of: a verse, or one half weighed on its own.
+enum FitRole {
+  /// A verse of two halves, or a single line given as a verse.
+  verse,
+
+  /// A half on its own that is the whole line of a مشطور or a منهوك.
+  line,
+
+  /// A half on its own that can only be the first half of a verse of the
+  /// meter.
+  sadr,
+
+  /// A half on its own that can only be the second half of one.
+  ajuz,
+
+  /// A half on its own that can be either half.
+  either,
+}
+
 /// The meter a verse fits.
 class FitView {
   const FitView({
@@ -178,6 +197,8 @@ class FitView {
     required this.darbState,
     required this.isMusarra,
     required this.alternatives,
+    this.role = FitRole.verse,
+    this.halfOf = const [],
   });
 
   final String meter;
@@ -201,13 +222,44 @@ class FitView {
   /// The other meters the verse also fits, cheapest first.
   final List<String> alternatives;
 
-  /// The form, the عروض and the ضرب on one line.
-  String get summary => [
-    form,
-    if (arudState != null) '${Strings.arud} $arudState',
-    '${Strings.darb} $darbState',
-    if (isMusarra) Strings.musarra,
-  ].join(Strings.dot);
+  /// What the fit is of.
+  final FitRole role;
+
+  /// For the line of a مشطور or a منهوك: the meters (and forms) of two
+  /// halves it can also be a half of, cheapest first.
+  final List<String> halfOf;
+
+  /// The heading of the result: البحر الطويل; مشطور الرجز; صدر من البحر
+  /// الطويل.
+  String get title => switch (role) {
+    FitRole.verse => '${Strings.meterPrefix} $meter',
+    FitRole.line => '$form $meter',
+    FitRole.sadr => '${Strings.sadrOfMeter} $meter',
+    FitRole.ajuz => '${Strings.ajuzOfMeter} $meter',
+    FitRole.either => '${Strings.halfOfMeter} $meter',
+  };
+
+  /// What the history shows: the meter of a verse; the form of a line; a
+  /// half and its meter.
+  String get headline => switch (role) {
+    FitRole.verse => meter,
+    FitRole.line => '$form $meter',
+    _ => '${Strings.halfHeadline}${Strings.dot}$meter',
+  };
+
+  /// The form, the عروض and the ضرب on one line. Of a half on its own,
+  /// the form and its last foot; of a line, its ضرب (its form is in the
+  /// title).
+  String get summary => switch (role) {
+    FitRole.verse => [
+      form,
+      if (arudState != null) '${Strings.arud} $arudState',
+      '${Strings.darb} $darbState',
+      if (isMusarra) Strings.musarra,
+    ].join(Strings.dot),
+    FitRole.line => '${Strings.darb} $darbState',
+    _ => '$form${Strings.dot}${Strings.lastFoot} $darb',
+  };
 }
 
 /// What is known of a verse that fits no meter.
@@ -218,6 +270,7 @@ class BreakView {
     required this.halfCount,
     required this.mismatches,
     this.isFar = false,
+    this.tied = const [],
   });
 
   /// The meter the verse is nearest to, and the form of it.
@@ -232,6 +285,10 @@ class BreakView {
   /// The verse is too far from every meter to be called near one: no meter
   /// is shown for it.
   final bool isFar;
+
+  /// For a half typed on its own: the other meters it is as near to as
+  /// [meter]. Empty for a verse.
+  final List<String> tied;
 
   /// Which half is sound and which is not.
   String get summary {
@@ -291,7 +348,11 @@ class AnalysisView {
     required this.halves,
     required this.qafiya,
     required this.notes,
+    this.isHalf = false,
   });
+
+  /// One half weighed on its own: [sadr] is the half, [ajuz] is empty.
+  final bool isHalf;
 
   /// The verse as it was typed.
   final String sadr;
@@ -349,7 +410,7 @@ class AnalysisView {
       missingTashkeelSentence(missingCount, wordCount);
 
   /// What the history shows beside the verse.
-  String get headline => fit?.meter ?? brokenHeadline;
+  String get headline => fit?.headline ?? brokenHeadline;
 
   static const String brokenHeadline = 'مكسور';
 }

@@ -33,19 +33,26 @@ final analysisProvider = FutureProvider.autoDispose
     .family<AnalysisView, VerseText>(
       (ref, verse) => ref
           .watch(analyzerServiceProvider)
-          .analyze(verse.sadr, verse.ajuz, meter: verse.meter),
+          .analyze(
+            verse.sadr,
+            verse.ajuz,
+            meter: verse.meter,
+            half: verse.isHalf,
+          ),
     );
 
 /// A diacritization suggested for a verse typed without (all) its marks.
 final suggestionProvider = FutureProvider.autoDispose
     .family<SuggestionView, VerseText>(
-      (ref, verse) =>
-          ref.watch(analyzerServiceProvider).suggest(verse.sadr, verse.ajuz),
+      (ref, verse) => ref
+          .watch(analyzerServiceProvider)
+          .suggest(verse.sadr, verse.ajuz, half: verse.isHalf),
     );
 
 /// A repair of the marks of a verse that is marked in full and does not
 /// scan.
 final repairProvider = FutureProvider.autoDispose.family<RepairView, VerseText>(
-  (ref, verse) =>
-      ref.watch(analyzerServiceProvider).repair(verse.sadr, verse.ajuz),
+  (ref, verse) => ref
+      .watch(analyzerServiceProvider)
+      .repair(verse.sadr, verse.ajuz, half: verse.isHalf),
 );

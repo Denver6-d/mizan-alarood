@@ -33,6 +33,10 @@ const qifaAjuz = 'بِسِقْطِ اللِّوَى بَيْنَ الدَّخُ�
 /// The same first half with the ya of حَبِيبٍ dropped: a sakin is missing.
 const brokenSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِبٍ وَمَنْزِلِ';
 
+/// A half of طرفة with a letter dropped from «تُزَوِّدِ»: as near to halves of
+/// الرجز، الطويل and الكامل.
+const tiedHalf = 'وَيَأْتِيكَ بِالْأَخْبَارِ مَنْ لَمْ تُوِّدِ';
+
 /// An analyzer that works in place: the screens have no need for an isolate.
 ///
 /// It suggests with [diacritizer] when it has one, and suggests nothing
@@ -55,21 +59,30 @@ class InPlaceAnalyzer implements Analyzer {
     String sadr,
     String ajuz, {
     String? meter,
-  }) async => analyzeToView(sadr, ajuz, meter);
+    bool half = false,
+  }) async => analyzeToView(sadr, ajuz, meter, half);
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async {
-    suggested.add(VerseText(sadr, ajuz));
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
+    suggested.add(VerseText(sadr, ajuz, isHalf: half));
     final diacritizer = this.diacritizer;
     if (diacritizer == null) return const SuggestionView.unavailable();
-    return suggestTashkeel(diacritizer, sadr, ajuz);
+    return suggestTashkeel(diacritizer, sadr, ajuz, half: half);
   }
 
   @override
-  Future<RepairView> repair(String sadr, String ajuz) async {
+  Future<RepairView> repair(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
     final diacritizer = this.diacritizer;
     if (diacritizer == null) return const RepairView.none();
-    return repairMarks(diacritizer, sadr, ajuz);
+    return repairMarks(diacritizer, sadr, ajuz, half: half);
   }
 
   @override
@@ -254,6 +267,10 @@ Future<void> analyze(WidgetTester tester, String sadr, String ajuz) async {
   await tester.enterText(find.byKey(InputScreen.ajuzField), ajuz);
   // A focused field scrolls its caret into view, with a short animation:
   // the button is tapped once the page is still.
+  await tester.pumpAndSettle();
+  // The handle of the caret, left over the page as it scrolls, would take
+  // the tap: the field lets go of the focus first, as a tap elsewhere does.
+  FocusManager.instance.primaryFocus?.unfocus();
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
   await tester.tap(find.byKey(InputScreen.analyzeButton));
@@ -549,4 +566,44 @@ void installCommentary(
     db.execute('INSERT INTO comment VALUES (?, ?, ?)', [key, poem, value]);
   }
   db.close();
+}
+
+// ------------------------------------------------------------ one half ---
+
+/// A half of «قفا نبك» on its own: it can be either half of الطويل.
+const halfEither = qifaSadr;
+
+/// The ajuz of «بانت سعاد», on its own: only a second half of البسيط.
+const halfAjuzOnly = 'بَانَتْ سُعَادُ فَقَلْبِي الْيَوْمَ مَتْبُولُ';
+
+/// The sadr of the شاهد of the first عروض of المنسرح: only a first half.
+const halfSadrOnly = 'إِنَّ ابْنَ زَيْدٍ لَا زَالَ مُسْتَعْمِلًا';
+
+/// A line of أبي النجم: مشطور الرجز.
+const halfLine = 'الْحَمْدُ لِلَّهِ الْوَهُوبِ الْمُجْزِلِ';
+
+/// Short prose, as a half: near no meter.
+const halfProse = 'ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ فِي الصَّبَاحِ';
+
+/// A diacritizer that knows the marks of the halves of these tests.
+KnownMarks halfMarks() => KnownMarks(const [
+  VerseText.half(qifaSadr),
+  VerseText.half(halfProse),
+  VerseText.half(brokenSadr),
+]);
+
+/// Switches the input screen to «شطر واحد», types [text] in its field
+/// and asks for its analysis.
+Future<void> weighHalf(WidgetTester tester, String text) async {
+  final half = find.byKey(InputScreen.modeSegment(InputMode.half));
+  await tester.ensureVisible(half);
+  await tester.tap(half);
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(InputScreen.halfField), text);
+  await tester.pumpAndSettle();
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
+  await tester.tap(find.byKey(InputScreen.analyzeButton));
+  await tester.pumpAndSettle();
 }

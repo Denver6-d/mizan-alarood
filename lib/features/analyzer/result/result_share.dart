@@ -20,9 +20,9 @@ String shareTextOf(AnalysisView view) {
     if (view.ajuz.isNotEmpty) view.ajuz,
     '',
     if (fit != null) ...[
-      '${Strings.meterPrefix} ${fit.meter}${Strings.dot}${fit.summary}',
+      '${fit.title}${Strings.dot}${fit.summary}',
     ] else if (breakInfo != null) ...[
-      '${Strings.brokenVerse}${Strings.dot}'
+      '${view.isHalf ? Strings.brokenHalf : Strings.brokenVerse}${Strings.dot}'
           '${Strings.nearestMeter} ${breakInfo.meter}',
       for (final mismatch in breakInfo.mismatches)
         '${mismatch.title}: ${mismatch.sentence}',

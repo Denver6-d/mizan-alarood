@@ -118,15 +118,26 @@ abstract final class MarkRepairer {
   /// scanned: the engine reads [MarkRepair.sadr] and [MarkRepair.ajuz] in
   /// [MarkRepair.meter]. How likely the diacritizer finds it is
   /// [MarkRepair.gain].
+  ///
+  /// With [oneHalf], [sadr] is a half typed on its own ([ajuz] empty): it
+  /// is repaired into the line of a single-line form or a half of any
+  /// other form, and scanned as [analyzeHalf] scans it.
   static MarkRepair? find(
     String sadr,
     String ajuz,
     List<List<double>> probs, {
     Meter? nearest,
     RepairSettings settings = RepairSettings.standard,
+    bool oneHalf = false,
   }) {
     final single = ajuz.trim().isEmpty;
-    final s = _RepairHalf(sadr, single ? _Role.single : _Role.sadr);
+    if (oneHalf && !single) {
+      throw ArgumentError.value(ajuz, 'ajuz', 'empty for one half');
+    }
+    final s = _RepairHalf(
+      sadr,
+      oneHalf ? _Role.half : (single ? _Role.single : _Role.sadr),
+    );
     final a = single ? null : _RepairHalf(ajuz, _Role.ajuz);
     final expected = s.base.length + (a == null ? 0 : 1 + a.base.length);
     if (probs.length != expected && !(single && probs.length == expected + 1)) {
@@ -137,7 +148,11 @@ abstract final class MarkRepairer {
       );
     }
     // Nothing to repair in a verse that scans.
-    if (analyzeVerse(sadr, ajuz).best != null) return null;
+    if (oneHalf
+        ? analyzeHalf(sadr).fits
+        : analyzeVerse(sadr, ajuz).best != null) {
+      return null;
+    }
     s.prepare(probs, 0, settings);
     a?.prepare(probs, s.base.length + 1, settings);
 
@@ -168,29 +183,49 @@ abstract final class MarkRepairer {
       MarkRepair? best;
       var bestRank = 0.0;
       for (final r in found.take(_verified)) {
-        final analysis = analyzeVerse(r.sadr.text, r.ajuz?.text ?? '');
-        final scan = analysis.best;
+        final (Meter, MeterForm, String, String)? scan;
+        if (oneHalf) {
+          final analysis = analyzeHalf(r.sadr.text);
+          // In the meter the half was nearest to, if it scans in it.
+          final match =
+              analysis.candidates
+                  .where((c) => identical(c.meter, nearest))
+                  .firstOrNull ??
+              analysis.best;
+          scan = match == null
+              ? null
+              : (match.meter, match.form, match.reading.symbols, '');
+        } else {
+          final analysis = analyzeVerse(r.sadr.text, r.ajuz?.text ?? '');
+          // In the meter the verse was nearest to, if it scans in it.
+          final match =
+              analysis.candidates
+                  .where((c) => identical(c.meter, nearest))
+                  .firstOrNull ??
+              analysis.best;
+          scan = match == null
+              ? null
+              : (
+                  match.meter,
+                  match.form,
+                  match.sadrReading.symbols,
+                  match.ajuzReading?.symbols ?? '',
+                );
+        }
         if (scan == null) continue;
-        // In the meter the verse was nearest to, if it scans in it.
-        final match = nearest == null
-            ? scan
-            : analysis.candidates
-                      .where((c) => identical(c.meter, nearest))
-                      .firstOrNull ??
-                  scan;
-        final rank =
-            (identical(match.meter, nearest) ? 0 : _otherMeterCost) + r.cost;
+        final (meter, form, sadrSymbols, ajuzSymbols) = scan;
+        final rank = (identical(meter, nearest) ? 0 : _otherMeterCost) + r.cost;
         if (best != null && rank >= bestRank) continue;
         bestRank = rank;
         best = MarkRepair._(
-          meter: match.meter,
-          form: match.form,
+          meter: meter,
+          form: form,
           sadr: r.sadr.text,
           ajuz: r.ajuz?.text ?? '',
           sadrWords: r.sadr.words,
           ajuzWords: r.ajuz?.words ?? const [],
-          sadrSymbols: match.sadrReading.symbols,
-          ajuzSymbols: match.ajuzReading?.symbols ?? '',
+          sadrSymbols: sadrSymbols,
+          ajuzSymbols: ajuzSymbols,
           gain:
               s.gainOf(r.sadr.text, probs) +
               (r.ajuz == null ? 0 : a!.gainOf(r.ajuz!.text, probs)),

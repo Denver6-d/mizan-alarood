@@ -281,7 +281,7 @@ class UnmeteredView extends StatelessWidget {
           key: status,
           icon: Icons.warning_amber_outlined,
           color: palette.danger,
-          text: Strings.unmetered,
+          text: view.isHalf ? Strings.unmeteredHalf : Strings.unmetered,
         ),
         const SizedBox(height: AppSpacing.x8),
         Text(

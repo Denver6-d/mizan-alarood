@@ -169,6 +169,33 @@ pattern, and for each broken half the first unit that leaves it, the word
 that unit came from, and what is wrong there (a letter too many, a letter
 missing, or a sakin where a moving letter is due and the reverse).
 
+One half can also be weighed on its own, as a poet checks a sadr or an
+ajuz while composing, or a line of a مشطور or a منهوك:
+
+```dart
+final half = analyzeHalf('الْحَمْدُ لِلَّهِ الْوَهُوبِ الْمُجْزِلِ');
+final first = half.best!;
+print('${first.form.name} ${first.meter.name}'); // مشطور الرجز
+print(half.halves.first.form.name); // تام: also a half of الرجز التام
+```
+
+The lines of the single-line forms come first, then the halves of the other
+forms, each with its role (`HalfRole.line`, `sadr`, `ajuz`) and ranked as
+the candidates of a verse are; `rolesIn(meter)` says which halves of a meter
+it can be. A half that fits nothing is set against its nearest line or half,
+and is near when within two symbols, the limit each half of a verse is held
+to. A lone half with a slip is often as near to several meters: the
+others are in `MeterBreak.tied`, and the app names them under the first.
+`GuidedDiacritizer.analyze` and `MarkRepairer.find` take `oneHalf: true`
+for a half typed without its marks or with a mark wrong.
+`dart run tool/half_calibration.dart` (in the engine package) gives the
+numbers on set A.
+
+The single-line forms and their last feet follow al-Khalil as al-Damamini
+gives them (al-ʿUyun al-ghamiza): مشطور الرجز and منهوك الرجز (مستفعلن,
+its عروض its ضرب); مشطور السريع (مفعولانْ or مفعولن, with خبن: فعولانْ،
+فعولن); منهوك المنسرح (مفعولانْ or مفعولن).
+
 The meter tables are plain Dart data in
 `packages/arood_engine/lib/src/meters/`.
 

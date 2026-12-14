@@ -15,10 +15,22 @@ class HistoryEntry {
     required this.ajuz,
     required this.headline,
     required this.fits,
+    this.meter,
+    this.isHalf = false,
   });
 
   final String sadr;
   final String ajuz;
+
+  /// The meter the verse was shown in; null when it is broken. Entries
+  /// kept before it was recorded have none: their [headline] is it.
+  final String? meter;
+
+  /// One half weighed on its own ([ajuz] empty): it reopens as one.
+  final bool isHalf;
+
+  /// The meter to reopen the verse in.
+  String? get shownIn => fits ? (meter ?? headline) : null;
 
   /// What was found: the name of the meter, or that the verse is broken.
   final String headline;
@@ -26,15 +38,18 @@ class HistoryEntry {
   /// Whether the verse fits a meter.
   final bool fits;
 
-  /// Two entries are the same verse when both halves match.
+  /// Two entries are the same verse when both halves match, weighed the
+  /// same way.
   bool isSameVerse(HistoryEntry other) =>
-      other.sadr == sadr && other.ajuz == ajuz;
+      other.sadr == sadr && other.ajuz == ajuz && other.isHalf == isHalf;
 
   Map<String, Object> toJson() => {
     'sadr': sadr,
     'ajuz': ajuz,
     'headline': headline,
     'fits': fits,
+    'meter': ?meter,
+    if (isHalf) 'mode': 'half',
   };
 
   /// Null when [json] is not an entry.
@@ -44,12 +59,15 @@ class HistoryEntry {
     final ajuz = json['ajuz'];
     final headline = json['headline'];
     final fits = json['fits'];
+    final meter = json['meter'];
     if (sadr is! String || ajuz is! String || headline is! String) return null;
     return HistoryEntry(
       sadr: sadr,
       ajuz: ajuz,
       headline: headline,
       fits: fits is bool && fits,
+      meter: meter is String ? meter : null,
+      isHalf: json['mode'] == 'half',
     );
   }
 
@@ -58,13 +76,15 @@ class HistoryEntry {
       other is HistoryEntry &&
       isSameVerse(other) &&
       other.headline == headline &&
-      other.fits == fits;
+      other.fits == fits &&
+      other.meter == meter;
 
   @override
-  int get hashCode => Object.hash(sadr, ajuz, headline, fits);
+  int get hashCode => Object.hash(sadr, ajuz, headline, fits, meter, isHalf);
 
   @override
-  String toString() => 'HistoryEntry($sadr / $ajuz: $headline)';
+  String toString() =>
+      'HistoryEntry(${isHalf ? sadr : '$sadr / $ajuz'}: $headline)';
 }
 
 /// The rules of the list, apart from where it is kept.

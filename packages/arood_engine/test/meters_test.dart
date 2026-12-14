@@ -356,6 +356,8 @@ void main() {
         'صلم': '/0/0',
         'وقف': '/0/0/00',
         'كشف': '/0/0/0',
+        'خبن+وقف': '//0/00',
+        'خبن+كشف': '//0/0',
       },
       'فاع لاتن': {'سالم': '/0//0/0'},
     };
@@ -1043,6 +1045,27 @@ void main() {
       );
       expect(match('$z مَفْعُولَانْ').single.meter.name, 'المنسرح');
       expect(match('مُسْتَعِلُنْ مَفْعُولُنْ').single.meter.name, 'المنسرح');
+    });
+
+    test('مشطور السريع takes خبن in its last foot', () {
+      // فعولانْ and فعولن (al-Damamini): «لا بدَّ منه فانحدرْن وارقَيْن»,
+      // «يا ربِّ إن أخطأتُ أو نسيتُ».
+      for (final (last, key) in [
+        ('فَعُولَانْ', 'خبن+وقف'),
+        ('فَعُولُنْ', 'خبن+كشف'),
+      ]) {
+        final found = match('$z $z $last').single;
+        expect(found.meter.name, 'السريع');
+        expect(found.form.name, mashtur);
+        expect(found.darb.variant.key, key);
+      }
+      // Not in منهوك المنسرح, nor in the السريع of two halves (that verse
+      // is a الرجز مصرّع).
+      expect(match('$z فَعُولُنْ'), isEmpty);
+      expect(
+        match('$z $z فَعُولُنْ', '$z $z فَعُولُنْ').map((m) => m.meter.name),
+        ['الرجز'],
+      );
     });
   });
 

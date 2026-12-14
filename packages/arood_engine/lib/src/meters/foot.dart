@@ -179,6 +179,10 @@ abstract final class Feet {
     FootVariant('فعْلن', '/0/0', [Change.salm]),
     FootVariant('مفعولانْ', '/0/0/00', [Change.waqf]),
     FootVariant('مفعولن', '/0/0/0', [Change.kashf]),
+    // In مشطور السريع only (the خبن of the تمام is not allowed with an
+    // illa that already takes a letter).
+    FootVariant('فعولانْ', '//0/00', [Change.khabn, Change.waqf]),
+    FootVariant('فعولن', '//0/0', [Change.khabn, Change.kashf]),
   ], salimCost: Foot.rareCost);
 
   /// فاعلاتن with a separated watad, as in المضارع.

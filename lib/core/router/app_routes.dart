@@ -14,19 +14,30 @@ abstract final class AppRoutes {
   static const String sadrParameter = 'sadr';
   static const String ajuzParameter = 'ajuz';
   static const String preferredMeterParameter = 'meter';
+  static const String modeParameter = 'mode';
+
+  /// The [modeParameter] of one half weighed on its own.
+  static const String halfMode = 'half';
   static const String meterParameter = 'number';
   static const String packParameter = 'pack';
   static const String poemParameter = 'poem';
   static const String verseParameter = 'verse';
 
   /// The result of analyzing a verse; in [meter], if it scans in it, when
-  /// the user adopted a reading of that meter.
-  static String result(String sadr, String ajuz, {String? meter}) => Uri(
+  /// the user adopted a reading of that meter. With [half], [sadr] is one
+  /// half weighed on its own and [ajuz] is empty.
+  static String result(
+    String sadr,
+    String ajuz, {
+    String? meter,
+    bool half = false,
+  }) => Uri(
     path: resultPath,
     queryParameters: {
       sadrParameter: sadr,
       ajuzParameter: ajuz,
       preferredMeterParameter: ?meter,
+      modeParameter: ?(half ? halfMode : null),
     },
   ).toString();
 

@@ -39,9 +39,13 @@ class HeldSuggestions extends InPlaceAnalyzer {
   final Completer<void> release = Completer<void>();
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async {
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
     await release.future;
-    return super.suggest(sadr, ajuz);
+    return super.suggest(sadr, ajuz, half: half);
   }
 }
 
@@ -75,8 +79,12 @@ class WiderSearchAnalyzer extends InPlaceAnalyzer {
   WiderSearchAnalyzer() : super(diacritizer: FixtureDiacritizer());
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async {
-    final s = await super.suggest(sadr, ajuz);
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
+    final s = await super.suggest(sadr, ajuz, half: half);
     return SuggestionView(
       SuggestionState.likely,
       s.readings.take(1).toList(),

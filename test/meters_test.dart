@@ -112,10 +112,16 @@ void main() {
       expect(mashtur.name, 'مشطور');
       expect(mashtur.aruds.single.title, isEmpty);
       expect(mashtur.aruds.single.variants, isEmpty);
-      expect(mashtur.aruds.single.durub.map((d) => d.variants.single.name), [
-        'مفعولانْ',
-        'مفعولن',
-      ]);
+      // Each with its خبن.
+      expect(
+        mashtur.aruds.single.durub.map(
+          (d) => [for (final v in d.variants) v.name],
+        ),
+        [
+          ['مفعولانْ', 'فعولانْ'],
+          ['مفعولن', 'فعولن'],
+        ],
+      );
     });
   });
 

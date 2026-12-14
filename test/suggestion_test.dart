@@ -26,19 +26,23 @@ List<TashkeelClass> classesOf(String text) => TashkeelClass.split(text).classes;
 
 /// A suggestion that says whether the model's bytes came with the request.
 /// It runs in the worker, so it is a top-level function.
-SuggestionView reportBytes(String sadr, String ajuz, Uint8List? modelBytes) =>
-    SuggestionView(SuggestionState.certain, [
-      SuggestedReading(
-        meter: 'bytes: ${modelBytes?.length}',
-        form: '',
-        sadr: sadr,
-        ajuz: ajuz,
-        addedSadr: const [],
-        addedAjuz: const [],
-        rewrittenSadr: const [],
-        rewrittenAjuz: const [],
-      ),
-    ]);
+SuggestionView reportBytes(
+  String sadr,
+  String ajuz,
+  Uint8List? modelBytes,
+  bool half,
+) => SuggestionView(SuggestionState.certain, [
+  SuggestedReading(
+    meter: 'bytes: ${modelBytes?.length}',
+    form: '',
+    sadr: sadr,
+    ajuz: ajuz,
+    addedSadr: const [],
+    addedAjuz: const [],
+    rewrittenSadr: const [],
+    rewrittenAjuz: const [],
+  ),
+]);
 
 void main() {
   const limit = Timeout(Duration(seconds: 60));

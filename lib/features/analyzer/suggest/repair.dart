@@ -60,19 +60,35 @@ class RepairView {
 
 /// Looks for a repair of the marks of the verse [sadr] / [ajuz] with what
 /// [diacritizer] makes of its letters. Nothing is looked for when the verse
-/// scans as it is, or is longer than the model takes.
-RepairView repairMarks(Diacritizer diacritizer, String sadr, String ajuz) {
+/// scans as it is, or is longer than the model takes. With [half], [sadr]
+/// is one half on its own ([ajuz] empty), weighed as [analyzeHalf] weighs
+/// it.
+RepairView repairMarks(
+  Diacritizer diacritizer,
+  String sadr,
+  String ajuz, {
+  bool half = false,
+}) {
   final line = suggestionLine(sadr, ajuz);
   if (line.length > Shakkala.maxLength || line.trim().isEmpty) {
     return const RepairView.none();
   }
-  final analysis = analyzeVerse(sadr, ajuz);
-  if (analysis.best != null) return const RepairView.none();
+  final Meter? nearest;
+  if (half) {
+    final analysis = analyzeHalf(sadr);
+    if (analysis.fits) return const RepairView.none();
+    nearest = analysis.breakReport?.meter;
+  } else {
+    final analysis = analyzeVerse(sadr, ajuz);
+    if (analysis.best != null) return const RepairView.none();
+    nearest = analysis.breakReport?.meter;
+  }
   final repair = MarkRepairer.find(
     sadr,
     ajuz,
     diacritizer.classProbabilities(line),
-    nearest: analysis.breakReport?.meter,
+    nearest: nearest,
+    oneHalf: half,
   );
   if (repair == null) return const RepairView.none();
   return RepairView(

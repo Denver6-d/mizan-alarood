@@ -16,8 +16,9 @@ class HistorySection extends ConsumerWidget {
 
   static const Key emptyState = Key('history-empty');
 
-  static Key rowKey(HistoryEntry entry) =>
-      ValueKey('history-${entry.sadr}|${entry.ajuz}');
+  static Key rowKey(HistoryEntry entry) => ValueKey(
+    'history-${entry.sadr}|${entry.ajuz}${entry.isHalf ? '|half' : ''}',
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,12 +43,14 @@ class HistorySection extends ConsumerWidget {
                     key: HistorySection.rowKey(entry),
                     entry: entry,
                     onOpen: () =>
-                        // In the meter it was shown in.
+                        // In the meter it was shown in, and as a half if it
+                        // was weighed as one.
                         context.push(
                           AppRoutes.result(
                             entry.sadr,
                             entry.ajuz,
-                            meter: entry.fits ? entry.headline : null,
+                            meter: entry.shownIn,
+                            half: entry.isHalf,
                           ),
                         ),
                     onDelete: () =>
@@ -87,7 +90,9 @@ class _HistoryRow extends StatelessWidget {
     final palette = context.palette;
     final typography = context.typography;
     return Dismissible(
-      key: ValueKey('dismiss-${entry.sadr}|${entry.ajuz}'),
+      key: ValueKey(
+        'dismiss-${entry.sadr}|${entry.ajuz}${entry.isHalf ? '|half' : ''}',
+      ),
       onDismissed: (_) => onDelete(),
       background: ColoredBox(
         color: palette.dangerTint,
