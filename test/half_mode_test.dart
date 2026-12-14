@@ -219,6 +219,18 @@ void main() {
       // The status has said the half is broken; the plain sentence follows.
       expect(find.text(Strings.lineBroken), findsNothing);
       expect(find.textContaining('حَبِبٍ'), findsWidgets);
+      // One meter nearest: no other is named.
+      expect(find.textContaining(Strings.mayAlsoBe), findsNothing);
+    });
+
+    testWidgets('an error in the words, as near to several meters: the first '
+        'is named, the others in one line', (tester) async {
+      await pumpApp(tester);
+      await weighHalf(tester, tiedHalf);
+      expect(statusOf(tester), Strings.brokenHalf);
+      expect(titleOf(tester), '${Strings.nearestMeter} الرجز');
+      expect(find.text('${Strings.mayAlsoBe}: الطويل، الكامل'), findsOneWidget);
+      expect(find.byType(BreakCard), findsOneWidget);
     });
 
     testWidgets('near no meter: «الشطر غير موزون»', (tester) async {

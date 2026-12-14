@@ -270,6 +270,7 @@ class BreakView {
     required this.halfCount,
     required this.mismatches,
     this.isFar = false,
+    this.tied = const [],
   });
 
   /// The meter the verse is nearest to, and the form of it.
@@ -284,6 +285,10 @@ class BreakView {
   /// The verse is too far from every meter to be called near one: no meter
   /// is shown for it.
   final bool isFar;
+
+  /// For a half typed on its own: the other meters it is as near to as
+  /// [meter]. Empty for a verse.
+  final List<String> tied;
 
   /// Which half is sound and which is not.
   String get summary {

@@ -79,7 +79,17 @@ void main() {
     expect(view.breakInfo!.halfCount, 1);
     expect(view.breakInfo!.mismatches.single.halfTitle, Strings.half);
     expect(view.breakInfo!.isFar, isFalse);
+    expect(view.breakInfo!.tied, isEmpty);
     expect(view.headline, AnalysisView.brokenHeadline);
     expect(analyzeToView(halfProse, '', null, true).breakInfo!.isFar, isTrue);
+  });
+
+  test('a broken half as near to several meters: the others are listed', () {
+    final view = analyzeToView(tiedHalf, '', null, true);
+    expect(view.breakInfo!.meter, 'الرجز');
+    expect(view.breakInfo!.tied, ['الطويل', 'الكامل']);
+    // A verse lists none.
+    final verse = analyzeToView(wordErrorSadr, qifaAjuz);
+    expect(verse.breakInfo!.tied, isEmpty);
   });
 }

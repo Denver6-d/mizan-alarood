@@ -307,6 +307,10 @@ class _ResultViewState extends State<ResultView> {
             lines: [
               // One half: the status has said where the break is.
               if (!view.isHalf) breakInfo.summary,
+              // A half as near to other meters: they are named as well.
+              if (breakInfo.tied.isNotEmpty)
+                '${Strings.mayAlsoBe}: '
+                    '${breakInfo.tied.join(Strings.changeSeparator)}',
               // What is wrong and where, in plain words.
               if (breakInfo.mismatches.isNotEmpty)
                 breakInfo.mismatches.first.plain,

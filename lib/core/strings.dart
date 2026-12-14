@@ -40,6 +40,9 @@ abstract final class Strings {
   static const String ajuzOfMeter = 'عجز من البحر';
   static const String lastFoot = 'آخره';
   static const String alsoHalfOf = 'ويصلح شطراً من';
+
+  /// Before the meters a broken half is as near to as the one named.
+  static const String mayAlsoBe = 'وقد يكون من';
   static const String halfHeadline = 'شطر';
   static const String nearestMeter = 'قريب من البحر';
 

@@ -33,6 +33,10 @@ const qifaAjuz = 'بِسِقْطِ اللِّوَى بَيْنَ الدَّخُ�
 /// The same first half with the ya of حَبِيبٍ dropped: a sakin is missing.
 const brokenSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِبٍ وَمَنْزِلِ';
 
+/// A half of طرفة with a letter dropped from «تُزَوِّدِ»: as near to halves of
+/// الرجز، الطويل and الكامل.
+const tiedHalf = 'وَيَأْتِيكَ بِالْأَخْبَارِ مَنْ لَمْ تُوِّدِ';
+
 /// An analyzer that works in place: the screens have no need for an isolate.
 ///
 /// It suggests with [diacritizer] when it has one, and suggests nothing

@@ -173,6 +173,7 @@ abstract final class ResultMapper {
         halfCount: 1,
         mismatches: [?mismatch],
         isFar: report.isFar,
+        tied: [for (final meter in report.tied) meter.name],
       );
     } else {
       half = _plainHalf(Strings.half, analysis.writing, missing);
