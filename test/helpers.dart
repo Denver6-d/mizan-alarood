@@ -264,6 +264,10 @@ Future<void> analyze(WidgetTester tester, String sadr, String ajuz) async {
   // A focused field scrolls its caret into view, with a short animation:
   // the button is tapped once the page is still.
   await tester.pumpAndSettle();
+  // The handle of the caret, left over the page as it scrolls, would take
+  // the tap: the field lets go of the focus first, as a tap elsewhere does.
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
   await tester.tap(find.byKey(InputScreen.analyzeButton));
   await tester.pumpAndSettle();
@@ -583,3 +587,19 @@ KnownMarks halfMarks() => KnownMarks(const [
   VerseText.half(halfProse),
   VerseText.half(brokenSadr),
 ]);
+
+/// Switches the input screen to «شطر واحد», types [text] in its field
+/// and asks for its analysis.
+Future<void> weighHalf(WidgetTester tester, String text) async {
+  final half = find.byKey(InputScreen.modeSegment(InputMode.half));
+  await tester.ensureVisible(half);
+  await tester.tap(half);
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(InputScreen.halfField), text);
+  await tester.pumpAndSettle();
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(InputScreen.analyzeButton));
+  await tester.tap(find.byKey(InputScreen.analyzeButton));
+  await tester.pumpAndSettle();
+}

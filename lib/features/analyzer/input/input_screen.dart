@@ -9,20 +9,30 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/page_scroll.dart';
+import '../../../core/widgets/segmented_control.dart';
 import '../../history/history_section.dart';
 import '../tashkeel/tashkeel_editor.dart';
 import '../tashkeel/tashkeel_toolbar.dart';
 import 'sample_verses.dart';
 import 'verse_draft.dart';
 
-/// الميزان: where a verse is typed and sent to be analyzed.
+/// What is weighed: a whole verse, or one half on its own.
+enum InputMode { verse, half }
+
+/// الميزان: where a verse, or one half, is typed and sent to be analyzed.
 class InputScreen extends ConsumerStatefulWidget {
   const InputScreen({super.key});
 
+  static const Key modeControl = Key('input-mode');
   static const Key sadrField = Key('sadr-field');
   static const Key ajuzField = Key('ajuz-field');
+  static const Key halfField = Key('half-field');
   static const Key sadrLabel = Key('sadr-label');
   static const Key ajuzLabel = Key('ajuz-label');
+  static const Key halfLabel = Key('half-label');
+
+  /// The segment of [mode] in the control.
+  static Key modeSegment(InputMode mode) => ValueKey(mode);
   static const Key verseCard = Key('verse-fields');
   static const Key missingHalfCaption = Key('missing-half');
   static const Key analyzeButton = Key('analyze-button');
@@ -37,11 +47,19 @@ class _InputScreenState extends ConsumerState<InputScreen>
     with WidgetsBindingObserver {
   final _sadr = TextEditingController();
   final _ajuz = TextEditingController();
+  final _line = TextEditingController();
   final _sadrFocus = FocusNode();
   final _ajuzFocus = FocusNode();
+  final _lineFocus = FocusNode();
 
-  /// The half «زِنِ البيت» found empty, and the text of both halves then.
-  /// The caption that names it stays until either half is typed in.
+  /// A whole verse, or one half on its own. Each keeps its own text.
+  InputMode _mode = InputMode.verse;
+
+  bool get _isHalf => _mode == InputMode.half;
+
+  /// The half «زِنِ البيت» found empty (2 for the one half of «شطر واحد»),
+  /// and the text of the fields then. The caption that names it stays
+  /// until something is typed in.
   ({int half, String sadr, String ajuz})? _missing;
 
   /// Whether the keyboard is up. A field keeps the focus when Android's back
@@ -53,7 +71,14 @@ class _InputScreenState extends ConsumerState<InputScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    for (final Listenable source in [_sadrFocus, _ajuzFocus, _sadr, _ajuz]) {
+    for (final Listenable source in [
+      _sadrFocus,
+      _ajuzFocus,
+      _lineFocus,
+      _sadr,
+      _ajuz,
+      _line,
+    ]) {
       source.addListener(_refresh);
     }
   }
@@ -80,8 +105,10 @@ class _InputScreenState extends ConsumerState<InputScreen>
     WidgetsBinding.instance.removeObserver(this);
     _sadr.dispose();
     _ajuz.dispose();
+    _line.dispose();
     _sadrFocus.dispose();
     _ajuzFocus.dispose();
+    _lineFocus.dispose();
     super.dispose();
   }
 
@@ -90,15 +117,26 @@ class _InputScreenState extends ConsumerState<InputScreen>
   void _refresh() => setState(() {
     final missing = _missing;
     if (missing != null &&
-        (missing.sadr != _sadr.text || missing.ajuz != _ajuz.text)) {
+        (missing.half == 2
+            ? missing.sadr != _line.text
+            : (missing.sadr != _sadr.text || missing.ajuz != _ajuz.text))) {
       _missing = null;
     }
   });
+
+  void _setMode(InputMode mode) {
+    if (mode == _mode) return;
+    setState(() {
+      _mode = mode;
+      _missing = null;
+    });
+  }
 
   /// The verse field being typed in, if any.
   TextEditingController? get _active {
     if (_sadrFocus.hasFocus) return _sadr;
     if (_ajuzFocus.hasFocus) return _ajuz;
+    if (_lineFocus.hasFocus) return _line;
     return null;
   }
 
@@ -115,16 +153,35 @@ class _InputScreenState extends ConsumerState<InputScreen>
   void _fillWithSample() {
     final samples = ref.read(sampleVersesProvider);
     final verse = samples[ref.read(randomProvider).nextInt(samples.length)];
+    if (_isHalf) {
+      // One half to weigh: the first of a famous verse.
+      _line.text = verse.sadr;
+      return;
+    }
     _sadr.text = verse.sadr;
     _ajuz.text = verse.ajuz;
   }
 
-  /// Puts [draft] in the fields, with the cursor where it asks.
+  /// Puts [draft] in the fields of its mode, with the cursor where it
+  /// asks: a verse in the two halves, a half on its own in its one field.
   void _showDraft(VerseDraft draft) {
-    _sadr.text = draft.verse.sadr;
-    _ajuz.text = draft.verse.ajuz;
-    final field = draft.half == 0 ? _sadr : _ajuz;
-    final focus = draft.half == 0 ? _sadrFocus : _ajuzFocus;
+    final half = draft.verse.isHalf;
+    setState(() {
+      _mode = half ? InputMode.half : InputMode.verse;
+      _missing = null;
+    });
+    final TextEditingController field;
+    final FocusNode focus;
+    if (half) {
+      _line.text = draft.verse.sadr;
+      field = _line;
+      focus = _lineFocus;
+    } else {
+      _sadr.text = draft.verse.sadr;
+      _ajuz.text = draft.verse.ajuz;
+      field = draft.half == 0 ? _sadr : _ajuz;
+      focus = draft.half == 0 ? _sadrFocus : _ajuzFocus;
+    }
     field.selection = TextSelection.collapsed(
       offset: draft.cursor.clamp(0, field.text.length),
     );
@@ -137,6 +194,17 @@ class _InputScreenState extends ConsumerState<InputScreen>
   }
 
   void _submit() {
+    if (_isHalf) {
+      final text = _line.text.trim();
+      if (text.isEmpty) {
+        setState(() => _missing = (half: 2, sadr: _line.text, ajuz: ''));
+        _lineFocus.requestFocus();
+        return;
+      }
+      FocusScope.of(context).unfocus();
+      context.push(AppRoutes.result(text, '', half: true));
+      return;
+    }
     final sadr = _sadr.text.trim();
     final ajuz = _ajuz.text.trim();
     // A half that is still to be written takes the focus, and is named
@@ -187,32 +255,56 @@ class _InputScreenState extends ConsumerState<InputScreen>
                     ),
                   ),
                   const SizedBox(height: AppSpacing.x20),
+                  SegmentedControl<InputMode>(
+                    key: InputScreen.modeControl,
+                    segments: const [
+                      (InputMode.verse, Strings.verseMode),
+                      (InputMode.half, Strings.halfMode),
+                    ],
+                    selected: _mode,
+                    onChanged: _setMode,
+                  ),
+                  const SizedBox(height: AppSpacing.x12),
                   AppCard(
                     key: InputScreen.verseCard,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _HalfField(
-                          fieldKey: InputScreen.sadrField,
-                          labelKey: InputScreen.sadrLabel,
-                          label: Strings.sadr,
-                          hint: Strings.sadrHint,
-                          controller: _sadr,
-                          focusNode: _sadrFocus,
-                          action: TextInputAction.next,
-                          onSubmitted: (_) => _ajuzFocus.requestFocus(),
-                        ),
-                        const CardDivider(),
-                        _HalfField(
-                          fieldKey: InputScreen.ajuzField,
-                          labelKey: InputScreen.ajuzLabel,
-                          label: Strings.ajuz,
-                          hint: Strings.ajuzHint,
-                          controller: _ajuz,
-                          focusNode: _ajuzFocus,
-                          action: TextInputAction.done,
-                          onSubmitted: (_) => _submit(),
-                        ),
+                        if (_isHalf)
+                          _HalfField(
+                            fieldKey: InputScreen.halfField,
+                            labelKey: InputScreen.halfLabel,
+                            label: Strings.half,
+                            hint: Strings.halfHint,
+                            hintLines: 3,
+                            controller: _line,
+                            focusNode: _lineFocus,
+                            action: TextInputAction.done,
+                            onSubmitted: (_) => _submit(),
+                          )
+                        else ...[
+                          _HalfField(
+                            fieldKey: InputScreen.sadrField,
+                            labelKey: InputScreen.sadrLabel,
+                            label: Strings.sadr,
+                            hint: Strings.sadrHint,
+                            controller: _sadr,
+                            focusNode: _sadrFocus,
+                            action: TextInputAction.next,
+                            onSubmitted: (_) => _ajuzFocus.requestFocus(),
+                          ),
+                          const CardDivider(),
+                          _HalfField(
+                            fieldKey: InputScreen.ajuzField,
+                            labelKey: InputScreen.ajuzLabel,
+                            label: Strings.ajuz,
+                            hint: Strings.ajuzHint,
+                            controller: _ajuz,
+                            focusNode: _ajuzFocus,
+                            action: TextInputAction.done,
+                            onSubmitted: (_) => _submit(),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -226,9 +318,11 @@ class _InputScreenState extends ConsumerState<InputScreen>
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
-                          missing.half == 0
-                              ? Strings.sadrMissing
-                              : Strings.ajuzMissing,
+                          switch (missing.half) {
+                            0 => Strings.sadrMissing,
+                            1 => Strings.ajuzMissing,
+                            _ => Strings.halfMissing,
+                          },
                           key: InputScreen.missingHalfCaption,
                           style: context.typography.caption.colored(
                             context.palette.text2,
@@ -240,7 +334,7 @@ class _InputScreenState extends ConsumerState<InputScreen>
                   const SizedBox(height: AppSpacing.stack),
                   PrimaryButton(
                     key: InputScreen.analyzeButton,
-                    label: Strings.analyze,
+                    label: _isHalf ? Strings.analyzeHalf : Strings.analyze,
                     onPressed: _submit,
                   ),
                   const SizedBox(height: AppSpacing.stack),
@@ -282,6 +376,7 @@ class _HalfField extends StatelessWidget {
     required this.focusNode,
     required this.action,
     required this.onSubmitted,
+    this.hintLines = 1,
   });
 
   final Key fieldKey;
@@ -292,6 +387,10 @@ class _HalfField extends StatelessWidget {
   final FocusNode focusNode;
   final TextInputAction action;
   final ValueChanged<String> onSubmitted;
+
+  /// The most lines the hint may take: a half's hint says what the field
+  /// is for.
+  final int hintLines;
 
   @override
   Widget build(BuildContext context) {
@@ -330,7 +429,7 @@ class _HalfField extends StatelessWidget {
                 border: InputBorder.none,
                 hintText: hint,
                 hintStyle: typography.verseInput.colored(palette.text3),
-                hintMaxLines: 1,
+                hintMaxLines: hintLines,
               ),
             ),
           ],

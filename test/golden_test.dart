@@ -1,5 +1,6 @@
 // What the screens look like, set in the fonts the app is shipped with, in
-// the light and in the dark theme, on a screen of 412 by 915.
+// the light and in the dark theme, on a screen of 412 by 915. The screens
+// of «شطر واحد» are taken on 360 by 640 too, with the text at 1.3.
 //
 // The pictures are kept under test/goldens/. After a change that is meant to
 // be seen, make them anew with:
@@ -93,7 +94,8 @@ Future<void> _loadFont(String family, List<File> files) async {
   await loader.load();
 }
 
-/// Starts the app in [mode] on the screen of the pictures.
+/// Starts the app in [mode] on the screen of the pictures (or on [screen],
+/// with the text at [textScale]).
 Future<void> _start(
   WidgetTester tester,
   ThemeMode mode, {
@@ -101,10 +103,16 @@ Future<void> _start(
   Analyzer? analyzer,
   LibraryFiles? libraryFiles,
   Map<String, DownloadState>? downloads,
+  Size screen = _screen,
+  double textScale = 1,
 }) async {
   tester.view.devicePixelRatio = _pixelRatio;
-  tester.view.physicalSize = _screen * _pixelRatio;
+  tester.view.physicalSize = screen * _pixelRatio;
   addTearDown(tester.view.reset);
+  if (textScale != 1) {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
   // The one shadow of the design is part of the picture.
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
@@ -436,6 +444,78 @@ void main() {
         expect(find.byType(SettingsScreen), findsOneWidget);
         await _expectGolden(tester, 'settings_$theme');
       });
+
+      // «شطر واحد»: the control, the one field, and each kind of result,
+      // on a small screen and a large one, the text at 1.3.
+      for (final screen in const [Size(360, 640), Size(412, 915)]) {
+        final size = '${screen.width.toInt()}x${screen.height.toInt()}';
+        Future<void> half(
+          WidgetTester tester,
+          String text, {
+          bool withModel = false,
+        }) async {
+          await _start(
+            tester,
+            mode,
+            screen: screen,
+            textScale: 1.3,
+            analyzer: withModel
+                ? InPlaceAnalyzer(diacritizer: halfMarks())
+                : null,
+          );
+          await weighHalf(tester, text);
+        }
+
+        testWidgets('half, input, $size', (tester) async {
+          await _start(tester, mode, screen: screen, textScale: 1.3);
+          await tester.tap(find.byKey(InputScreen.modeSegment(InputMode.half)));
+          await tester.pumpAndSettle();
+          expect(find.byKey(InputScreen.halfField), findsOneWidget);
+          await _expectGolden(tester, 'half_input_${size}_$theme');
+        });
+
+        testWidgets('half, sound, $size', (tester) async {
+          await half(tester, halfEither);
+          expect(find.byType(ResultView), findsOneWidget);
+          await _expectGolden(tester, 'half_sound_${size}_$theme');
+        });
+
+        testWidgets('half, a line of مشطور الرجز, $size', (tester) async {
+          await half(tester, halfLine);
+          // Down to its قافية.
+          await tester.scrollUntilVisible(
+            find.byType(QafiyaCard),
+            200,
+            scrollable: find.byType(Scrollable).last,
+          );
+          await tester.pumpAndSettle();
+          await _expectGolden(tester, 'half_line_${size}_$theme');
+        });
+
+        testWidgets('half, mark error, $size', (tester) async {
+          await half(tester, markErrorSadr, withModel: true);
+          expect(find.byType(MarkErrorView), findsOneWidget);
+          await _expectGolden(tester, 'half_mark_error_${size}_$theme');
+        });
+
+        testWidgets('half, word error, $size', (tester) async {
+          await half(tester, brokenSadr);
+          expect(find.byType(BreakCard), findsOneWidget);
+          await _expectGolden(tester, 'half_word_error_${size}_$theme');
+        });
+
+        testWidgets('half, unmetered, $size', (tester) async {
+          await half(tester, halfProse, withModel: true);
+          expect(find.byType(UnmeteredView), findsOneWidget);
+          await _expectGolden(tester, 'half_unmetered_${size}_$theme');
+        });
+
+        testWidgets('half, suggestion, $size', (tester) async {
+          await half(tester, 'قفا نبك من ذكرى حبيب ومنزل', withModel: true);
+          expect(find.byType(SuggestedTashkeelView), findsOneWidget);
+          await _expectGolden(tester, 'half_suggestion_${size}_$theme');
+        });
+      }
     });
   }
 }
