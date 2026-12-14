@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import '../analysis.dart' show analyzeVerse, maxReadingsTried;
 import '../aroodi_writer.dart';
+import '../half_analysis.dart' show analyzeHalf;
 import '../chars.dart' as ch;
 import '../meters/meter.dart';
 import '../meters/pattern_index.dart';
@@ -316,12 +317,20 @@ abstract final class GuidedDiacritizer {
   /// When nothing within reach scans, a second, wider pass is made (see
   /// [GuidedSettings.rescuePower]); it never changes what the first pass
   /// decided, and its answer is never [GuidedConfidence.certain].
+  ///
+  /// With [oneHalf], [sadrBase] is a half typed on its own (and [ajuzBase]
+  /// empty): its readings may be the line of a single-line form, or a first
+  /// or a second half of any other form, as [analyzeHalf] reads it.
   static GuidedResult analyze(
     String sadrBase,
     String ajuzBase,
     List<List<double>> probs, {
     GuidedSettings settings = GuidedSettings.standard,
+    bool oneHalf = false,
   }) {
+    if (oneHalf && ajuzBase.isNotEmpty) {
+      throw ArgumentError.value(ajuzBase, 'ajuzBase', 'empty for one half');
+    }
     final single = ajuzBase.isEmpty;
     final expected = single
         ? sadrBase.length
@@ -359,7 +368,9 @@ abstract final class GuidedDiacritizer {
     GuidedResult run(List<List<double>> probs, GuidedSettings settings) {
       final search = _Search(settings);
       final sadr = _Half(sadrBase, probs.sublist(0, sadrBase.length), settings);
-      if (single) return search.single(sadr);
+      if (single) {
+        return search.single(sadr, oneHalf ? _Role.half : _Role.single);
+      }
       final ajuz = _Half(
         ajuzBase,
         probs.sublist(sadrBase.length + 1, expected),
@@ -1083,7 +1094,9 @@ class _Lister {
 
 // ---------------------------------------------------------------- search ---
 
-enum _Role { sadr, ajuz, single }
+/// What a half is read as: a first half, a second half, the line of a
+/// single-line form, or a half typed on its own (any of the three).
+enum _Role { sadr, ajuz, single, half }
 
 /// A match of a candidate: a form of a meter and its cost.
 class _Match {
@@ -1139,11 +1152,37 @@ class _Search {
   /// an عروض group (a first half) or the ضرب of one (a second half),
   /// "D:form:group:entry" for a ضرب (a second half, or a first half in
   /// تصريع), "S:form:entry" for a single line. Each with its least cost.
-  Map<String, (int, String)> halfKeys(String text, _Role role) {
+  ///
+  /// A half on its own ([_Role.half]) is read as a first half ("A:form:group",
+  /// written as a first half) and, written as a second half, as a second
+  /// half and as a single line.
+  Map<String, (int, String)> halfKeys(
+    String text,
+    _Role role, {
+    HalfPosition? position,
+  }) {
+    if (role == _Role.half) {
+      final keys = <String, (int, String)>{};
+      for (final (from, prefix) in [
+        (halfKeys(text, _Role.sadr), 'G:'),
+        (halfKeys(text, _Role.ajuz), 'D:'),
+        // The line of a مشطور ends at the rhyme, as a second half does.
+        (halfKeys(text, _Role.single, position: HalfPosition.ajuz), 'S:'),
+      ]) {
+        for (final MapEntry(:key, :value) in from.entries) {
+          // The ajuz keys come twice, by group and by ضرب: the ضرب will do.
+          if (!key.startsWith(prefix)) continue;
+          keys[prefix == 'G:' ? 'A${key.substring(1)}' : key] = value;
+        }
+      }
+      return keys;
+    }
     final index = PatternIndex.instance;
     final half = _writer.convertHalf(
       text,
-      position: role == _Role.ajuz ? HalfPosition.ajuz : HalfPosition.sadr,
+      position:
+          position ??
+          (role == _Role.ajuz ? HalfPosition.ajuz : HalfPosition.sadr),
     );
     final keys = <String, (int, String)>{};
     if (half.units.isEmpty) return keys;
@@ -1179,6 +1218,8 @@ class _Search {
           for (final p in index.single[symbols] ?? const <HalfPattern>[]) {
             add('S:${p.formId}:${p.entry}', p.cost);
           }
+        case _Role.half:
+          throw StateError('read above');
       }
     }
     return keys;
@@ -1214,7 +1255,7 @@ class _Search {
     ];
   }
 
-  GuidedResult single(_Half half) {
+  GuidedResult single(_Half half, _Role role) {
     final lister = _Lister(half, settings.cap);
     final found = <_Candidate>[];
     while (!lister.done && found.length < settings.candidates) {
@@ -1222,7 +1263,7 @@ class _Search {
       final batch = lister.take(settings.batch);
       for (var n = 0; n < batch.length; n++) {
         final reading = batch[n];
-        final keys = halfKeys(reading.text, _Role.single);
+        final keys = halfKeys(reading.text, role);
         if (keys.isEmpty || found.length >= settings.candidates) continue;
         found.add(
           _Candidate(reading.logP, reading.text, '', start + n, [

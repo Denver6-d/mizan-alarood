@@ -17,7 +17,8 @@ import 'package:arood_engine/arood_engine.dart';
 import 'package:arood_engine/src/meters/pattern_index.dart';
 import 'package:test/test.dart';
 
-import 'guided_diacritizer_test.dart' show qifaSadr;
+import 'guided_diacritizer_test.dart' show qifaAjuz, qifaSadr, rowsOf;
+import 'half_cases.dart';
 import 'meters_test.dart' show darbCases, sym;
 
 /// What [text] is first found to be: «الرجز مشطور line».
@@ -257,6 +258,161 @@ void main() {
       final analysis = analyzeHalf('');
       expect(analysis.fits, isFalse);
       expect(analysis.breakReport, isNull);
+    });
+  });
+
+  group('the four verdicts on one half', () {
+    final probs = rowsOf(qifaSadr);
+
+    test('sound', () {
+      expect(halfVerdictOf(qifaSadr, probs).verdict, HalfVerdict.sound);
+    });
+
+    test('an error in the marks: repaired, with the words changed', () {
+      final typed = qifaSadr.replaceFirst('نَبْكِ', 'نَبَكِ');
+      expect(analyzeHalf(typed).fits, isFalse);
+      final v = halfVerdictOf(typed, probs);
+      expect(v.verdict, HalfVerdict.marks);
+      expect(v.meter, 'الطويل');
+      final repair = MarkRepairer.find(typed, '', probs, oneHalf: true)!;
+      expect(repair.sadr, qifaSadr);
+      expect(repair.sadrWords, [1]);
+      expect(repair.ajuz, isEmpty);
+    });
+
+    test('an error in the words: near its meter, and where it leaves it', () {
+      // A sakin too many in «مِنْهْ».
+      final typed = qifaSadr.replaceFirst('مِنْ', 'مِنْهْ');
+      final rows = rowsOf(typed);
+      expect(halfVerdictOf(typed, rows).verdict, HalfVerdict.words);
+      final analysis = analyzeHalf(typed);
+      final report = analysis.breakReport!;
+      expect(report.meter.name, 'الطويل');
+      expect(report.role, HalfRole.sadr);
+      expect(report.distance, 1);
+      expect(report.ajuz, isNull);
+      expect(report.sadr.mismatch!.kind, MismatchKind.extraSakin);
+      expect(
+        analysis.writing.words[report.sadr.mismatch!.sourceWordIndex],
+        'مِنْهْ',
+      );
+    });
+
+    test('near no meter: prose', () {
+      const prose = 'ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ فِي الصَّبَاحِ';
+      expect(halfVerdictOf(prose, rowsOf(prose)).verdict, HalfVerdict.none);
+      expect(analyzeHalf(prose).breakReport!.isFar, isTrue);
+    });
+
+    test('a half is near within the limit of each half of a verse', () {
+      expect(MeterBreak.nearHalfDistance, 2);
+      // A word missing: three symbols from the sadr of الطويل, but two
+      // from a half of another meter.
+      const typed = 'قِفَا نَبْكِ مِنْ ذِكْرَى وَمَنْزِلِ';
+      final report = analyzeHalf(typed).breakReport!;
+      expect(report.distance, 2);
+      expect(report.isFar, isFalse);
+      const prose =
+          'تُعْقَدُ الِانْتِخَابَاتُ الْبَلَدِيَّةُ فِي الْخَرِيفِ الْمُقْبِلِ';
+      expect(analyzeHalf(prose).breakReport!.distance, greaterThan(2));
+      expect(analyzeHalf(prose).breakReport!.isFar, isTrue);
+    });
+  });
+
+  group('the guided search on a half typed without its marks', () {
+    test('it reads the half as a line or as either half', () {
+      final (:base, classes: _) = TashkeelClass.split(qifaAjuz);
+      final result = GuidedDiacritizer.analyze(
+        base,
+        '',
+        rowsOf(qifaAjuz),
+        oneHalf: true,
+      );
+      expect(result.best!.meter.name, 'الطويل');
+      final found = TashkeelClass.split(result.best!.sadr);
+      expect(found.base, base);
+      expect(found.classes, TashkeelClass.split(qifaAjuz).classes);
+      expect(result.best!.ajuz, isEmpty);
+      // What it found scans as a half.
+      expect(analyzeHalf(result.best!.sadr).fits, isTrue);
+    });
+
+    test('a line of a منهوك', () {
+      const line = 'صَبْرًا بَنِي عَبْدِ الدَّارْ';
+      final result = GuidedDiacritizer.analyze(
+        TashkeelClass.split(line).base,
+        '',
+        rowsOf(line),
+        oneHalf: true,
+      );
+      expect(result.best!.meter.name, 'المنسرح');
+      expect(result.best!.form.name, 'منهوك');
+    });
+
+    test('one half only', () {
+      expect(
+        () => GuidedDiacritizer.analyze('a', 'b', const [], oneHalf: true),
+        throwsArgumentError,
+      );
+      expect(
+        () => MarkRepairer.find('a', 'b', const [], oneHalf: true),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('set A, half by half (tool/half_calibration.dart)', () {
+    final set = HalfSet.load();
+
+    test('the meter of the verse comes first for nearly every half, and is '
+        'always found', () {
+      var first = 0;
+      var found = 0;
+      for (final h in set.sound) {
+        final analysis = analyzeHalf(h.text);
+        if (analysis.best?.meter.name == h.meter) first++;
+        if (analysis.candidates.any((c) => c.meter.name == h.meter)) found++;
+      }
+      expect(set.sound, hasLength(135));
+      // 133 of 135 at the calibration: the ajuz of a مجزوء الوافر that is
+      // also a الهزج, a الرجز ending مقطوع that is also مشطور السريع.
+      expect(first, greaterThanOrEqualTo(133));
+      expect(found, set.sound.length);
+    });
+
+    test('marks wrong: repaired or sound, nearly always', () {
+      // One case in three, as in verdict_test.dart.
+      final sample = [
+        for (final (n, c) in set.marks.indexed)
+          if (n % 3 == 0) c,
+      ];
+      var repairedOrSound = 0;
+      for (final c in sample) {
+        final v = halfVerdictOf(c.text, c.probs);
+        if (v.verdict == HalfVerdict.marks || v.verdict == HalfVerdict.sound) {
+          repairedOrSound++;
+        }
+      }
+      // 99.0% over all the cases at the calibration.
+      expect(repairedOrSound / sample.length, greaterThanOrEqualTo(0.97));
+    });
+
+    test('a letter wrong: near a meter or sound, mostly', () {
+      var near = 0;
+      for (final c in set.edits) {
+        if (halfVerdictOf(c.text, null).verdict != HalfVerdict.none) near++;
+      }
+      // 93.4% at the calibration.
+      expect(near / set.edits.length, greaterThanOrEqualTo(0.92));
+    });
+
+    test('short prose: near no meter, mostly', () {
+      var far = 0;
+      for (final c in set.prose) {
+        if (halfVerdictOf(c.text, c.probs).verdict == HalfVerdict.none) far++;
+      }
+      // 16 of 20: four are within two symbols of some half.
+      expect(far, greaterThanOrEqualTo(16));
     });
   });
 }
