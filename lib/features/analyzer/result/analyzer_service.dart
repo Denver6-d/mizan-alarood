@@ -22,10 +22,12 @@ import 'result_models.dart';
 /// It runs in the worker, so it has to be a top-level or a static function.
 ///
 /// [meter] is the meter to show the verse in when it scans in several.
+/// With [half], [sadr] is one half weighed on its own ([ajuz] empty).
 typedef AnalysisFunction = AnalysisView Function(
   String sadr,
   String ajuz,
   String? meter,
+  bool half,
 );
 
 /// Suggests a diacritization of a verse. Runs in the worker, like
@@ -34,6 +36,7 @@ typedef SuggestionFunction = SuggestionView Function(
   String sadr,
   String ajuz,
   Uint8List? modelBytes,
+  bool half,
 );
 
 /// Looks for a repair of the marks of a verse that does not scan. Runs in
@@ -42,6 +45,7 @@ typedef RepairFunction = RepairView Function(
   String sadr,
   String ajuz,
   Uint8List? modelBytes,
+  bool half,
 );
 
 /// Gives the bytes of the model. Runs where the app runs, not in the worker.
@@ -52,17 +56,24 @@ abstract interface class Analyzer {
   /// Gets ready to serve. Calling it again does nothing.
   void start();
 
-  /// The analysis of a verse; shown in [meter] if it scans in it.
-  Future<AnalysisView> analyze(String sadr, String ajuz, {String? meter});
+  /// The analysis of a verse; shown in [meter] if it scans in it. With
+  /// [half], [sadr] is one half weighed on its own and [ajuz] is empty.
+  Future<AnalysisView> analyze(
+    String sadr,
+    String ajuz, {
+    String? meter,
+    bool half = false,
+  });
 
-  /// A diacritization of a verse typed without (all) its marks, found by
-  /// the model and the guided search. The model is loaded the first time.
-  Future<SuggestionView> suggest(String sadr, String ajuz);
+  /// A diacritization of a verse (of one half, with [half]) typed without
+  /// (all) its marks, found by the model and the guided search. The model
+  /// is loaded the first time.
+  Future<SuggestionView> suggest(String sadr, String ajuz, {bool half = false});
 
-  /// A repair of the marks of a verse that is marked in full and does not
-  /// scan, found by the model and the engine. The model is loaded the first
-  /// time, as for [suggest].
-  Future<RepairView> repair(String sadr, String ajuz);
+  /// A repair of the marks of a verse (of one half, with [half]) that is
+  /// marked in full and does not scan, found by the model and the engine.
+  /// The model is loaded the first time, as for [suggest].
+  Future<RepairView> repair(String sadr, String ajuz, {bool half = false});
 
   /// Stops serving, for good.
   Future<void> dispose();
@@ -186,24 +197,34 @@ class AnalyzerService implements Analyzer {
     String sadr,
     String ajuz, {
     String? meter,
+    bool half = false,
   }) async =>
-      (await _send((id) => _Request(id, sadr, ajuz, meter))) as AnalysisView;
+      (await _send((id) => _Request(id, sadr, ajuz, meter, half)))
+          as AnalysisView;
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async =>
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async =>
       await _withModel(
         sadr,
         ajuz,
-        (id, model) => _SuggestRequest(id, sadr, ajuz, model),
+        (id, model) => _SuggestRequest(id, sadr, ajuz, model, half),
       ) as SuggestionView? ??
       const SuggestionView.unavailable();
 
   @override
-  Future<RepairView> repair(String sadr, String ajuz) async =>
+  Future<RepairView> repair(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async =>
       await _withModel(
         sadr,
         ajuz,
-        (id, model) => _RepairRequest(id, sadr, ajuz, model),
+        (id, model) => _RepairRequest(id, sadr, ajuz, model, half),
       ) as RepairView? ??
       const RepairView.none();
 
@@ -365,33 +386,36 @@ sealed class _Message {
   final int id;
 }
 
-/// To the worker: analyze this verse.
+/// To the worker: analyze this verse, or this half on its own.
 class _Request extends _Message {
-  const _Request(super.id, this.sadr, this.ajuz, this.meter);
+  const _Request(super.id, this.sadr, this.ajuz, this.meter, this.half);
 
   final String sadr;
   final String ajuz;
   final String? meter;
+  final bool half;
 }
 
 /// To the worker: suggest a diacritization of this verse, with the model
 /// when it is the first such request.
 class _SuggestRequest extends _Message {
-  const _SuggestRequest(super.id, this.sadr, this.ajuz, this.model);
+  const _SuggestRequest(super.id, this.sadr, this.ajuz, this.model, this.half);
 
   final String sadr;
   final String ajuz;
   final TransferableTypedData? model;
+  final bool half;
 }
 
 /// To the worker: look for a repair of the marks of this verse, with the
 /// model when it has not been given yet.
 class _RepairRequest extends _Message {
-  const _RepairRequest(super.id, this.sadr, this.ajuz, this.model);
+  const _RepairRequest(super.id, this.sadr, this.ajuz, this.model, this.half);
 
   final String sadr;
   final String ajuz;
   final TransferableTypedData? model;
+  final bool half;
 }
 
 /// From the worker: warm, and listening on [port].
@@ -424,7 +448,7 @@ void _workerMain(_Setup setup) {
   final requests = ReceivePort('analyzer requests');
   final watch = Stopwatch()..start();
   try {
-    setup.analyze(setup.warmUpSadr, setup.warmUpAjuz, null);
+    setup.analyze(setup.warmUpSadr, setup.warmUpAjuz, null, false);
   } catch (_) {
     // A warm-up that throws is no reason not to serve.
   }
@@ -434,16 +458,23 @@ void _workerMain(_Setup setup) {
     if (message is! _Message) return;
     try {
       final Object value = switch (message) {
-        _Request() => setup.analyze(message.sadr, message.ajuz, message.meter),
+        _Request() => setup.analyze(
+          message.sadr,
+          message.ajuz,
+          message.meter,
+          message.half,
+        ),
         _SuggestRequest() => setup.suggest(
           message.sadr,
           message.ajuz,
           message.model?.materialize().asUint8List(),
+          message.half,
         ),
         _RepairRequest() => setup.repair(
           message.sadr,
           message.ajuz,
           message.model?.materialize().asUint8List(),
+          message.half,
         ),
       };
       setup.replies.send(_Success(message.id, value));

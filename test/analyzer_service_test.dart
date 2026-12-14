@@ -22,7 +22,7 @@ const exit = 'exit';
 
 /// The analysis of the app, except that it fails on demand. It runs in the
 /// worker, so it is a top-level function.
-AnalysisView moody(String sadr, String ajuz, String? meter) {
+AnalysisView moody(String sadr, String ajuz, String? meter, bool half) {
   if (sadr == boom) throw StateError('the engine fell over on "$ajuz"');
   if (sadr == exit) Isolate.exit();
   return analyzeToView(sadr, ajuz);
@@ -41,18 +41,25 @@ class HeldAnalyzer implements Analyzer {
     String sadr,
     String ajuz, {
     String? meter,
+    bool half = false,
   }) async {
     await release.future;
     return analyzeToView(sadr, ajuz);
   }
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async =>
-      const SuggestionView.unavailable();
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async => const SuggestionView.unavailable();
 
   @override
-  Future<RepairView> repair(String sadr, String ajuz) async =>
-      const RepairView.none();
+  Future<RepairView> repair(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async => const RepairView.none();
 
   @override
   Future<void> dispose() async {}
@@ -64,15 +71,22 @@ class FailingAnalyzer implements Analyzer {
   void start() {}
 
   @override
-  Future<AnalysisView> analyze(String sadr, String ajuz, {String? meter}) =>
-      Future.error(const AnalyzerException('the engine fell over'));
+  Future<AnalysisView> analyze(
+    String sadr,
+    String ajuz, {
+    String? meter,
+    bool half = false,
+  }) => Future.error(const AnalyzerException('the engine fell over'));
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) =>
-      Future.error(const AnalyzerException('the model fell over'));
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) => Future.error(const AnalyzerException('the model fell over'));
 
   @override
-  Future<RepairView> repair(String sadr, String ajuz) =>
+  Future<RepairView> repair(String sadr, String ajuz, {bool half = false}) =>
       Future.error(const AnalyzerException('the model fell over'));
 
   @override

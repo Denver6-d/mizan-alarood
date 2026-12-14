@@ -149,11 +149,17 @@ class VerseCard extends StatelessWidget {
   }
 }
 
-/// Whether the verse is sound or broken, on one line.
+/// Whether the verse (or the half weighed on its own) is sound or broken,
+/// on one line.
 class StatusLine extends StatelessWidget {
-  const StatusLine({super.key, required this.sound});
+  const StatusLine({super.key, required this.sound, this.half = false});
 
   final bool sound;
+
+  /// One half on its own: «شطر سليم الوزن», «في الشطر كسر».
+  final bool half;
+
+  static const Key text = Key('status-line');
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +177,13 @@ class StatusLine extends StatelessWidget {
         const SizedBox(width: AppSpacing.x8),
         Flexible(
           child: Text(
-            sound ? Strings.soundVerse : Strings.brokenVerse,
+            switch ((sound, half)) {
+              (true, false) => Strings.soundVerse,
+              (false, false) => Strings.brokenVerse,
+              (true, true) => Strings.soundHalf,
+              (false, true) => Strings.brokenHalf,
+            },
+            key: text,
             style: context.typography.label.colored(color),
           ),
         ),

@@ -55,21 +55,30 @@ class InPlaceAnalyzer implements Analyzer {
     String sadr,
     String ajuz, {
     String? meter,
-  }) async => analyzeToView(sadr, ajuz, meter);
+    bool half = false,
+  }) async => analyzeToView(sadr, ajuz, meter, half);
 
   @override
-  Future<SuggestionView> suggest(String sadr, String ajuz) async {
-    suggested.add(VerseText(sadr, ajuz));
+  Future<SuggestionView> suggest(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
+    suggested.add(VerseText(sadr, ajuz, isHalf: half));
     final diacritizer = this.diacritizer;
     if (diacritizer == null) return const SuggestionView.unavailable();
-    return suggestTashkeel(diacritizer, sadr, ajuz);
+    return suggestTashkeel(diacritizer, sadr, ajuz, half: half);
   }
 
   @override
-  Future<RepairView> repair(String sadr, String ajuz) async {
+  Future<RepairView> repair(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
     final diacritizer = this.diacritizer;
     if (diacritizer == null) return const RepairView.none();
-    return repairMarks(diacritizer, sadr, ajuz);
+    return repairMarks(diacritizer, sadr, ajuz, half: half);
   }
 
   @override
@@ -550,3 +559,27 @@ void installCommentary(
   }
   db.close();
 }
+
+// ------------------------------------------------------------ one half ---
+
+/// A half of «قفا نبك» on its own: it can be either half of الطويل.
+const halfEither = qifaSadr;
+
+/// The ajuz of «بانت سعاد», on its own: only a second half of البسيط.
+const halfAjuzOnly = 'بَانَتْ سُعَادُ فَقَلْبِي الْيَوْمَ مَتْبُولُ';
+
+/// The sadr of the شاهد of the first عروض of المنسرح: only a first half.
+const halfSadrOnly = 'إِنَّ ابْنَ زَيْدٍ لَا زَالَ مُسْتَعْمِلًا';
+
+/// A line of أبي النجم: مشطور الرجز.
+const halfLine = 'الْحَمْدُ لِلَّهِ الْوَهُوبِ الْمُجْزِلِ';
+
+/// Short prose, as a half: near no meter.
+const halfProse = 'ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ فِي الصَّبَاحِ';
+
+/// A diacritizer that knows the marks of the halves of these tests.
+KnownMarks halfMarks() => KnownMarks(const [
+  VerseText.half(qifaSadr),
+  VerseText.half(halfProse),
+  VerseText.half(brokenSadr),
+]);

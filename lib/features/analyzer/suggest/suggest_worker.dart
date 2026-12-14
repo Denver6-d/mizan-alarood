@@ -15,11 +15,14 @@ ShakkalaModel? _model;
 ///
 /// The model is opened from [modelBytes] the first time and kept for the
 /// life of the isolate; the bytes are needed only then.
+///
+/// With [half], [sadr] is one half on its own and [ajuz] is empty.
 SuggestionView suggestWithModel(
   String sadr,
   String ajuz,
-  Uint8List? modelBytes,
-) {
+  Uint8List? modelBytes, [
+  bool half = false,
+]) {
   final line = suggestionLine(sadr, ajuz);
   if (line.length > Shakkala.maxLength) {
     return const SuggestionView.unavailable();
@@ -27,16 +30,21 @@ SuggestionView suggestWithModel(
   final model = _model ??= ShakkalaModel.fromBytes(
     modelBytes ?? (throw StateError('The model was not given to the worker.')),
   );
-  return suggestTashkeel(model, sadr, ajuz);
+  return suggestTashkeel(model, sadr, ajuz, half: half);
 }
 
 /// Looks for a repair of the marks of [sadr] / [ajuz] with the Shakkala
 /// model, opened as for [suggestWithModel].
-RepairView repairWithModel(String sadr, String ajuz, Uint8List? modelBytes) {
+RepairView repairWithModel(
+  String sadr,
+  String ajuz,
+  Uint8List? modelBytes, [
+  bool half = false,
+]) {
   final line = suggestionLine(sadr, ajuz);
   if (line.length > Shakkala.maxLength) return const RepairView.none();
   final model = _model ??= ShakkalaModel.fromBytes(
     modelBytes ?? (throw StateError('The model was not given to the worker.')),
   );
-  return repairMarks(model, sadr, ajuz);
+  return repairMarks(model, sadr, ajuz, half: half);
 }

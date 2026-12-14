@@ -32,9 +32,13 @@ class HeldRepairs extends InPlaceAnalyzer {
   final Completer<void> release = Completer<void>();
 
   @override
-  Future<RepairView> repair(String sadr, String ajuz) async {
+  Future<RepairView> repair(
+    String sadr,
+    String ajuz, {
+    bool half = false,
+  }) async {
     await release.future;
-    return super.repair(sadr, ajuz);
+    return super.repair(sadr, ajuz, half: half);
   }
 }
 

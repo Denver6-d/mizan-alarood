@@ -47,7 +47,7 @@ class ResultScreen extends ConsumerWidget {
         .read(verseDraftProvider.notifier)
         .show(
           VerseDraft.atWord(
-            VerseText(view.sadr, view.ajuz),
+            VerseText(view.sadr, view.ajuz, isHalf: view.isHalf),
             half: first?.half ?? 0,
             word: first?.word,
           ),
@@ -66,7 +66,7 @@ class ResultScreen extends ConsumerWidget {
         .read(verseDraftProvider.notifier)
         .show(
           VerseDraft(
-            verse: VerseText(reading.sadr, reading.ajuz),
+            verse: VerseText(reading.sadr, reading.ajuz, isHalf: verse.isHalf),
             half: 0,
             cursor: reading.sadr.length,
             focus: false,
@@ -75,7 +75,12 @@ class ResultScreen extends ConsumerWidget {
     // In the meter of the reading adopted, even where the text scans in
     // another the engine would rank first.
     context.pushReplacement(
-      AppRoutes.result(reading.sadr, reading.ajuz, meter: reading.meter),
+      AppRoutes.result(
+        reading.sadr,
+        reading.ajuz,
+        meter: reading.meter,
+        half: verse.isHalf,
+      ),
     );
   }
 
@@ -86,14 +91,19 @@ class ResultScreen extends ConsumerWidget {
         .read(verseDraftProvider.notifier)
         .show(
           VerseDraft(
-            verse: VerseText(repair.sadr, repair.ajuz),
+            verse: VerseText(repair.sadr, repair.ajuz, isHalf: verse.isHalf),
             half: 0,
             cursor: repair.sadr.length,
             focus: false,
           ),
         );
     context.pushReplacement(
-      AppRoutes.result(repair.sadr, repair.ajuz, meter: repair.meter),
+      AppRoutes.result(
+        repair.sadr,
+        repair.ajuz,
+        meter: repair.meter,
+        half: verse.isHalf,
+      ),
     );
   }
 
@@ -112,6 +122,8 @@ class ResultScreen extends ConsumerWidget {
               ajuz: view.ajuz,
               headline: view.headline,
               fits: view.fits,
+              meter: view.fit?.meter,
+              isHalf: view.isHalf,
             ),
           );
     });
@@ -119,12 +131,20 @@ class ResultScreen extends ConsumerWidget {
     final view = result.value;
     // A verse typed without its marks: a diacritization is suggested.
     final suggestion = view?.state == ResultState.undiacritized
-        ? ref.watch(suggestionProvider(VerseText(view!.sadr, view.ajuz)))
+        ? ref.watch(
+            suggestionProvider(
+              VerseText(view!.sadr, view.ajuz, isHalf: view.isHalf),
+            ),
+          )
         : null;
     final suggests = suggestion?.value?.found ?? false;
     // A verse marked in full that does not scan: is it its marks?
     final repair = view?.state == ResultState.broken
-        ? ref.watch(repairProvider(VerseText(view!.sadr, view.ajuz)))
+        ? ref.watch(
+            repairProvider(
+              VerseText(view!.sadr, view.ajuz, isHalf: view.isHalf),
+            ),
+          )
         : null;
     return Scaffold(
       appBar: AppTopBar(
@@ -266,23 +286,27 @@ class _ResultViewState extends State<ResultView> {
               : view.halves[selected.half].feet[selected.foot].wordIndexes,
         ),
         const SizedBox(height: AppSpacing.x16),
-        StatusLine(sound: fit != null),
+        StatusLine(sound: fit != null, half: view.isHalf),
         const SizedBox(height: AppSpacing.x4),
         if (fit != null)
           MeterHeading(
-            title: '${Strings.meterPrefix} ${fit.meter}',
+            title: fit.title,
             lines: [
               fit.summary,
               if (fit.alternatives.isNotEmpty)
                 '${Strings.alsoPossible}: '
                     '${fit.alternatives.join(Strings.changeSeparator)}',
+              if (fit.halfOf.isNotEmpty)
+                '${Strings.alsoHalfOf}: '
+                    '${fit.halfOf.join(Strings.changeSeparator)}',
             ],
           ),
         if (breakInfo != null) ...[
           MeterHeading(
             title: '${Strings.nearestMeter} ${breakInfo.meter}',
             lines: [
-              breakInfo.summary,
+              // One half: the status has said where the break is.
+              if (!view.isHalf) breakInfo.summary,
               // What is wrong and where, in plain words.
               if (breakInfo.mismatches.isNotEmpty)
                 breakInfo.mismatches.first.plain,

@@ -14,9 +14,20 @@ import 'result_models.dart';
 ///
 /// With [meter], the verse is shown in that meter if it scans in it, though
 /// the engine may rank another first: the meter of a reading the user
-/// adopted.
-AnalysisView analyzeToView(String sadr, String ajuz, [String? meter]) =>
-    ResultMapper.map(sadr, ajuz, engine.analyzeVerse(sadr, ajuz), meter: meter);
+/// adopted. With [half], [sadr] is one half weighed on its own.
+AnalysisView analyzeToView(
+  String sadr,
+  String ajuz, [
+  String? meter,
+  bool half = false,
+]) => half
+    ? ResultMapper.mapHalf(sadr, engine.analyzeHalf(sadr), meter: meter)
+    : ResultMapper.map(
+        sadr,
+        ajuz,
+        engine.analyzeVerse(sadr, ajuz),
+        meter: meter,
+      );
 
 abstract final class ResultMapper {
   /// A verse to warm the engine with: analyzing it builds the tables every
@@ -122,6 +133,110 @@ abstract final class ResultMapper {
         for (final note in analysis.qafiya?.ambiguities ?? const [])
           qafiyaNote(note.kind, note.word),
       ],
+    );
+  }
+
+  /// One half weighed on its own: the line of a مشطور or a منهوك, or a
+  /// half of a meter of two. One row of scansion, titled الشطر; a قافية
+  /// only for a line, every line of which rhymes.
+  static AnalysisView mapHalf(
+    String text,
+    engine.HalfAnalysis analysis, {
+    String? meter,
+  }) {
+    final preferred = meter == null
+        ? null
+        : analysis.candidates.where((c) => c.meter.name == meter).firstOrNull;
+    final best = preferred ?? analysis.best;
+    final report = analysis.breakReport;
+    final missing = engine.missingTashkeelWords(text);
+
+    final HalfView half;
+    BreakView? breakInfo;
+    if (best != null) {
+      half = _fittingHalf(
+        Strings.half,
+        analysis.writingOf(best),
+        best.reading,
+        best.feet,
+        missing,
+      );
+    } else if (report != null) {
+      final writing = report.role == engine.HalfRole.sadr
+          ? analysis.writing
+          : analysis.rhymeWriting;
+      half = _brokenHalf(Strings.half, writing, report.sadr, missing);
+      final mismatch = _mismatch(0, half, writing, report.sadr);
+      breakInfo = BreakView(
+        meter: report.meter.name,
+        form: report.form.name,
+        halfCount: 1,
+        mismatches: [?mismatch],
+        isFar: report.isFar,
+      );
+    } else {
+      half = _plainHalf(Strings.half, analysis.writing, missing);
+    }
+
+    final writing = best == null ? analysis.writing : analysis.writingOf(best);
+    return AnalysisView(
+      sadr: text,
+      ajuz: '',
+      isHalf: true,
+      fit: best == null ? null : _halfFit(best, analysis),
+      breakInfo: breakInfo,
+      halves: [half],
+      // Only a line has a قافية of its own.
+      qafiya: best != null && best.isLine ? _qafiya(analysis.qafiya) : null,
+      notes: [
+        if (best != null && best.readingIndex != 0) _otherReading(Strings.half),
+        for (final note in writing.ambiguities)
+          writingNote(note.rule, note.word),
+        if (best != null && best.isLine)
+          for (final note in analysis.qafiya?.ambiguities ?? const [])
+            qafiyaNote(note.kind, note.word),
+      ],
+    );
+  }
+
+  static FitView _halfFit(
+    engine.HalfCandidate best,
+    engine.HalfAnalysis analysis,
+  ) {
+    String title(engine.HalfCandidate c) => '${c.meter.name} ${c.form.name}';
+    final others = <String>[];
+    final halfOf = <String>[];
+    for (final candidate in analysis.candidates) {
+      if (identical(candidate, best)) continue;
+      final name = title(candidate);
+      if (name == title(best)) continue;
+      // A line: the meters of two halves it can be a half of, apart.
+      final list = best.isLine && !candidate.isLine ? halfOf : others;
+      if (!list.contains(name)) list.add(name);
+    }
+    final FitRole role;
+    if (best.isLine) {
+      role = FitRole.line;
+    } else {
+      final roles = analysis.rolesIn(best.meter);
+      role = roles.length > 1
+          ? FitRole.either
+          : (roles.single == engine.HalfRole.sadr
+                ? FitRole.sadr
+                : FitRole.ajuz);
+    }
+    final last = best.feet.last;
+    return FitView(
+      meter: best.meter.name,
+      form: best.form.name,
+      arud: _lastFoot(last),
+      arudState: null,
+      darb: _lastFoot(last),
+      darbState: footState(last.variant.changes, feminine: false),
+      isMusarra: false,
+      alternatives: others,
+      role: role,
+      halfOf: halfOf,
     );
   }
 

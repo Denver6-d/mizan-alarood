@@ -91,7 +91,9 @@ String suggestionLine(String sadr, String ajuz) {
 }
 
 /// Suggests a diacritization of the verse [sadr] / [ajuz] ([ajuz] empty for
-/// a single line) with [diacritizer].
+/// a single line) with [diacritizer]. With [half], [sadr] is one half on
+/// its own: its readings may scan as any half, or as the line of a مشطور
+/// or a منهوك.
 ///
 /// The marks the user typed are kept: on every letter that has some, the
 /// diacritizer's row is replaced by certainty for the user's class. A verse
@@ -99,8 +101,9 @@ String suggestionLine(String sadr, String ajuz) {
 SuggestionView suggestTashkeel(
   Diacritizer diacritizer,
   String sadr,
-  String ajuz,
-) {
+  String ajuz, {
+  bool half = false,
+}) {
   final s = TashkeelClass.split(sadr);
   final a = TashkeelClass.split(ajuz);
   final line = suggestionLine(sadr, ajuz);
@@ -115,7 +118,7 @@ SuggestionView suggestTashkeel(
   for (var i = 0; i < rows.length; i++) {
     if (user[i] != TashkeelClass.none) rows[i] = _certain(user[i]);
   }
-  final result = GuidedDiacritizer.analyze(s.base, a.base, rows);
+  final result = GuidedDiacritizer.analyze(s.base, a.base, rows, oneHalf: half);
   final state = switch (result.confidence) {
     GuidedConfidence.certain => SuggestionState.certain,
     GuidedConfidence.likely => SuggestionState.likely,

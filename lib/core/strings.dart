@@ -14,6 +14,13 @@ abstract final class Strings {
   static const String analyze = 'زِنِ البيت';
   static const String sadrMissing = 'اكتب الصدر ليكتمل البيت';
   static const String ajuzMissing = 'اكتب العجز ليكتمل البيت';
+  static const String verseMode = 'بيت كامل';
+  static const String halfMode = 'شطر واحد';
+  static const String half = 'الشطر';
+  static const String halfHint =
+      'لتجربة شطر أثناء النظم، أو لأبيات المشطور والمنهوك.';
+  static const String analyzeHalf = 'زِنِ الشطر';
+  static const String halfMissing = 'اكتب الشطر ليُوزن';
   static const String trySample = 'جرّب بيتاً مشهوراً';
   static const String tashkeelToolbar = 'شريط التشكيل';
 
@@ -25,7 +32,15 @@ abstract final class Strings {
   static const String share = 'مشاركة النتيجة';
   static const String soundVerse = 'بيت سليم الوزن';
   static const String brokenVerse = 'في البيت كسر';
+  static const String soundHalf = 'شطر سليم الوزن';
+  static const String brokenHalf = 'في الشطر كسر';
   static const String meterPrefix = 'البحر';
+  static const String halfOfMeter = 'شطر من البحر';
+  static const String sadrOfMeter = 'صدر من البحر';
+  static const String ajuzOfMeter = 'عجز من البحر';
+  static const String lastFoot = 'آخره';
+  static const String alsoHalfOf = 'ويصلح شطراً من';
+  static const String halfHeadline = 'شطر';
   static const String nearestMeter = 'قريب من البحر';
 
   // الأحكام الأربعة
@@ -39,6 +54,7 @@ abstract final class Strings {
   static const String adoptRepair = 'اعتمد التصحيح';
   static const String undoRepair = 'تراجع';
   static const String unmetered = 'البيت غير موزون';
+  static const String unmeteredHalf = 'الشطر غير موزون';
   static const String unmeteredBody = 'لا يقترب من أي بحر من البحور الستة عشر.';
   static const String learnMeters = 'تعرّف على البحور';
   static const String arud = 'العروض';

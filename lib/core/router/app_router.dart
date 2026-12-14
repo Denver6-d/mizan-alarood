@@ -117,6 +117,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               query[AppRoutes.sadrParameter] ?? '',
               query[AppRoutes.ajuzParameter] ?? '',
               meter: query[AppRoutes.preferredMeterParameter],
+              isHalf: query[AppRoutes.modeParameter] == AppRoutes.halfMode,
             ),
           );
         },
