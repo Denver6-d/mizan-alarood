@@ -72,6 +72,54 @@ void main() {
     }
     stdout.writeln();
   }
+  // A letter changed: when the meter named is not the verse's, whether
+  // another meter is strictly nearer, or the verse's meter ties with the
+  // one named (and is among the meters the card lists with it).
+  final split = <String, int>{};
+  void count(String key) => split[key] = (split[key] ?? 0) + 1;
+  var wordErrors = 0;
+  var withTies = 0;
+  var listed = 0;
+  var mostListed = 0;
+  for (final c in set.edits) {
+    final analysis = analyzeHalf(c.text);
+    final report = analysis.breakReport;
+    if (report == null) {
+      if (analysis.best!.meter.name == c.meter) continue;
+      final tie = analysis.candidates.any((x) => x.meter.name == c.meter);
+      count('sound in another meter, ${tie ? 'its own too' : 'not its own'}');
+      continue;
+    }
+    if (!report.isFar) {
+      wordErrors++;
+      listed += report.tied.length;
+      if (report.tied.isNotEmpty) withTies++;
+      if (report.tied.length > mostListed) mostListed = report.tied.length;
+    }
+    if (report.meter.name == c.meter) continue;
+    final verdict = report.isFar ? 'near no meter' : 'word error';
+    final tie = report.tied.any((m) => m.name == c.meter);
+    count(
+      '$verdict, ${tie ? '(b) tied, listed' : '(a) another strictly nearer'}',
+    );
+  }
+  final wrong = split.values.fold(0, (a, b) => a + b);
+  stdout.writeln(
+    '== a letter changed, not in the meter of the verse: $wrong of '
+    '${set.edits.length} ==',
+  );
+  for (final key in split.keys.toList()..sort()) {
+    stdout.writeln('$key: ${split[key]} (${_pct(split[key]!, wrong)})');
+  }
+  stdout
+    ..writeln(
+      'word errors with tied meters listed: $withTies of $wordErrors '
+      '(${_pct(withTies, wordErrors)}); meters listed: '
+      '${(listed / wordErrors).toStringAsFixed(2)} on average, '
+      '$mostListed at most',
+    )
+    ..writeln();
+
   // The halves typed without their marks: the guided search, given the
   // diacritizer's probabilities.
   var right = 0;

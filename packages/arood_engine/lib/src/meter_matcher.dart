@@ -361,6 +361,7 @@ class MeterBreak {
     required this.ajuz,
     this.isFar = false,
     this.role,
+    this.tied = const [],
   });
 
   /// The meter the verse is nearest to.
@@ -396,6 +397,11 @@ class MeterBreak {
   /// For a half typed on its own (see [locateHalfBreak]): what it was set
   /// against, a line, a first half or a second half. Null for a verse.
   final HalfRole? role;
+
+  /// For a half typed on its own: the other meters with a pattern as near
+  /// as [meter]'s, nearest-ranked first. A lone half is short, and a slip
+  /// in it often brings it as near to several meters. Empty for a verse.
+  final List<Meter> tied;
 }
 
 /// Finds the form nearest to a verse that fits none.
@@ -491,19 +497,20 @@ MeterBreak? locateHalfBreak({
   final first = _Probe(asSadr);
   final second = _Probe(asAjuz);
 
-  ({FormPatterns form, _Fit fit, HalfRole role, _Probe probe})? best;
+  // The nearest pattern of each meter.
+  final nearest =
+      <Meter, ({FormPatterns form, _Fit fit, HalfRole role, _Probe probe})>{};
   void consider(FormPatterns form, _Fit? fit, HalfRole role, _Probe probe) {
     if (fit == null) return;
-    final b = best;
+    final b = nearest[form.meter];
     if (b != null) {
       var order = fit.distance.compareTo(b.fit.distance);
       if (order == 0) order = fit.pattern.cost.compareTo(b.fit.pattern.cost);
-      if (order == 0) order = form.meter.rank.compareTo(b.form.meter.rank);
       if (order == 0) order = form.formIndex.compareTo(b.form.formIndex);
       if (order == 0) order = role.index.compareTo(b.role.index);
       if (order >= 0) return;
     }
-    best = (form: form, fit: fit, role: role, probe: probe);
+    nearest[form.meter] = (form: form, fit: fit, role: role, probe: probe);
   }
 
   for (final form in PatternIndex.instance.forms) {
@@ -530,8 +537,16 @@ MeterBreak? locateHalfBreak({
     );
   }
 
-  final chosen = best;
-  if (chosen == null) return null;
+  if (nearest.isEmpty) return null;
+  // By distance, then ranking cost, then the rank of the meter.
+  final ranked = nearest.values.toList()
+    ..sort((a, b) {
+      var order = a.fit.distance.compareTo(b.fit.distance);
+      if (order == 0) order = a.fit.pattern.cost.compareTo(b.fit.pattern.cost);
+      if (order == 0) order = a.form.meter.rank.compareTo(b.form.meter.rank);
+      return order;
+    });
+  final chosen = ranked.first;
   return MeterBreak(
     meter: chosen.form.meter,
     form: chosen.form.form,
@@ -541,6 +556,10 @@ MeterBreak? locateHalfBreak({
     sadr: chosen.probe.report(chosen.fit),
     ajuz: null,
     role: chosen.role,
+    tied: [
+      for (final other in ranked.skip(1))
+        if (other.fit.distance == chosen.fit.distance) other.form.meter,
+    ],
   );
 }
 

@@ -298,6 +298,26 @@ void main() {
       );
     });
 
+    test('an error in the words: the meters as near as the one named', () {
+      // A letter dropped from «تُزَوِّدِ» (طرفة): one symbol from a half of
+      // الرجز, and as near to halves of الطويل and الكامل.
+      const typed = 'وَيَأْتِيكَ بِالْأَخْبَارِ مَنْ لَمْ تُوِّدِ';
+      final report = analyzeHalf(typed).breakReport!;
+      expect(report.distance, 1);
+      expect(report.isFar, isFalse);
+      expect(report.meter.name, 'الرجز');
+      expect([for (final m in report.tied) m.name], ['الطويل', 'الكامل']);
+      // One meter nearest: none tied with it.
+      final one = analyzeHalf(qifaSadr.replaceFirst('مِنْ', 'مِنْهْ'));
+      expect(one.breakReport!.tied, isEmpty);
+      // A verse lists none.
+      final verse = analyzeVerse(
+        qifaSadr.replaceFirst('مِنْ', 'مِنْهْ'),
+        qifaAjuz,
+      );
+      expect(verse.breakReport!.tied, isEmpty);
+    });
+
     test('near no meter: prose', () {
       const prose = 'ذَهَبَ الْوَلَدُ إِلَى الْمَدْرَسَةِ فِي الصَّبَاحِ';
       expect(halfVerdictOf(prose, rowsOf(prose)).verdict, HalfVerdict.none);
