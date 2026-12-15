@@ -37,6 +37,7 @@ class PoemScreen extends ConsumerStatefulWidget {
   static Key verseKey(int id) => ValueKey('verse-$id');
   static const Key sourceCard = Key('poem-source');
   static const Key subtitle = Key('poem-subtitle');
+  static const Key hint = Key('poem-hint');
 
   @override
   ConsumerState<PoemScreen> createState() => _PoemScreenState();
@@ -116,6 +117,19 @@ class _PoemScreenState extends ConsumerState<PoemScreen> {
     _scrollToVerse();
     final rawi = poem.rawiName;
     final source = poem.source;
+    // The hint names the commentary only where the sheet of a verse offers
+    // one (see VerseSheet): the diwan has a commentary to download, or the
+    // one on the device explains a verse of this poem.
+    final commentaryPack = diwan.commentary?.pack;
+    final bool offersCommentary;
+    if (commentaryPack == null) {
+      offersCommentary = false;
+    } else if (ref.watch(packsOnDeviceProvider).contains(commentaryPack)) {
+      final explained = ref.watch(commentedVersesProvider(commentaryPack));
+      offersCommentary = poem.verses.any((v) => explained.contains(v.id));
+    } else {
+      offersCommentary = true;
+    }
     return Scaffold(
       appBar: AppTopBar(
         title: poem.title.isNotEmpty ? poem.title : poem.opening,
@@ -175,7 +189,10 @@ class _PoemScreenState extends ConsumerState<PoemScreen> {
                 ],
                 const SizedBox(height: AppSpacing.x8),
                 Text(
-                  Strings.verseHint,
+                  offersCommentary
+                      ? Strings.verseHintWithCommentary
+                      : Strings.verseHint,
+                  key: PoemScreen.hint,
                   textAlign: TextAlign.center,
                   style: typography.caption.colored(palette.text2),
                 ),

@@ -28,6 +28,8 @@ class PoemVerse {
 
   /// The verse's id in its pack: what a commentary is keyed to.
   final int id;
+
+  /// The halves as the reader shows them (see [joinDetachedWaw]).
   final String sadr;
   final String ajuz;
 }
@@ -124,6 +126,17 @@ const Map<String, String> rawiNames = {
   'ي': 'يائية',
 };
 
+/// A «و» that stands alone before a word, with or without marks of its
+/// own, and the space after it.
+final RegExp _detachedWaw = RegExp(r'(^|\s)(و[ً-ٰٟ]*)\s+(?=[ء-ي])');
+
+/// [text] as the reader shows it: a «و» that some sources set apart from
+/// the word it joins («و قلوبهن») is written with it («وقلوبهن»), as it is
+/// read and scanned. Nothing else is changed. The packs keep the text of
+/// their sources, and the search reads the packs.
+String joinDetachedWaw(String text) =>
+    text.replaceAllMapped(_detachedWaw, (match) => '${match[1]}${match[2]}');
+
 T _withPack<T>(String path, T Function(Database db) read) {
   final db = sqlite3.open(path, mode: OpenMode.readOnly);
   try {
@@ -145,7 +158,7 @@ List<PoemSummary> readPoems(String path) => _withPack(
       PoemSummary(
         id: r['id'] as int,
         title: r['title'] as String,
-        firstSadr: (r['first'] as String?) ?? '',
+        firstSadr: joinDetachedWaw((r['first'] as String?) ?? ''),
         verses: r['verse_count'] as int,
       ),
   ],
@@ -173,8 +186,8 @@ PoemText readPoem(String path, int id) => _withPack(path, (db) {
       ))
         PoemVerse(
           id: r['id'] as int,
-          sadr: r['sadr'] as String,
-          ajuz: r['ajuz'] as String,
+          sadr: joinDetachedWaw(r['sadr'] as String),
+          ajuz: joinDetachedWaw(r['ajuz'] as String),
         ),
     ],
   );
