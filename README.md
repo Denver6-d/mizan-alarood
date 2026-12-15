@@ -7,6 +7,12 @@ to read, search and weigh. The interface is Arabic and right-to-left, in a
 light and a dark theme; there is no account, no advertising and no
 analytics, and the analysis runs entirely on the phone.
 
+## Download
+
+The signed APK, for 64-bit Android 7.0 and later, is on the
+[Releases page](https://github.com/Denver6-d/mizan-alarood/releases/latest),
+with its SHA-256 listed there.
+
 Built with Flutter. The prosody is a separate pure Dart package with no
 Flutter dependency.
 
