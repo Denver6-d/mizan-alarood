@@ -162,8 +162,8 @@ void main() {
               '${analysis.breakReport?.form.name}',
         );
         final best = analysis.best!;
-        expect(formOf(best), '${verse.meter} ${verse.form}'); // VERIFY
-        expect(best.isMusarra, verse.isMusarra); // VERIFY
+        expect(formOf(best), '${verse.meter} ${verse.form}');
+        expect(best.isMusarra, verse.isMusarra);
         expect(analysis.breakReport, isNull);
       });
     }
@@ -182,7 +182,7 @@ void main() {
       test('${verse.meter} (${verse.poet}): ${verse.sadr}', () {
         final analysis = analyzeVerse(verse.sadr, verse.ajuz);
         expect(analysis.fits, isTrue);
-        expect(analysis.best!.meter.name, verse.meter); // VERIFY
+        expect(analysis.best!.meter.name, verse.meter);
 
         // The feet found are the feet the verse was scanned on by hand.
         final best = analysis.best!;
