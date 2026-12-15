@@ -842,6 +842,42 @@ void main() {
       expect(count(tester), '${Strings.noResults} ${Strings.inDiwansOnDevice}');
     });
 
+    testWidgets('a «و» the source sets apart: found by the word joined or '
+        'apart, shown joined, and marked on the letters asked for', (
+      tester,
+    ) async {
+      await _start(tester, location: AppRoutes.librarySearch);
+      final first = find.byKey(LibrarySearchScreen.result(0));
+      Finder marked(String word) =>
+          find.descendant(of: first, matching: find.text(word));
+      // The pack of أبو فراس holds «و تهتز في المشي لا من طرب».
+      for (final text in ['وتهتز المشي', 'و تهتز المشي']) {
+        await search(tester, text);
+        expect(count(tester), startsWith(resultCount.count(1)), reason: text);
+        expect(marked('وتهتز'), findsOneWidget, reason: text);
+        expect(marked('المشي'), findsOneWidget, reason: text);
+        final texts = _texts(tester, first);
+        expect(texts.any((t) => t.contains('لا من طرب')), isTrue);
+        expect(texts.any((t) => t.contains('و تهتز')), isFalse);
+      }
+      // The word alone finds it too, as it did; its «و» is written with it
+      // and left out of the mark.
+      await search(tester, 'تهتز المشي');
+      expect(count(tester), startsWith(resultCount.count(1)));
+      expect(marked('تهتز'), findsOneWidget);
+      expect(marked('وتهتز'), findsNothing);
+      final texts = _texts(tester, first);
+      expect(
+        texts.any((t) => t.startsWith('و') && !t.startsWith('و ')),
+        isTrue,
+      );
+      expect(texts.any((t) => t.contains('و تهتز')), isFalse);
+      // With its particles, the «و» is one of them: marked whole.
+      await tester.tap(find.text(Strings.withAffixes));
+      await tester.pumpAndSettle();
+      expect(marked('وتهتز'), findsOneWidget);
+    });
+
     test('the count agrees with its number', () {
       expect(resultCount.count(1), 'نتيجة واحدة');
       expect(resultCount.count(2), 'نتيجتان');

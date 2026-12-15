@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/arabic_text.dart';
 import '../../../core/strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../data/arabic_search.dart';
 import '../data/catalog.dart';
 import '../library_providers.dart';
 
@@ -469,7 +470,7 @@ class VerseHalves extends StatelessWidget {
     required this.ajuz,
     required this.style,
     this.sideBySide = false,
-    this.highlight,
+    this.marked,
   });
 
   final String sadr;
@@ -477,15 +478,17 @@ class VerseHalves extends StatelessWidget {
   final TextStyle style;
   final bool sideBySide;
 
-  /// Which words to mark: those it says yes to.
-  final bool Function(String word)? highlight;
+  /// What to mark in each half, where something is marked: the half cut
+  /// into its marked stretches and the rest (see [SearchQuery.runs]). The
+  /// text shown is that of the runs.
+  final List<MarkedRun> Function(String half)? marked;
 
   /// The gap between the halves side by side.
   static const double gap = AppSpacing.x24;
 
   @override
   Widget build(BuildContext context) {
-    Widget half(String text, TextAlign align) => highlight == null
+    Widget half(String text, TextAlign align) => marked == null
         ? Text(text, textAlign: align, style: style)
         : Text.rich(
             TextSpan(children: _spans(context, text)),
@@ -512,11 +515,9 @@ class VerseHalves extends StatelessWidget {
 
   List<InlineSpan> _spans(BuildContext context, String text) {
     final palette = context.palette;
-    final words = text.split(' ');
     return [
-      for (final (n, word) in words.indexed) ...[
-        if (n > 0) const TextSpan(text: ' '),
-        if (highlight!(word))
+      for (final run in marked!(text))
+        if (run.found)
           WidgetSpan(
             alignment: PlaceholderAlignment.baseline,
             baseline: TextBaseline.alphabetic,
@@ -526,12 +527,11 @@ class VerseHalves extends StatelessWidget {
                 color: palette.primaryTint,
                 borderRadius: BorderRadius.circular(AppRadii.mark),
               ),
-              child: Text(word, style: style.colored(palette.primary)),
+              child: Text(run.text, style: style.colored(palette.primary)),
             ),
           )
         else
-          TextSpan(text: word),
-      ],
+          TextSpan(text: run.text),
     ];
   }
 }
