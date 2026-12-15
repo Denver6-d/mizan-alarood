@@ -90,7 +90,20 @@ void main() {
     // it.
     expect(view.breakInfo!.meter, 'الطويل');
     expect(view.breakInfo!.tied, ['الكامل', 'الرجز']);
+    expect(view.breakInfo!.tiedLine, '${Strings.mayAlsoBe}: الكامل، الرجز');
     expect(view.breakInfo!.mismatches.single.word, 'تُوِّدِ');
+    // Three named at most.
+    final many = analyzeToView(manyTiedHalf, '', null, true).breakInfo!;
+    expect(many.meter, 'الطويل');
+    expect(many.tied, hasLength(8));
+    expect(
+      many.tiedLine,
+      '${Strings.mayAlsoBe}: الكامل، البسيط، الخفيف ${Strings.andOthers}',
+    );
+    expect(
+      analyzeToView(brokenSadr, '', null, true).breakInfo!.tiedLine,
+      isNull,
+    );
     // A verse lists none.
     final verse = analyzeToView(wordErrorSadr, qifaAjuz);
     expect(verse.breakInfo!.tied, isEmpty);

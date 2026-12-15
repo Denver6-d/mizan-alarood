@@ -235,6 +235,17 @@ void main() {
       expect(find.textContaining('تُوِّدِ'), findsWidgets);
     });
 
+    testWidgets('as near to more than four meters: three are named after '
+        'the first, then «وغيرها»', (tester) async {
+      await pumpApp(tester);
+      await weighHalf(tester, manyTiedHalf);
+      expect(titleOf(tester), '${Strings.nearestMeter} الطويل');
+      expect(
+        find.text('${Strings.mayAlsoBe}: الكامل، البسيط، الخفيف وغيرها'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('near no meter: «الشطر غير موزون»', (tester) async {
       await pumpApp(
         tester,

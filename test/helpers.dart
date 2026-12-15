@@ -37,6 +37,9 @@ const brokenSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِبٍ
 /// الطويل، الكامل and الرجز.
 const tiedHalf = 'وَيَأْتِيكَ بِالْأَخْبَارِ مَنْ لَمْ تُوِّدِ';
 
+/// A half of الفرزدق with words changed: as near to halves of nine meters.
+const manyTiedHalf = 'إِذَا ثُمَّ يَا جَرِيرُ الْمَجَامِعُ';
+
 /// An analyzer that works in place: the screens have no need for an isolate.
 ///
 /// It suggests with [diacritizer] when it has one, and suggests nothing

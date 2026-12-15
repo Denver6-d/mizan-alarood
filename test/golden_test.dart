@@ -510,6 +510,14 @@ void main() {
           await _expectGolden(tester, 'half_word_error_tied_${size}_$theme');
         });
 
+        testWidgets('half, word error, more tied meters, $size', (
+          tester,
+        ) async {
+          await half(tester, manyTiedHalf);
+          expect(find.textContaining(Strings.andOthers), findsOneWidget);
+          await _expectGolden(tester, 'half_word_error_more_${size}_$theme');
+        });
+
         testWidgets('half, unmetered, $size', (tester) async {
           await half(tester, halfProse, withModel: true);
           expect(find.byType(UnmeteredView), findsOneWidget);
