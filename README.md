@@ -85,6 +85,17 @@ casts a shadow but the thumb of the segmented control. The shared pieces the
 screens are built from (cards, buttons, the top and bottom bars, the
 segmented control, the search field) are in `lib/core/widgets/`.
 
+The launcher icon and the splash of Android are one drawing, «فعولن» in the
+symbols of its scansion (`//0/0`, read from the right), in
+`tool/identity/drawing.dart`.
+`flutter test tool/identity/identity_test.dart` writes from it the vector
+drawables (the foreground of the adaptive icon, which is its monochrome
+layer too, and the splash icon), the legacy icons of every density, and the
+branding image of the splash by day and by night; the colors, the themes
+and the launch background are in `android/app/src/main/res`.
+`test/identity_test.dart` checks that the resources are those the drawing
+gives.
+
 ## Layout
 
 - `lib/core/` - the theme, the shared widgets, the router, the strings, and
