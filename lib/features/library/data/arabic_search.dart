@@ -3,6 +3,8 @@
 /// the particles and pronouns that join it. Pure Dart.
 library;
 
+import 'package:arood_engine/arood_engine.dart' show foldLetterForms;
+
 /// The marks of the Arabic block (harakat, tanween, shadda, sukun, the
 /// combining hamzas and maddah, and the Quranic marks) and the dagger
 /// alif.
@@ -25,9 +27,13 @@ int _fold(int c) => switch (c) {
 ///
 /// The packs are indexed in this form (by the library builder's
 /// `search_form`); the two must agree.
+///
+/// Letters written in other code points are brought to the Arabic block
+/// first, as the analyzer reads them: Persian ی and ک, and the presentation
+/// forms of a text taken from a PDF (ﻻ is لا).
 String normaliseArabic(String text) {
   final bare = <int>[
-    for (final c in text.runes)
+    for (final c in foldLetterForms(text).runes)
       if (!_isMark(c) && c != _tatweel) _fold(c),
   ];
   for (var i = 0; i < bare.length; i++) {

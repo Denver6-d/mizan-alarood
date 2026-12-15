@@ -878,4 +878,32 @@ void main() {
     expect(find.byKey(ResultScreen.shareButton), findsNothing);
     expect(containerOf(tester).read(historyProvider), isEmpty);
   });
+
+  testWidgets('a verse typed with a Persian keyboard, or as a PDF gives it, '
+      'is the verse typed plainly', (tester) async {
+    setScreen(tester, const Size(412, 2000));
+    await pumpApp(tester);
+    // قِفَا نَبْكِ مِنْ ذِكْرَى حَبِيبٍ وَمَنْزِلِ with a Persian ی and ک, and
+    // the second half with every letter in a presentation form.
+    final sadr = qifaSadr.replaceAll('ي', '\u06CC').replaceAll('ك', '\u06A9');
+    const ajuz =
+        '\uFE91\u0650\uFEB4\u0650\uFED8\u0652\uFEC2\u0650 '
+        '\uFE8D\uFEDF\uFEE0\u0650\u0651\uFEEE\u064E\uFEEF '
+        '\uFE91\u064E\uFEF4\u0652\uFEE6\u064E '
+        '\uFE8D\uFEDF\uFEAA\u064E\u0651\uFEA7\u064F\uFEEE\uFEDD\u0650 '
+        '\uFED3\u064E\uFEA4\u064E\uFEEE\u0652\uFEE3\u064E\uFEDE\u0650';
+    expect(sadr, isNot(qifaSadr));
+    await analyze(tester, sadr, ajuz);
+
+    // The result is that of the plain verse, and holds its text: what is
+    // kept, shared or put back in the fields is written in plain letters.
+    final screen = tester.widget<ResultScreen>(find.byType(ResultScreen));
+    expect(screen.verse.sadr, qifaSadr);
+    expect(screen.verse.ajuz, qifaAjuz);
+    expect(find.text(Strings.soundVerse), findsOneWidget);
+    expect(find.text('البحر الطويل'), findsOneWidget);
+    final kept = containerOf(tester).read(historyProvider).single;
+    expect(kept.sadr, qifaSadr);
+    expect(kept.ajuz, qifaAjuz);
+  });
 }

@@ -470,6 +470,34 @@ void main() {
     });
   });
 
+  group('letters of other keyboards and of PDFs, in a query', () {
+    test('Persian ی and ک are ي and ك', () {
+      expect(normaliseArabic('\u06A9\u06CCف'), 'كيف');
+      expect(searchWords('\u06A9\u06CCف \u06CCب\u06A9\u06CC'), ['كيف', 'يبكي']);
+      expect(
+        SearchQuery('\u06A9\u06CCف', WordMatch.exact).fts('plain'),
+        SearchQuery('كيف', WordMatch.exact).fts('plain'),
+      );
+    });
+
+    test('presentation forms are their letters: ﻻ is لا and ﷲ is الله', () {
+      expect(searchWords('\uFEFB'), ['لا']);
+      expect(searchWords('\uFDF2'), ['الله']);
+      // قلب and الليل as a PDF gives them, letter by letter.
+      expect(searchWords('\uFED7\uFEE0\uFE90'), ['قلب']);
+      expect(searchWords('\uFE8D\uFEDF\uFEE0\uFEF4\uFEDE'), ['الليل']);
+      // A hamza on its seat is kept, and folded as the search folds it.
+      expect(searchWords('\uFE85\uFEB3'), ['ؤس']);
+      expect(searchWords('\uFE83\uFEEB\uFEDE'), ['اهل']);
+      for (final match in WordMatch.values) {
+        expect(
+          SearchQuery('\uFED7\uFEE0\uFE90', match).fts('plain'),
+          SearchQuery('قلب', match).fts('plain'),
+        );
+      }
+    });
+  });
+
   group('a core pack', () {
     late Directory root;
     late LibraryFiles files;
