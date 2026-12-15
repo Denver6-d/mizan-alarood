@@ -154,7 +154,7 @@ abstract final class Strings {
   static const String privacyPolicy = 'سياسة الخصوصية';
 
   /// Kept in Western digits, as the stores and the pubspec write it.
-  static const String appVersion = '1.0.1';
+  static const String appVersion = '1.0.2';
   static const String copyright = 'ميزان العروض · © ٢٠٢٦ Denver';
   static const String offlineNote =
       'يعمل على هاتفك دون حساب، ولا يتصل بالإنترنت إلا لتنزيل دواوين المكتبة.';
