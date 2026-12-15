@@ -37,6 +37,9 @@ class HeldAnalyzer implements Analyzer {
   void start() => started = true;
 
   @override
+  Future<void> get ready async {}
+
+  @override
   Future<AnalysisView> analyze(
     String sadr,
     String ajuz, {
@@ -69,6 +72,10 @@ class HeldAnalyzer implements Analyzer {
 class FailingAnalyzer implements Analyzer {
   @override
   void start() {}
+
+  @override
+  Future<void> get ready =>
+      Future.error(const AnalyzerException('the engine fell over'));
 
   @override
   Future<AnalysisView> analyze(

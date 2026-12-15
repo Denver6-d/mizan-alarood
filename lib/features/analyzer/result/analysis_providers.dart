@@ -19,8 +19,8 @@ final modelLoaderProvider = Provider<ModelLoader>(
 
 /// The analyzer of the app: one worker isolate for as long as the app runs.
 ///
-/// The app starts it after its first frame, so that spawning and warming it
-/// never delay what the user sees first. Tests put an analyzer that works in
+/// main() starts it behind the splash, which it holds until the worker is
+/// warm (within SplashHold.maximum). Tests put an analyzer that works in
 /// place here.
 final analyzerServiceProvider = Provider<Analyzer>((ref) {
   final service = AnalyzerService(loadModel: ref.watch(modelLoaderProvider));

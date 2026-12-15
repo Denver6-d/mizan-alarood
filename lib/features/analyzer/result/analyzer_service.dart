@@ -56,6 +56,10 @@ abstract interface class Analyzer {
   /// Gets ready to serve. Calling it again does nothing.
   void start();
 
+  /// Completes when it serves without a wait; with an error if it could
+  /// not get ready.
+  Future<void> get ready;
+
   /// The analysis of a verse; shown in [meter] if it scans in it. With
   /// [half], [sadr] is one half weighed on its own and [ajuz] is empty.
   Future<AnalysisView> analyze(
@@ -150,6 +154,7 @@ class AnalyzerService implements Analyzer {
 
   /// Completes when the worker is warm, with the time the warm-up analysis
   /// took in it.
+  @override
   Future<Duration> get ready => _ready.future;
 
   /// The requests that have no answer yet.
