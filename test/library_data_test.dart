@@ -274,6 +274,37 @@ void main() {
     });
   });
 
+  group('a «و» set apart from its word', () {
+    test('is joined to the word after it', () {
+      expect(
+        joinDetachedWaw('و قلوبهن من الوفاء خلاء'),
+        'وقلوبهن من الوفاء خلاء',
+      );
+      expect(joinDetachedWaw('لهم مثل و لا شكل'), 'لهم مثل ولا شكل');
+      expect(
+        joinDetachedWaw('و أصفر مشهوم و كعب و  بان'),
+        'وأصفر مشهوم وكعب وبان',
+      );
+      // With marks of its own.
+      expect(joinDetachedWaw('وَ قُلوبُهُنَّ'), 'وَقُلوبُهُنَّ');
+    });
+
+    test('nothing else is touched', () {
+      for (final text in [
+        'وقلوبهن من الوفاء خلاء',
+        'أو قلوبهن',
+        'عدو قلوبهن',
+        'دنا و',
+        'قال و ، ثم',
+        'ف قلوبهن',
+        'ب قلوبهن',
+        '',
+      ]) {
+        expect(joinDetachedWaw(text), text, reason: text);
+      }
+    });
+  });
+
   group('a core pack', () {
     late Directory root;
     late LibraryFiles files;
@@ -297,6 +328,33 @@ void main() {
         root.listSync(recursive: true).where((f) => f.path.endsWith('.part')),
         isEmpty,
       );
+    });
+
+    test('a «و» set apart in the pack: joined for the reader, and found by '
+        'its word', () async {
+      final path = (await files.corePack('0357abufirashamdani', 'x')).path;
+      // The pack: «كان قضيبا له انثناء / و كان بدرا له ضياء».
+      final poem = readPoem(path, 2);
+      expect(poem.verses.first.id, 4);
+      expect(poem.verses.first.sadr, 'كان قضيبا له انثناء');
+      expect(poem.verses.first.ajuz, 'وكان بدرا له ضياء');
+      expect(
+        readPoems(path).every((p) => !p.firstSadr.startsWith('و ')),
+        isTrue,
+      );
+      // The packs are as their sources write them, and the search reads
+      // the packs: «و تهتز» is the words «و» and «تهتز». The word finds the
+      // verse, alone or with its particles; the joined form typed as one
+      // word does not, until the packs are built again.
+      SearchResults search(String text, WordMatch match) =>
+          runSearch(SearchJob(packs: [('x', path)], text: text, match: match));
+      final word = search('تهتز', WordMatch.exact);
+      expect(word.total, 1);
+      // What the search lists is the text of the pack.
+      expect(word.hits.single.ajuz, startsWith('و تهتز'));
+      expect(search('تهتز', WordMatch.withAffixes).total, 1);
+      expect(search('وتهتز', WordMatch.exact).total, 0);
+      expect(search('وتهتز', WordMatch.withAffixes).total, 0);
     });
 
     test('a search through FTS5 over the column without marks', () async {

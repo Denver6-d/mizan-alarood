@@ -40,6 +40,12 @@ final Uint8List _gz = File('assets/library/core/0001tarafaibncabd.db.gz')
 final String _gzSha = crypto.sha256.convert(_gz).toString();
 const String _shanfara = '0001shanfara';
 
+/// A bundled diwan with no commentary, and a poem of it whose first verse
+/// the source writes «كان قضيبا له انثناء / و كان بدرا له ضياء».
+const String _abuFiras = '0357abufirashamdani';
+const int _detachedPoem = 2;
+const int _detachedVerse = 4;
+
 LibraryDiwan _withPack(LibraryDiwan d, int bytes, String sha) => LibraryDiwan(
   pack: d.pack,
   poet: d.poet,
@@ -517,7 +523,12 @@ void main() {
       expect(find.text('المتنبي · ميمية'), findsOneWidget);
       expect(find.text('١'), findsOneWidget);
       expect(find.text('على قدر أهل العزم تأتي العزائم'), findsOneWidget);
-      expect(find.text(Strings.verseHint), findsOneWidget);
+      // Its commentary can be downloaded from the sheet of a verse: the
+      // hint names it.
+      expect(
+        tester.widget<Text>(find.byKey(PoemScreen.hint)).data,
+        Strings.verseHintWithCommentary,
+      );
       expect(
         _texts(tester, find.byKey(PoemScreen.sourceCard)).single,
         'المصدر: OpenITI، من «شرح ديوان المتنبي» للواحدي\n'
@@ -633,6 +644,102 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(VerseSheet.weighAction), findsOneWidget);
       expect(find.byKey(VerseSheet.commentaryAction), findsNothing);
+    });
+
+    group('the hint under it promises what the sheet of a verse offers', () {
+      Future<void> expectHint(
+        WidgetTester tester, {
+        required bool commentary,
+        int? verse,
+      }) async {
+        expect(
+          tester.widget<Text>(find.byKey(PoemScreen.hint)).data,
+          commentary ? Strings.verseHintWithCommentary : Strings.verseHint,
+        );
+        // The verse given, or the first of the poem.
+        final tile = verse != null
+            ? find.byKey(PoemScreen.verseKey(verse))
+            : find.byWidgetPredicate((widget) {
+                final key = widget.key;
+                return key is ValueKey<String> &&
+                    key.value.startsWith('verse-');
+              }).first;
+        await tester.ensureVisible(tile);
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(find.byKey(VerseSheet.weighAction), findsOneWidget);
+        expect(
+          find.byKey(VerseSheet.commentaryAction),
+          commentary ? findsOneWidget : findsNothing,
+        );
+      }
+
+      testWidgets('a commentary to download: named, and the sheet offers '
+          'the download', (tester) async {
+        await openPoem(tester);
+        await expectHint(tester, verse: azmVerses[0], commentary: true);
+        expect(find.textContaining(Strings.downloadCommentary), findsOneWidget);
+      });
+
+      testWidgets('a commentary on the device that explains verses of the '
+          'poem: named', (tester) async {
+        await openPoem(tester, commentary: true);
+        await expectHint(tester, verse: azmVerses[0], commentary: true);
+        expect(find.text('شرح الواحدي لهذا البيت'), findsOneWidget);
+      });
+
+      testWidgets('a commentary on the device that explains none of the '
+          'poem: «المس أي بيت لتزنه.»', (tester) async {
+        final files = testLibraryFiles();
+        installCommentary(files, mutanabbiCommentary, azmComments);
+        await _start(
+          tester,
+          files: files,
+          location: AppRoutes.poem('0354mutanabbi', azmPoem - 1),
+        );
+        await expectHint(tester, commentary: false);
+      });
+
+      testWidgets('a diwan with no commentary: «المس أي بيت لتزنه.»', (
+        tester,
+      ) async {
+        await _start(
+          tester,
+          location: AppRoutes.poem(_abuFiras, _detachedPoem),
+        );
+        expect(Strings.verseHint, 'المس أي بيت لتزنه.');
+        await expectHint(tester, verse: _detachedVerse, commentary: false);
+      });
+    });
+
+    group('a «و» the source sets apart from its word', () {
+      testWidgets('is joined to it in the poem, in the sheet of the verse '
+          'and when the verse is weighed', (tester) async {
+        await _start(
+          tester,
+          location: AppRoutes.poem(_abuFiras, _detachedPoem),
+        );
+        // The pack has «و كان بدرا له ضياء».
+        expect(find.text('وكان بدرا له ضياء'), findsOneWidget);
+        expect(find.textContaining('و كان'), findsNothing);
+        await tester.tap(find.byKey(PoemScreen.verseKey(_detachedVerse)));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(VerseSheet),
+            matching: find.text('وكان بدرا له ضياء'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(VerseSheet.weighAction));
+        await tester.pumpAndSettle();
+        expect(find.byType(ResultScreen), findsOneWidget);
+        await goBack(tester);
+        String field(Key key) =>
+            tester.widget<TextField>(find.byKey(key)).controller!.text;
+        expect(field(InputScreen.sadrField), 'كان قضيبا له انثناء');
+        expect(field(InputScreen.ajuzField), 'وكان بدرا له ضياء');
+      });
     });
 
     testWidgets('on a wide screen the halves stand side by side', (

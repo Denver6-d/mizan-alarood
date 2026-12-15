@@ -226,7 +226,12 @@ abstract final class Strings {
   static const String searchDiwan = 'ابحث في هذا الديوان';
   static const String poems = 'القصائد';
   static const String noPoemFound = 'لا قصيدة فيها ما تبحث عنه.';
-  static const String verseHint = 'المس أي بيت لتزنه أو تقرأ شرحه.';
+
+  /// Under a poem: what a verse tapped offers. The commentary is named
+  /// only where the sheet of a verse of the poem offers one.
+  static const String verseHint = 'المس أي بيت لتزنه.';
+  static const String verseHintWithCommentary =
+      'المس أي بيت لتزنه أو تقرأ شرحه.';
   static const String sourceLabel = 'المصدر';
   static const String licenceLabel = 'الرخصة';
   static const String from = 'من';
