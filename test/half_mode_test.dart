@@ -228,9 +228,22 @@ void main() {
       await pumpApp(tester);
       await weighHalf(tester, tiedHalf);
       expect(statusOf(tester), Strings.brokenHalf);
-      expect(titleOf(tester), '${Strings.nearestMeter} الرجز');
-      expect(find.text('${Strings.mayAlsoBe}: الطويل، الكامل'), findsOneWidget);
+      expect(titleOf(tester), '${Strings.nearestMeter} الطويل');
+      expect(find.text('${Strings.mayAlsoBe}: الكامل، الرجز'), findsOneWidget);
       expect(find.byType(BreakCard), findsOneWidget);
+      // The break is where the half leaves the meter named.
+      expect(find.textContaining('تُوِّدِ'), findsWidgets);
+    });
+
+    testWidgets('as near to more than four meters: three are named after '
+        'the first, then «وغيرها»', (tester) async {
+      await pumpApp(tester);
+      await weighHalf(tester, manyTiedHalf);
+      expect(titleOf(tester), '${Strings.nearestMeter} الطويل');
+      expect(
+        find.text('${Strings.mayAlsoBe}: الكامل، البسيط، الخفيف وغيرها'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('near no meter: «الشطر غير موزون»', (tester) async {

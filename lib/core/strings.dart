@@ -43,6 +43,9 @@ abstract final class Strings {
 
   /// Before the meters a broken half is as near to as the one named.
   static const String mayAlsoBe = 'وقد يكون من';
+
+  /// After the meters named, when more are as near.
+  static const String andOthers = 'وغيرها';
   static const String halfHeadline = 'شطر';
   static const String nearestMeter = 'قريب من البحر';
 

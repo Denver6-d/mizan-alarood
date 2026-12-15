@@ -287,8 +287,20 @@ class BreakView {
   final bool isFar;
 
   /// For a half typed on its own: the other meters it is as near to as
-  /// [meter]. Empty for a verse.
+  /// [meter], the more common first. Empty for a verse.
   final List<String> tied;
+
+  /// The most meters named after [meter].
+  static const int tiedShown = 3;
+
+  /// The line that names the meters of [tied]: three at most, then
+  /// «وغيرها». Null when there is none.
+  String? get tiedLine {
+    if (tied.isEmpty) return null;
+    final shown = tied.take(tiedShown).join(Strings.changeSeparator);
+    final more = tied.length > tiedShown ? ' ${Strings.andOthers}' : '';
+    return '${Strings.mayAlsoBe}: $shown$more';
+  }
 
   /// Which half is sound and which is not.
   String get summary {

@@ -52,6 +52,7 @@ export 'src/meter_matcher.dart'
         patternCount;
 export 'src/meters/change.dart';
 export 'src/meters/foot.dart';
+export 'src/meters/frequency.dart';
 export 'src/meters/meter.dart';
 export 'src/meters/meter_patterns.dart';
 export 'src/meters/meters.dart' show meters;

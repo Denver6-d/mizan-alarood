@@ -81,6 +81,10 @@ void main() {
   var withTies = 0;
   var listed = 0;
   var mostListed = 0;
+  var ownFirst = 0;
+  var ownShown = 0;
+  final perMeter = <String, int>{};
+  final ownFirstIn = <String, int>{};
   for (final c in set.edits) {
     final analysis = analyzeHalf(c.text);
     final report = analysis.breakReport;
@@ -92,6 +96,16 @@ void main() {
     }
     if (!report.isFar) {
       wordErrors++;
+      perMeter[c.meter!] = (perMeter[c.meter!] ?? 0) + 1;
+      if (report.meter.name == c.meter) {
+        ownFirst++;
+        ownFirstIn[c.meter!] = (ownFirstIn[c.meter!] ?? 0) + 1;
+      }
+      // What the app shows: the first meter and three of those tied.
+      if (report.meter.name == c.meter ||
+          report.tied.take(3).any((m) => m.name == c.meter)) {
+        ownShown++;
+      }
       listed += report.tied.length;
       if (report.tied.isNotEmpty) withTies++;
       if (report.tied.length > mostListed) mostListed = report.tied.length;
@@ -117,6 +131,26 @@ void main() {
       '(${_pct(withTies, wordErrors)}); meters listed: '
       '${(listed / wordErrors).toStringAsFixed(2)} on average, '
       '$mostListed at most',
+    )
+    ..writeln(
+      'word errors with the meter of the verse first: $ownFirst of '
+      '$wordErrors (${_pct(ownFirst, wordErrors)}); first or among the '
+      'three shown with it: $ownShown (${_pct(ownShown, wordErrors)})',
+    );
+  // Set A has about as many verses of each meter; poetry does not. The
+  // same share, each meter weighed by how common it is.
+  var weight = 0.0;
+  var weighted = 0.0;
+  for (final meter in meters) {
+    final cases = perMeter[meter.name];
+    if (cases == null) continue;
+    weight += meterFrequency(meter);
+    weighted += meterFrequency(meter) * (ownFirstIn[meter.name] ?? 0) / cases;
+  }
+  stdout
+    ..writeln(
+      'the same, each meter weighed by how common it is: '
+      '${(100 * weighted / weight).toStringAsFixed(1)}%',
     )
     ..writeln();
 

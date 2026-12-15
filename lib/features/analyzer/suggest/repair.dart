@@ -77,7 +77,9 @@ RepairView repairMarks(
   if (half) {
     final analysis = analyzeHalf(sadr);
     if (analysis.fits) return const RepairView.none();
-    nearest = analysis.breakReport?.meter;
+    // Of the meters as near, the one whose feet the half leaves plainest:
+    // where a mark wrong most often leaves it.
+    nearest = analysis.breakReport?.plainest;
   } else {
     final analysis = analyzeVerse(sadr, ajuz);
     if (analysis.best != null) return const RepairView.none();
