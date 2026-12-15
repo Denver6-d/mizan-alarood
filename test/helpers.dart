@@ -58,6 +58,9 @@ class InPlaceAnalyzer implements Analyzer {
   void start() => started = true;
 
   @override
+  Future<void> get ready async {}
+
+  @override
   Future<AnalysisView> analyze(
     String sadr,
     String ajuz, {

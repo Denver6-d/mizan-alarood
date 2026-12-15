@@ -22,8 +22,9 @@ class _MizanAlaroodAppState extends ConsumerState<MizanAlaroodApp> {
   @override
   void initState() {
     super.initState();
-    // The analyzer is spawned and warmed once the first frame is on screen,
-    // so it costs the start of the app nothing.
+    // main() starts the analyzer behind the splash; where the app is built
+    // without it (in the tests), it is started once the first frame is on
+    // screen. Starting it again does nothing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(analyzerServiceProvider).start();
     });
