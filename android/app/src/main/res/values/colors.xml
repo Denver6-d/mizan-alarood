@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The paper under the marks of the launcher icon. -->
+    <color name="ic_launcher_background">#F7F6F2</color>
+    <!-- The splash and the window before the first frame, by day. -->
+    <color name="splash_background">#F7F6F2</color>
+    <color name="splash_icon_background">#FFFFFF</color>
+    <color name="splash_mark">#0F5132</color>
+</resources>

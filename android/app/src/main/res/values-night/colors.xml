@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The splash and the window before the first frame, by night. -->
+    <color name="splash_background">#141516</color>
+    <color name="splash_icon_background">#1C1D1F</color>
+    <color name="splash_mark">#6CC497</color>
+</resources>
