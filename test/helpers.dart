@@ -34,7 +34,7 @@ const qifaAjuz = 'بِسِقْطِ اللِّوَى بَيْنَ الدَّخُ�
 const brokenSadr = 'قِفَا نَبْكِ مِنْ ذِكْرَى حَبِبٍ وَمَنْزِلِ';
 
 /// A half of طرفة with a letter dropped from «تُزَوِّدِ»: as near to halves of
-/// الرجز، الطويل and الكامل.
+/// الطويل، الكامل and الرجز.
 const tiedHalf = 'وَيَأْتِيكَ بِالْأَخْبَارِ مَنْ لَمْ تُوِّدِ';
 
 /// An analyzer that works in place: the screens have no need for an isolate.

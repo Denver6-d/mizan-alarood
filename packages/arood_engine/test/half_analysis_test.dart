@@ -299,14 +299,32 @@ void main() {
     });
 
     test('an error in the words: the meters as near as the one named', () {
-      // A letter dropped from «تُزَوِّدِ» (طرفة): one symbol from a half of
-      // الرجز, and as near to halves of الطويل and الكامل.
+      // A letter dropped from «تُزَوِّدِ» (طرفة): one symbol from halves of
+      // الطويل, الكامل and الرجز. The most common is named, and the break
+      // is where the half leaves it.
       const typed = 'وَيَأْتِيكَ بِالْأَخْبَارِ مَنْ لَمْ تُوِّدِ';
-      final report = analyzeHalf(typed).breakReport!;
+      final analysis = analyzeHalf(typed);
+      final report = analysis.breakReport!;
       expect(report.distance, 1);
       expect(report.isFar, isFalse);
-      expect(report.meter.name, 'الرجز');
-      expect([for (final m in report.tied) m.name], ['الطويل', 'الكامل']);
+      expect(report.meter.name, 'الطويل');
+      expect([for (final m in report.tied) m.name], ['الكامل', 'الرجز']);
+      // The repair of the marks looks first where the feet are plainest.
+      expect(report.plainest.name, 'الرجز');
+      expect(report.sadr.mismatch!.kind, MismatchKind.missingMoving);
+      expect(
+        (report.role == HalfRole.sadr
+                ? analysis.writing
+                : analysis.rhymeWriting)
+            .words[report.sadr.mismatch!.sourceWordIndex],
+        'تُوِّدِ',
+      );
+      // A meter strictly nearer is named however rare: one symbol from
+      // المضارع, and from no other.
+      final rare = analyzeHalf('دَعَانِينْ إِلَى سُعَادَا').breakReport!;
+      expect(rare.meter.name, 'المضارع');
+      expect(rare.distance, 1);
+      expect(rare.tied, isEmpty);
       // One meter nearest: none tied with it.
       final one = analyzeHalf(qifaSadr.replaceFirst('مِنْ', 'مِنْهْ'));
       expect(one.breakReport!.tied, isEmpty);
@@ -316,6 +334,36 @@ void main() {
         qifaAjuz,
       );
       expect(verse.breakReport!.tied, isEmpty);
+      expect(verse.breakReport!.plainest, same(verse.breakReport!.meter));
+    });
+
+    test('the meters by how common they are', () {
+      final order = [...meters]..sort(compareByFrequency);
+      expect(
+        [for (final m in order) m.name],
+        [
+          'الطويل',
+          'الكامل',
+          'البسيط',
+          'الوافر',
+          'الخفيف',
+          'السريع',
+          'المتقارب',
+          'الرمل',
+          'المنسرح',
+          'الرجز',
+          'المجتث',
+          'الهزج',
+          'المديد',
+          'المتدارك',
+          'المقتضب',
+          'المضارع',
+        ],
+      );
+      expect(
+        meters.fold(0, (sum, meter) => sum + meterFrequency(meter)),
+        18357,
+      );
     });
 
     test('near no meter: prose', () {

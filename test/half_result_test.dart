@@ -86,8 +86,11 @@ void main() {
 
   test('a broken half as near to several meters: the others are listed', () {
     final view = analyzeToView(tiedHalf, '', null, true);
-    expect(view.breakInfo!.meter, 'الرجز');
-    expect(view.breakInfo!.tied, ['الطويل', 'الكامل']);
+    // The most common of them first, and the break where the half leaves
+    // it.
+    expect(view.breakInfo!.meter, 'الطويل');
+    expect(view.breakInfo!.tied, ['الكامل', 'الرجز']);
+    expect(view.breakInfo!.mismatches.single.word, 'تُوِّدِ');
     // A verse lists none.
     final verse = analyzeToView(wordErrorSadr, qifaAjuz);
     expect(verse.breakInfo!.tied, isEmpty);

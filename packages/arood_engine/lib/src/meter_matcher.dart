@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'meters/foot.dart';
+import 'meters/frequency.dart';
 import 'meters/meter.dart';
 import 'meters/pattern_index.dart';
 import 'model.dart';
@@ -362,7 +363,8 @@ class MeterBreak {
     this.isFar = false,
     this.role,
     this.tied = const [],
-  });
+    Meter? plainest,
+  }) : plainest = plainest ?? meter;
 
   /// The meter the verse is nearest to.
   final Meter meter;
@@ -399,9 +401,18 @@ class MeterBreak {
   final HalfRole? role;
 
   /// For a half typed on its own: the other meters with a pattern as near
-  /// as [meter]'s, nearest-ranked first. A lone half is short, and a slip
-  /// in it often brings it as near to several meters. Empty for a verse.
+  /// as [meter]'s, the more common first (see [compareByFrequency]), as
+  /// [meter] is the most common of them all. A lone half is short, and a
+  /// slip in it often brings it as near to several meters. Empty for a
+  /// verse.
   final List<Meter> tied;
+
+  /// Of [meter] and [tied], the one whose nearest pattern has the fewest
+  /// changes of its feet (the least ranking cost; the rank of the meter
+  /// settles the rest). The repair of the marks looks in it first: a mark
+  /// wrong leaves the feet of the meter plain more often than it leaves
+  /// the half in the most common meter. [meter] itself for a verse.
+  final Meter plainest;
 }
 
 /// Finds the form nearest to a verse that fits none.
@@ -480,9 +491,11 @@ MeterBreak? locateBreak({
 /// [asSadr] and [asAjuz] are the readings of the half written as a first
 /// half and as a second half (they differ only in a tanween at the end),
 /// default first. A first-half pattern is set against [asSadr], the others
-/// against [asAjuz]. Patterns are ordered by distance, then by ranking
-/// cost, the rank of the meter, the order of the forms and the role (a
-/// line first).
+/// against [asAjuz]. The meters are ordered by the distance of their
+/// nearest pattern, and those as near by how common each is, the more
+/// common first; within a meter the nearest pattern is the one of least
+/// distance, then of least ranking cost, the first form and the first role
+/// (a line first).
 ///
 /// The half is near a meter when its distance is at most
 /// [MeterBreak.nearHalfDistance], the limit each half of a verse is held
@@ -538,15 +551,23 @@ MeterBreak? locateHalfBreak({
   }
 
   if (nearest.isEmpty) return null;
-  // By distance, then ranking cost, then the rank of the meter.
+  // By distance; of the meters as near, the more common first: a half of
+  // الطويل with a slip is rarely a half of الرجز, however plain its feet.
   final ranked = nearest.values.toList()
     ..sort((a, b) {
-      var order = a.fit.distance.compareTo(b.fit.distance);
-      if (order == 0) order = a.fit.pattern.cost.compareTo(b.fit.pattern.cost);
-      if (order == 0) order = a.form.meter.rank.compareTo(b.form.meter.rank);
-      return order;
+      final order = a.fit.distance.compareTo(b.fit.distance);
+      return order != 0
+          ? order
+          : compareByFrequency(a.form.meter, b.form.meter);
     });
   final chosen = ranked.first;
+  final plainest = ranked
+      .takeWhile((other) => other.fit.distance == chosen.fit.distance)
+      .reduce((a, b) {
+        var order = a.fit.pattern.cost.compareTo(b.fit.pattern.cost);
+        if (order == 0) order = a.form.meter.rank.compareTo(b.form.meter.rank);
+        return order <= 0 ? a : b;
+      });
   return MeterBreak(
     meter: chosen.form.meter,
     form: chosen.form.form,
@@ -560,6 +581,7 @@ MeterBreak? locateHalfBreak({
       for (final other in ranked.skip(1))
         if (other.fit.distance == chosen.fit.distance) other.form.meter,
     ],
+    plainest: plainest.form.meter,
   );
 }
 

@@ -50,7 +50,7 @@ enum HalfVerdict { sound, marks, words, none }
           text,
           '',
           probs,
-          nearest: report.meter,
+          nearest: report.plainest,
           oneHalf: true,
         );
   if (repair != null) {

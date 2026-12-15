@@ -184,8 +184,12 @@ forms, each with its role (`HalfRole.line`, `sadr`, `ajuz`) and ranked as
 the candidates of a verse are; `rolesIn(meter)` says which halves of a meter
 it can be. A half that fits nothing is set against its nearest line or half,
 and is near when within two symbols, the limit each half of a verse is held
-to. A lone half with a slip is often as near to several meters: the
-others are in `MeterBreak.tied`, and the app names them under the first.
+to. A lone half with a slip is often as near to several meters: the most
+common of them is named (`meterFrequency`: the poems of each meter among
+the 18,357 whose meter is recorded in the diwans the library is built
+from), the others are in `MeterBreak.tied`, and the app names three of
+them under the first. A meter strictly nearer is always named first,
+however rare.
 `GuidedDiacritizer.analyze` and `MarkRepairer.find` take `oneHalf: true`
 for a half typed without its marks or with a mark wrong.
 `dart run tool/half_calibration.dart` (in the engine package) gives the
