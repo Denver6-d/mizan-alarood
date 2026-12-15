@@ -1,3 +1,4 @@
+import 'package:arood_engine/arood_engine.dart' show foldLetterForms;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -113,9 +114,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final query = state.uri.queryParameters;
           return ResultScreen(
+            // The letters of other keyboards and of PDFs are brought to
+            // the Arabic block here, once, as the engine reads them: the
+            // screens after this cut the words of the same text it does.
             verse: VerseText(
-              query[AppRoutes.sadrParameter] ?? '',
-              query[AppRoutes.ajuzParameter] ?? '',
+              foldLetterForms(query[AppRoutes.sadrParameter] ?? ''),
+              foldLetterForms(query[AppRoutes.ajuzParameter] ?? ''),
               meter: query[AppRoutes.preferredMeterParameter],
               isHalf: query[AppRoutes.modeParameter] == AppRoutes.halfMode,
             ),

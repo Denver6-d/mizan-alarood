@@ -323,4 +323,7 @@ the engine times it on those verses.
 The verse tests in `packages/arood_engine/test/verses.dart` take their
 expected symbols from the feet (تفعيلات) of each verse's meter, not from the
 engine's output, and the verses in `test/meter_verses.dart` carry the meter
-each is known to be in. Those lines are marked `// VERIFY`.
+each is known to be in. The meters, forms and feet were checked against
+prosody books and edited diwans. A line still marked `// VERIFY` is one that
+has not been checked, or that the sources do not agree on: two verses in
+`test/meter_verses.dart`, and the rhyme terms in `test/qafiya_test.dart`.

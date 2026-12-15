@@ -231,7 +231,7 @@ class _Result extends StatelessWidget {
               sadr: hit.sadr,
               ajuz: hit.ajuz,
               style: typography.verseResult,
-              highlight: query.matches,
+              marked: query.runs,
             ),
             if (diwan != null) ...[
               const SizedBox(height: AppSpacing.x2),
