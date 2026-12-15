@@ -110,7 +110,7 @@ is in [docs/technical-notes.md](docs/technical-notes.md).
 - Engine: 1,013 tests (`dart test` in `packages/arood_engine`), including
   classical verses for every form of every meter and calibration sets for
   the verdicts.
-- App: 588 tests (`flutter test`): unit tests, widget tests of every
+- App: 596 tests (`flutter test`): unit tests, widget tests of every
   screen in both themes on two screen sizes and at a larger text size, and
   pixel comparisons against the pictures in `test/goldens/`.
 - A device test (`integration_test/`) runs the model and the library on a

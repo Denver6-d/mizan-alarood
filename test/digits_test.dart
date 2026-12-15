@@ -129,7 +129,7 @@ void main() {
       of: find.byKey(SettingsScreen.versionTile),
       matching: find.byType(MonoText),
     );
-    expect(tester.widget<MonoText>(version).symbols, '1.0.0');
+    expect(tester.widget<MonoText>(version).symbols, '1.0.1');
 
     router.go(AppRoutes.privacy);
     await tester.pumpAndSettle();

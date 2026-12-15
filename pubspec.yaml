@@ -2,7 +2,7 @@ name: mizan_alarood
 description: "Arabic poetry prosody (arud) analyzer"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.14.0

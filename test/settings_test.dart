@@ -270,7 +270,7 @@ void main() {
         findsOneWidget,
       );
       final value = tester.widget<Text>(
-        find.descendant(of: row, matching: find.text('1.0.0')),
+        find.descendant(of: row, matching: find.text('1.0.1')),
       );
       expect(value.style!.fontFamily, AppFonts.mono);
     });
