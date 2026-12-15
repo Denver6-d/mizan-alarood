@@ -500,8 +500,6 @@ abstract final class AppTheme {
     return SystemUiOverlayStyle(
       statusBarColor: _none,
       statusBarIconBrightness: icons,
-      // iOS names the brightness of the bar, not of its icons.
-      statusBarBrightness: brightness,
       systemStatusBarContrastEnforced: false,
       systemNavigationBarColor: _none,
       systemNavigationBarDividerColor: _none,
