@@ -2,11 +2,16 @@
     <!-- The library downloads the diwans and commentaries that are not
          bundled; nothing else in the app goes on the network. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No backup and no device-to-device transfer: what the app keeps stays
+         on the phone (res/xml/data_extraction_rules.xml for Android 12+). -->
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round">
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"
